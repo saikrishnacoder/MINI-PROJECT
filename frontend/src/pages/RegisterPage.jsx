@@ -1,0 +1,139 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+
+import { api, saveSession } from '../api/client.js'
+import FormField from '../components/FormField.jsx'
+
+/**
+ * Account registration followed by an automatic sign-in.
+ *
+ * @returns {import('react').ReactElement}
+ */
+export default function RegisterPage() {
+  const navigate = useNavigate()
+  const [values, setValues] = useState({
+    full_name: '',
+    email: '',
+    password: '',
+    confirm: '',
+  })
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  const update = (field) => (event) => {
+    setValues((current) => ({ ...current, [field]: event.target.value }))
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    const nextErrors = {}
+    if (!values.email.trim()) nextErrors.email = 'Enter your email address.'
+    if (values.password.length < 8) nextErrors.password = 'Use at least 8 characters.'
+    if (!values.confirm) nextErrors.confirm = 'Repeat the password.'
+    else if (values.confirm !== values.password) nextErrors.confirm = 'Passwords do not match.'
+    setErrors(nextErrors)
+    setFormError('')
+    if (Object.keys(nextErrors).length > 0) return
+
+    setSubmitting(true)
+    const email = values.email.trim()
+    try {
+      await api.post(
+        '/auth/register',
+        {
+          email,
+          password: values.password,
+          full_name: values.full_name.trim() || null,
+        },
+        { auth: false },
+      )
+      const token = await api.post(
+        '/auth/login',
+        { email, password: values.password },
+        { auth: false },
+      )
+      saveSession(token.access_token, email)
+      navigate('/projects', { replace: true })
+    } catch (error) {
+      setFormError(error.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="auth-shell">
+      <div className="auth-inner">
+        <Link to="/login" className="auth-brand">
+          Tenor
+        </Link>
+        <h1 className="auth-title">Create an account</h1>
+        <p className="auth-subtitle">You become the owner of every project you create.</p>
+
+        <form className="form" onSubmit={handleSubmit} noValidate>
+          {formError ? (
+            <p className="inline-message inline-message--error" role="alert">
+              {formError}
+            </p>
+          ) : null}
+
+          <FormField id="register-name" label="Full name" optional error={errors.full_name}>
+            <input
+              className="field-control"
+              type="text"
+              autoComplete="name"
+              value={values.full_name}
+              onChange={update('full_name')}
+            />
+          </FormField>
+
+          <FormField id="register-email" label="Email" error={errors.email}>
+            <input
+              className="field-control"
+              type="email"
+              autoComplete="email"
+              value={values.email}
+              onChange={update('email')}
+            />
+          </FormField>
+
+          <FormField
+            id="register-password"
+            label="Password"
+            hint="At least 8 characters."
+            error={errors.password}
+          >
+            <input
+              className="field-control"
+              type="password"
+              autoComplete="new-password"
+              value={values.password}
+              onChange={update('password')}
+            />
+          </FormField>
+
+          <FormField id="register-confirm" label="Confirm password" error={errors.confirm}>
+            <input
+              className="field-control"
+              type="password"
+              autoComplete="new-password"
+              value={values.confirm}
+              onChange={update('confirm')}
+            />
+          </FormField>
+
+          <div className="form-actions">
+            <button type="submit" className="button button--primary" disabled={submitting}>
+              {submitting ? 'Creating account…' : 'Create account'}
+            </button>
+          </div>
+        </form>
+
+        <p className="auth-switch">
+          Already registered? <Link to="/login">Sign in</Link>.
+        </p>
+      </div>
+    </div>
+  )
+}

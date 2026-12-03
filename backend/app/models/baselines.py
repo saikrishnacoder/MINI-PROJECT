@@ -1,0 +1,87 @@
+"""Baselines, the versions they freeze, and stakeholder approvals."""
+
+import uuid
+
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
+
+APPROVAL_DECISIONS = ("approved", "rejected", "abstained")
+
+
+class Baseline(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """An immutable snapshot of agreed requirement versions."""
+
+    __tablename__ = "baselines"
+    __table_args__ = (
+        UniqueConstraint("project_id", "version", name="uq_baselines_project_id_version"),
+        Index("ix_baselines_project_id", "project_id"),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("projects.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    hash: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class BaselineRequirement(Base):
+    """Join table: which requirement versions a baseline freezes. Append-only."""
+
+    __tablename__ = "baseline_requirements"
+    __table_args__ = (
+        Index("ix_baseline_requirements_requirement_version_id", "requirement_version_id"),
+    )
+
+    baseline_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("baselines.id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    requirement_version_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("requirement_versions.id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+
+
+class Approval(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """A stakeholder's decision on a baseline, with the time it was taken."""
+
+    __tablename__ = "approvals"
+    __table_args__ = (
+        UniqueConstraint(
+            "baseline_id", "stakeholder_id", name="uq_approvals_baseline_id_stakeholder_id"
+        ),
+        CheckConstraint(
+            "decision IN ('approved', 'rejected', 'abstained')",
+            name="decision",
+        ),
+        Index("ix_approvals_baseline_id", "baseline_id"),
+        Index("ix_approvals_stakeholder_id", "stakeholder_id"),
+    )
+
+    baseline_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("baselines.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    stakeholder_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("stakeholders.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    decision: Mapped[str] = mapped_column(String(20), nullable=False)
+    comment: Mapped[str | None] = mapped_column(Text)

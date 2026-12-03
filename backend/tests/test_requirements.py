@@ -1,0 +1,291 @@
+"""Requirements: stable keys, append-only versions and confirmation rules."""
+
+import uuid
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.db import SessionLocal
+from app.main import app
+from app.models.users import ProjectMember, User
+
+client = TestClient(app)
+
+PASSWORD = "correct horse battery"
+
+
+def _auth(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def owner() -> Iterator[dict[str, str]]:
+    """A registered user who will own the test projects."""
+    email = f"req-owner-{uuid.uuid4().hex}@example.com"
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": PASSWORD, "full_name": "Owner"},
+    )
+    assert response.status_code == 201, response.text
+    token = client.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD}).json()[
+        "access_token"
+    ]
+    yield {"email": email, "token": token}
+
+
+def _register(prefix: str) -> dict[str, str]:
+    email = f"{prefix}-{uuid.uuid4().hex}@example.com"
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": PASSWORD, "full_name": prefix},
+    )
+    assert response.status_code == 201, response.text
+    token = client.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD}).json()[
+        "access_token"
+    ]
+    return {"email": email, "token": token}
+
+
+def _create_project(token: str, title: str = "Requirements project") -> str:
+    response = client.post("/api/v1/projects", json={"title": title}, headers=_auth(token))
+    assert response.status_code == 201, response.text
+    return response.json()["id"]
+
+
+def _add_member(email: str, project_id: str, role: str) -> None:
+    """Attach a user to a project with the given role, in the app's database."""
+    with SessionLocal() as session:
+        user_id = session.execute(select(User.id).where(User.email == email)).scalar_one()
+        session.add(ProjectMember(project_id=uuid.UUID(project_id), user_id=user_id, role=role))
+        session.commit()
+
+
+def _create_requirement(token: str, project_id: str, text: str, **overrides) -> dict:
+    body = {"text": text, "type": "functional", **overrides}
+    response = client.post(
+        f"/api/v1/projects/{project_id}/requirements", json=body, headers=_auth(token)
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_key_sequence_is_per_project(owner: dict[str, str]) -> None:
+    first = _create_project(owner["token"], "First")
+    second = _create_project(owner["token"], "Second")
+
+    keys = [
+        _create_requirement(owner["token"], first, f"Requirement {index}")["key"]
+        for index in range(3)
+    ]
+    assert keys == ["REQ-001", "REQ-002", "REQ-003"]
+
+    assert _create_requirement(owner["token"], second, "Other project")["key"] == "REQ-001"
+
+
+def test_concurrent_creation_gets_unique_sequential_keys(owner: dict[str, str]) -> None:
+    project_id = _create_project(owner["token"])
+    count = 8
+    barrier = Barrier(count)
+
+    def create(index: int) -> tuple[int, str]:
+        worker = TestClient(app)
+        barrier.wait()
+        response = worker.post(
+            f"/api/v1/projects/{project_id}/requirements",
+            json={"text": f"Concurrent requirement {index}", "type": "functional"},
+            headers=_auth(owner["token"]),
+        )
+        return response.status_code, response.json().get("key", "")
+
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        results = list(pool.map(create, range(count)))
+
+    assert [status_code for status_code, _ in results] == [201] * count
+    keys = sorted(key for _, key in results)
+    assert keys == [f"REQ-{number:03d}" for number in range(1, count + 1)]
+
+
+def test_edit_appends_versions_and_leaves_older_rows_untouched(
+    owner: dict[str, str],
+) -> None:
+    project_id = _create_project(owner["token"])
+    created = _create_requirement(owner["token"], project_id, "First wording")
+    requirement_id = created["id"]
+    first_version = created["current_version"]
+
+    second = client.patch(
+        f"/api/v1/projects/{project_id}/requirements/{requirement_id}",
+        json={"text": "Second wording"},
+        headers=_auth(owner["token"]),
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["current_version"]["version_number"] == 2
+    assert second.json()["current_version"]["text"] == "Second wording"
+
+    third = client.patch(
+        f"/api/v1/projects/{project_id}/requirements/{requirement_id}",
+        json={"text": "Third wording", "rationale": "Client clarified"},
+        headers=_auth(owner["token"]),
+    )
+    assert third.status_code == 200, third.text
+    assert third.json()["current_version"]["version_number"] == 3
+
+    history = client.get(
+        f"/api/v1/projects/{project_id}/requirements/{requirement_id}/versions",
+        headers=_auth(owner["token"]),
+    )
+    assert history.status_code == 200, history.text
+    versions = history.json()
+    assert [version["version_number"] for version in versions] == [1, 2, 3]
+    assert [version["text"] for version in versions] == [
+        "First wording",
+        "Second wording",
+        "Third wording",
+    ]
+    # Version 1 is the row that was created; nothing about it changed.
+    assert versions[0]["id"] == first_version["id"]
+    assert versions[0]["created_at"] == first_version["created_at"]
+    assert versions[2]["rationale"] == "Client clarified"
+    assert len({version["id"] for version in versions}) == 3
+
+    current = client.get(
+        f"/api/v1/projects/{project_id}/requirements", headers=_auth(owner["token"])
+    )
+    assert current.status_code == 200
+    assert current.json()[0]["current_version"]["text"] == "Third wording"
+
+
+def test_viewer_cannot_create_or_edit(owner: dict[str, str]) -> None:
+    viewer = _register("req-viewer")
+    project_id = _create_project(owner["token"])
+    _add_member(viewer["email"], project_id, "viewer")
+    requirement = _create_requirement(owner["token"], project_id, "Original")
+
+    read = client.get(f"/api/v1/projects/{project_id}/requirements", headers=_auth(viewer["token"]))
+    assert read.status_code == 200
+
+    create = client.post(
+        f"/api/v1/projects/{project_id}/requirements",
+        json={"text": "Viewer text", "type": "functional"},
+        headers=_auth(viewer["token"]),
+    )
+    assert create.status_code == 403
+
+    edit = client.patch(
+        f"/api/v1/projects/{project_id}/requirements/{requirement['id']}",
+        json={"text": "Viewer edit"},
+        headers=_auth(viewer["token"]),
+    )
+    assert edit.status_code == 403
+
+    history = client.get(
+        f"/api/v1/projects/{project_id}/requirements/{requirement['id']}/versions",
+        headers=_auth(owner["token"]),
+    )
+    assert [version["text"] for version in history.json()] == ["Original"]
+
+
+def test_editor_cannot_confirm(owner: dict[str, str]) -> None:
+    editor = _register("req-editor")
+    project_id = _create_project(owner["token"])
+    _add_member(editor["email"], project_id, "editor")
+    requirement = _create_requirement(owner["token"], project_id, "Needs review")
+
+    confirm = client.post(
+        f"/api/v1/projects/{project_id}/requirements/{requirement['id']}/versions/1/confirm",
+        headers=_auth(editor["token"]),
+    )
+    assert confirm.status_code == 403
+
+    # Sending `confirmed` while editing is refused the same way.
+    edit = client.patch(
+        f"/api/v1/projects/{project_id}/requirements/{requirement['id']}",
+        json={"text": "Needs review", "validation_status": "confirmed"},
+        headers=_auth(editor["token"]),
+    )
+    assert edit.status_code == 403
+
+    history = client.get(
+        f"/api/v1/projects/{project_id}/requirements/{requirement['id']}/versions",
+        headers=_auth(owner["token"]),
+    )
+    assert len(history.json()) == 1
+    assert history.json()[0]["validation_status"] == "unvalidated"
+
+
+def test_approver_confirms_latest_version(owner: dict[str, str]) -> None:
+    approver = _register("req-approver")
+    project_id = _create_project(owner["token"])
+    _add_member(approver["email"], project_id, "approver")
+    requirement = _create_requirement(owner["token"], project_id, "Ready to freeze")
+
+    confirm = client.post(
+        f"/api/v1/projects/{project_id}/requirements/{requirement['id']}/versions/1/confirm",
+        headers=_auth(approver["token"]),
+    )
+    assert confirm.status_code == 200, confirm.text
+    confirmed = confirm.json()
+    assert confirmed["validation_status"] == "confirmed"
+    assert confirmed["version_number"] == 2
+    assert confirmed["text"] == "Ready to freeze"
+
+    history = client.get(
+        f"/api/v1/projects/{project_id}/requirements/{requirement['id']}/versions",
+        headers=_auth(owner["token"]),
+    )
+    versions = history.json()
+    assert [version["validation_status"] for version in versions] == [
+        "unvalidated",
+        "confirmed",
+    ]
+    assert versions[0]["text"] == versions[1]["text"]
+
+    # Confirming a stale version is a conflict, not a silent rewrite.
+    stale = client.post(
+        f"/api/v1/projects/{project_id}/requirements/{requirement['id']}/versions/1/confirm",
+        headers=_auth(approver["token"]),
+    )
+    assert stale.status_code == 409
+
+
+def test_outsider_gets_404_for_requirements(owner: dict[str, str]) -> None:
+    outsider = _register("req-outsider")
+    project_id = _create_project(owner["token"])
+    requirement = _create_requirement(owner["token"], project_id, "Hidden")
+
+    for response in (
+        client.get(
+            f"/api/v1/projects/{project_id}/requirements",
+            headers=_auth(outsider["token"]),
+        ),
+        client.get(
+            f"/api/v1/projects/{project_id}/requirements/{requirement['id']}",
+            headers=_auth(outsider["token"]),
+        ),
+        client.get(
+            f"/api/v1/projects/{project_id}/requirements/{requirement['id']}/versions",
+            headers=_auth(outsider["token"]),
+        ),
+    ):
+        assert response.status_code == 404
+
+
+def test_validation_status_is_checked(owner: dict[str, str]) -> None:
+    project_id = _create_project(owner["token"])
+    response = client.post(
+        f"/api/v1/projects/{project_id}/requirements",
+        json={"text": "Bad score", "type": "functional", "quality_score": 101},
+        headers=_auth(owner["token"]),
+    )
+    assert response.status_code == 422
+
+    bad_status = client.post(
+        f"/api/v1/projects/{project_id}/requirements",
+        json={"text": "Bad status", "type": "functional", "validation_status": "maybe"},
+        headers=_auth(owner["token"]),
+    )
+    assert bad_status.status_code == 422

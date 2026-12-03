@@ -1,0 +1,44 @@
+PYTHON ?= $(shell command -v python3.12 || command -v python3)
+VENV := backend/.venv
+PIP := $(VENV)/bin/pip
+PYTEST := $(VENV)/bin/pytest
+RUFF := $(VENV)/bin/ruff
+
+.PHONY: install api web test lint format migrate revision clean
+
+install:
+	$(PYTHON) -m venv $(VENV)
+	$(PIP) install --upgrade pip
+	$(PIP) install -r backend/requirements-dev.txt
+	cd frontend && npm install
+
+api:
+	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000
+
+web:
+	cd frontend && npm run dev
+
+test:
+	cd backend && .venv/bin/pytest
+	cd frontend && npm run test:run
+
+lint:
+	$(RUFF) check backend
+	$(RUFF) format --check backend
+	cd frontend && npm run lint
+	cd frontend && npm run format:check
+
+format:
+	$(RUFF) check --fix backend
+	$(RUFF) format backend
+	cd frontend && npm run format
+
+migrate:
+	cd backend && .venv/bin/alembic upgrade head
+
+revision:
+	cd backend && .venv/bin/alembic revision --autogenerate -m "$(m)"
+
+clean:
+	rm -rf $(VENV) frontend/node_modules frontend/dist
+	find backend -type d -name __pycache__ -prune -exec rm -rf {} +

@@ -1,0 +1,366 @@
+"""The AI harness: redaction, prompt loading, fake provider and the runner."""
+
+import hashlib
+import uuid
+
+import httpx
+import pytest
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.ai import client as provider_client
+from app.ai.client import AIProviderError, complete, strip_fences
+from app.ai.fake_client import FakeClient
+from app.ai.prompts import PromptError, list_prompts, load_prompt
+from app.ai.redact import EMAIL, PHONE, SECRET, redact, redact_obj
+from app.ai.runner import AIDisabled, AIResponseError, PromptTooLarge, run_task
+from app.config import Settings
+from app.models.ai import AIExecution, AISuggestion
+from app.models.users import Project, User
+
+VALID = '{"items": [{"title": "Checkout must accept cards", "detail": "From the context."}]}'
+INVALID = "Sure, here is the JSON you asked for."
+SAMPLE_TOKEN = "ghp_" + "a" * 36
+
+
+class SmokeItem(BaseModel):
+    title: str
+    detail: str
+
+
+class SmokeOutput(BaseModel):
+    items: list[SmokeItem] = Field(default_factory=list)
+
+
+@pytest.fixture
+def project(db_session: Session) -> Project:
+    """A committed project with AI enabled, owned by a fresh user."""
+    user = User(
+        email=f"ai-{uuid.uuid4().hex}@example.com",
+        hashed_password="not-a-real-hash",
+        full_name="AI tester",
+    )
+    db_session.add(user)
+    db_session.flush()
+    record = Project(owner_id=user.id, title="Checkout rewrite", ai_enabled=True)
+    db_session.add(record)
+    db_session.flush()
+    return record
+
+
+def _count(session: Session, model: type) -> int:
+    return len(session.execute(select(model)).scalars().all())
+
+
+def get_settings_with(*, provider: str, key: str, model: str) -> Settings:
+    """Build settings directly, bypassing the cached environment loader."""
+    return Settings(
+        database_url="postgresql+psycopg://unused:unused@127.0.0.1:5432/unused",
+        jwt_secret="test-secret-for-settings-only",
+        llm_provider=provider,
+        llm_api_key=key,
+        llm_model=model,
+    )
+
+
+# --- redaction -------------------------------------------------------------
+
+
+def test_redact_masks_keys_emails_and_phones() -> None:
+    text = (
+        "Contact ada@example.com or +44 7700 900123. "
+        f"token {SAMPLE_TOKEN} and api_key: abcd1234efgh5678. "
+        "password=hunter2s3cret"
+    )
+    masked = redact(text)
+    assert "ada@example.com" not in masked
+    assert "+44 7700 900123" not in masked
+    assert SAMPLE_TOKEN not in masked
+    assert "abcd1234efgh5678" not in masked
+    assert "hunter2s3cret" not in masked
+    assert EMAIL in masked and PHONE in masked and SECRET in masked
+
+
+def test_redact_keeps_numbers_that_are_not_phone_numbers() -> None:
+    assert redact("Version 2 covers 12000 records") == "Version 2 covers 12000 records"
+
+
+def test_redact_obj_walks_nested_structures() -> None:
+    source = {"owner": {"email": "grace@example.com"}, "notes": ["call +1 415 555 2671"]}
+    masked = redact_obj(source)
+    assert masked == {"owner": {"email": "[EMAIL]"}, "notes": ["call [PHONE]"]}
+    assert source["owner"]["email"] == "grace@example.com"
+
+
+# --- prompts ---------------------------------------------------------------
+
+
+def test_smoke_prompt_header_and_blocks_parse() -> None:
+    prompt = load_prompt("smoke_test")
+    assert prompt.task == "smoke_test"
+    assert prompt.version == 1
+    assert prompt.version_label == "v1"
+    assert prompt.temperature == 0.0
+    assert "JSON" in prompt.system
+    assert "{{context}}" not in prompt.render(project_title="P", context="{}")
+    assert ("smoke_test", 1) in list_prompts()
+
+
+def test_unknown_prompt_task_raises() -> None:
+    with pytest.raises(PromptError):
+        load_prompt("no_such_task")
+
+
+# --- provider client -------------------------------------------------------
+
+
+def test_strip_fences_removes_markdown_wrapping() -> None:
+    assert strip_fences('```json\n{"a": 1}\n```') == '{"a": 1}'
+
+
+def test_fake_provider_needs_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "fake")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        assert '{"items"' in complete("system", "user")
+    finally:
+        get_settings.cache_clear()
+
+
+def test_openai_provider_without_key_fails_clearly(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("LLM_API_KEY", "")
+    monkeypatch.setenv("LLM_MODEL", "a-model-from-env")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(AIProviderError, match="LLM_API_KEY"):
+            provider_client._call_openai(get_settings(), "s", "u", 0.0, 1.0)
+    finally:
+        get_settings.cache_clear()
+
+
+def _status_error(status: int) -> httpx.HTTPStatusError:
+    request = httpx.Request("POST", "https://example.invalid/v1/chat/completions")
+    response = httpx.Response(status, request=request)
+    return httpx.HTTPStatusError(f"{status}", request=request, response=response)
+
+
+def test_5xx_is_retried_once_then_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+
+    def fake_post(*args: object, **kwargs: object) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            raise _status_error(503)
+        request = httpx.Request("POST", "https://example.invalid/v1/chat/completions")
+        return httpx.Response(
+            200,
+            request=request,
+            json={"choices": [{"message": {"content": "ok"}}]},
+        )
+
+    monkeypatch.setattr(provider_client.httpx, "post", fake_post)
+    settings = get_settings_with(provider="openai", key="placeholder", model="m")
+    assert provider_client._call_openai(settings, "s", "u", 0.0, 1.0) == "ok"
+    assert len(calls) == 2
+
+
+def test_5xx_gives_up_after_two_attempts(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+
+    def always_503(*args: object, **kwargs: object) -> httpx.Response:
+        calls.append(1)
+        raise _status_error(502)
+
+    monkeypatch.setattr(provider_client.httpx, "post", always_503)
+    settings = get_settings_with(provider="openai", key="placeholder", model="m")
+    with pytest.raises(httpx.HTTPStatusError):
+        provider_client._call_openai(settings, "s", "u", 0.0, 1.0)
+    assert len(calls) == 2
+
+
+def test_4xx_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+
+    def refuse(*args: object, **kwargs: object) -> httpx.Response:
+        calls.append(1)
+        raise _status_error(401)
+
+    monkeypatch.setattr(provider_client.httpx, "post", refuse)
+    settings = get_settings_with(provider="openai", key="placeholder", model="m")
+    with pytest.raises(httpx.HTTPStatusError):
+        provider_client._call_openai(settings, "s", "u", 0.0, 1.0)
+    assert len(calls) == 1
+
+
+def test_timeout_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+
+    def slow_then_ok(*args: object, **kwargs: object) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("too slow")
+        request = httpx.Request("POST", "https://example.invalid/v1/chat/completions")
+        return httpx.Response(
+            200, request=request, json={"choices": [{"message": {"content": "ok"}}]}
+        )
+
+    monkeypatch.setattr(provider_client.httpx, "post", slow_then_ok)
+    settings = get_settings_with(provider="openai", key="placeholder", model="m")
+    assert provider_client._call_openai(settings, "s", "u", 0.0, 1.0) == "ok"
+    assert len(calls) == 2
+
+
+def test_openai_provider_requires_model_from_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("LLM_API_KEY", "placeholder")
+    monkeypatch.setenv("LLM_MODEL", "")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(AIProviderError, match="LLM_MODEL"):
+            provider_client._call_openai(get_settings(), "s", "u", 0.0, 1.0)
+    finally:
+        get_settings.cache_clear()
+
+
+# --- runner ----------------------------------------------------------------
+
+
+def test_dummy_task_writes_one_execution_and_one_suggestion(
+    db_session: Session, project: Project
+) -> None:
+    fake = FakeClient(task="smoke_test")
+    result = run_task(
+        "smoke_test",
+        project,
+        {"stakeholders": [{"name": "Ada", "email": "ada@example.com"}]},
+        SmokeOutput,
+        session=db_session,
+        client=fake,
+    )
+
+    executions = db_session.execute(select(AIExecution)).scalars().all()
+    suggestions = db_session.execute(select(AISuggestion)).scalars().all()
+    assert len(executions) == 1
+    assert len(suggestions) == 1
+
+    execution = executions[0]
+    assert result.execution_id == execution.id
+    assert execution.project_id == project.id
+    assert execution.task == "smoke_test"
+    assert execution.prompt_version == "v1"
+    assert execution.model == "fake"
+    assert execution.output == result.output.model_dump(mode="json")
+    assert suggestions[0].execution_id == execution.id
+    assert suggestions[0].status == "pending"
+    assert suggestions[0].project_id == project.id
+    assert result.suggestion_ids == (suggestions[0].id,)
+
+
+def test_execution_input_hash_matches_the_redacted_prompt(
+    db_session: Session, project: Project
+) -> None:
+    fake = FakeClient(task="smoke_test")
+    run_task("smoke_test", project, {}, SmokeOutput, session=db_session, client=fake)
+    execution = db_session.execute(select(AIExecution)).scalar_one()
+    call = fake.calls[0]
+    expected = hashlib.sha256(f"{call['system']}\n\n{call['user']}".encode()).hexdigest()
+    assert execution.input_hash == expected
+
+
+def test_redaction_is_applied_before_the_provider_call(
+    db_session: Session, project: Project
+) -> None:
+    fake = FakeClient(task="smoke_test")
+    run_task(
+        "smoke_test",
+        project,
+        {
+            "owner_email": "ada@example.com",
+            "phone": "+44 7700 900123",
+            "token": SAMPLE_TOKEN,
+        },
+        SmokeOutput,
+        session=db_session,
+        client=fake,
+    )
+    sent = str(fake.calls[0]["user"])
+    assert "ada@example.com" not in sent
+    assert "7700 900123" not in sent
+    assert SAMPLE_TOKEN not in sent
+    assert "[EMAIL]" in sent
+
+
+def test_invalid_json_then_valid_json_retries_once(db_session: Session, project: Project) -> None:
+    fake = FakeClient(task="smoke_test", responses=[INVALID, VALID])
+    result = run_task("smoke_test", project, {}, SmokeOutput, session=db_session, client=fake)
+
+    assert len(fake.calls) == 2
+    assert "Validation error" in str(fake.calls[1]["user"])
+    assert result.output.items[0].title == "Checkout must accept cards"
+    assert _count(db_session, AIExecution) == 1
+
+    execution = db_session.execute(select(AIExecution)).scalar_one()
+    second = fake.calls[1]
+    expected = hashlib.sha256(f"{second['system']}\n\n{second['user']}".encode()).hexdigest()
+    assert execution.input_hash == expected
+
+
+def test_invalid_json_twice_raises_and_writes_nothing(
+    db_session: Session, project: Project
+) -> None:
+    fake = FakeClient(task="smoke_test", responses=[INVALID, INVALID])
+    with pytest.raises(AIResponseError):
+        run_task("smoke_test", project, {}, SmokeOutput, session=db_session, client=fake)
+
+    assert len(fake.calls) == 2
+    assert _count(db_session, AIExecution) == 0
+    assert _count(db_session, AISuggestion) == 0
+
+
+def test_schema_violation_counts_as_invalid_json(db_session: Session, project: Project) -> None:
+    fake = FakeClient(task="smoke_test", responses=['{"items": [{"title": 42}]}', VALID])
+    result = run_task("smoke_test", project, {}, SmokeOutput, session=db_session, client=fake)
+    assert len(fake.calls) == 2
+    assert result.output.items
+
+
+def test_ai_disabled_refuses_before_calling_the_provider(
+    db_session: Session, project: Project
+) -> None:
+    project.ai_enabled = False
+    db_session.flush()
+    fake = FakeClient(task="smoke_test")
+    with pytest.raises(AIDisabled, match=str(project.id)):
+        run_task("smoke_test", project, {}, SmokeOutput, session=db_session, client=fake)
+
+    assert fake.calls == []
+    assert _count(db_session, AIExecution) == 0
+
+
+def test_oversized_prompt_is_rejected(
+    db_session: Session, project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LLM_MAX_PROMPT_CHARS", "100")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(PromptTooLarge):
+            run_task(
+                "smoke_test",
+                project,
+                {"notes": "x" * 500},
+                SmokeOutput,
+                session=db_session,
+                client=FakeClient(task="smoke_test"),
+            )
+    finally:
+        get_settings.cache_clear()

@@ -1,0 +1,17 @@
+task: smoke_test
+version: 1
+temperature: 0
+description: Harness self-check. Echoes the supplied context as one proposed item.
+
+[system]
+You are an assistant inside Tenor, a requirements governance tool.
+You return JSON only, with no prose and no markdown fences.
+Only describe what the supplied context supports; never invent requirements.
+
+[user]
+Project: {{project_title}}
+Context (JSON):
+{{context}}
+
+Return JSON shaped exactly like {"items": [{"title": "...", "detail": "..."}]}.
+Return at most five items. If the context is empty, return {"items": []}.

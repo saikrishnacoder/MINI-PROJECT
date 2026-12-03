@@ -1,0 +1,121 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import App from '../App.jsx'
+import { getAccessToken } from '../api/client.js'
+
+const project = {
+  id: '11111111-1111-1111-1111-111111111111',
+  title: 'Atlas migration',
+  status: 'active',
+  budget_limit: '2500.00',
+  deadline: null,
+  ai_enabled: true,
+}
+
+/**
+ * @param {string} path
+ * @param {number} status
+ * @param {unknown} body
+ * @returns {Response}
+ */
+function jsonResponse(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+/**
+ * Route mocked fetch calls to the smallest API surface the journey needs.
+ *
+ * @param {{loginStatus?: number, loginBody?: unknown, projects?: object[]}} [config]
+ */
+function mockApi({
+  loginStatus = 200,
+  loginBody = { access_token: 'token-abc' },
+  projects = [project],
+} = {}) {
+  fetch.mockImplementation((url, options = {}) => {
+    if (url.endsWith('/auth/login') && options.method === 'POST') {
+      return Promise.resolve(jsonResponse(loginStatus, loginBody))
+    }
+    if (url.endsWith('/projects') && (!options.method || options.method === 'GET')) {
+      return Promise.resolve(jsonResponse(200, projects))
+    }
+    return Promise.reject(new Error(`Unexpected request: ${options.method ?? 'GET'} ${url}`))
+  })
+}
+
+function renderApp() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/login']}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('sign-in journey', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('signs in, stores the token and shows the project table', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    renderApp()
+
+    await user.type(screen.getByLabelText('Email'), 'owner@example.com')
+    await user.type(screen.getByLabelText('Password'), 'correct horse')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Atlas migration' })).toBeInTheDocument()
+    expect(getAccessToken()).toBe('token-abc')
+    expect(screen.getByText('owner@example.com')).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v1/auth/login',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ email: 'owner@example.com', password: 'correct horse' }),
+      }),
+    )
+  })
+
+  it('blocks submission and shows both field errors when the form is empty', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    renderApp()
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(screen.getByText('Enter your email address.')).toBeInTheDocument()
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('shows the server error and stores no token when the credentials are rejected', async () => {
+    mockApi({ loginStatus: 401, loginBody: { detail: 'Invalid email or password.' } })
+    const user = userEvent.setup()
+    renderApp()
+
+    await user.type(screen.getByLabelText('Email'), 'owner@example.com')
+    await user.type(screen.getByLabelText('Password'), 'wrong-password')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
+    expect(getAccessToken()).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
+  })
+})

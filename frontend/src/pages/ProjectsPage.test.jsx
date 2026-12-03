@@ -1,0 +1,144 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import App from '../App.jsx'
+import { saveSession } from '../api/client.js'
+
+const existingProject = {
+  id: '11111111-1111-1111-1111-111111111111',
+  title: 'Atlas migration',
+  status: 'active',
+  budget_limit: '2500.00',
+  deadline: '2026-06-30',
+  ai_enabled: true,
+}
+
+/**
+ * @param {number} status
+ * @param {unknown} body
+ * @returns {Response}
+ */
+function jsonResponse(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+function renderProjectsPage() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/projects']}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('projects screen', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    saveSession('token-abc', 'owner@example.com')
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('renders the project table with formatted budget, deadline and AI state', async () => {
+    fetch.mockResolvedValueOnce(jsonResponse(200, [existingProject]))
+    renderProjectsPage()
+
+    expect(await screen.findByRole('link', { name: 'Atlas migration' })).toBeInTheDocument()
+    const row = screen.getByRole('row', { name: /Atlas migration/ })
+    expect(within(row).getByText('2,500.00')).toBeInTheDocument()
+    expect(within(row).getByText('2026-06-30')).toBeInTheDocument()
+    expect(within(row).getByText('On')).toBeInTheDocument()
+    expect(screen.getByText('1 project')).toBeInTheDocument()
+  })
+
+  it('creates a project, sends the exact payload and shows the new row', async () => {
+    const created = { ...existingProject, id: 'p2', title: 'Borealis audit', budget_limit: null }
+    let listCalls = 0
+    fetch.mockImplementation((url, options = {}) => {
+      if (url.endsWith('/projects') && options.method === 'POST') {
+        return Promise.resolve(jsonResponse(201, created))
+      }
+      if (url.endsWith('/projects')) {
+        listCalls += 1
+        return Promise.resolve(jsonResponse(200, listCalls === 1 ? [] : [created]))
+      }
+      return Promise.reject(new Error(`Unexpected request: ${url}`))
+    })
+    const user = userEvent.setup()
+    renderProjectsPage()
+
+    expect(
+      await screen.findByText('No projects yet. Use New project to create the first one.'),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'New project' }))
+    await user.type(screen.getByLabelText('Title'), 'Borealis audit')
+    await user.click(screen.getByRole('button', { name: 'Create project' }))
+
+    expect(await screen.findByRole('link', { name: 'Borealis audit' })).toBeInTheDocument()
+    const postCall = fetch.mock.calls.find(([, options]) => options?.method === 'POST')
+    expect(postCall[0]).toBe('/api/v1/projects')
+    expect(JSON.parse(postCall[1].body)).toEqual({
+      title: 'Borealis audit',
+      description: null,
+      budget_limit: null,
+      deadline: null,
+      ai_enabled: true,
+    })
+    expect(listCalls).toBe(2)
+  })
+
+  it('blocks creation without a title', async () => {
+    fetch.mockResolvedValueOnce(jsonResponse(200, []))
+    const user = userEvent.setup()
+    renderProjectsPage()
+
+    await user.click(await screen.findByRole('button', { name: 'New project' }))
+    await user.click(screen.getByRole('button', { name: 'Create project' }))
+
+    expect(screen.getByText('Give the project a title.')).toBeInTheDocument()
+    expect(fetch.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(0)
+  })
+
+  it('rejects a negative budget limit at the boundary', async () => {
+    fetch.mockResolvedValueOnce(jsonResponse(200, []))
+    const user = userEvent.setup()
+    renderProjectsPage()
+
+    await user.click(await screen.findByRole('button', { name: 'New project' }))
+    await user.type(screen.getByLabelText('Title'), 'Borealis audit')
+    fireEvent.change(screen.getByLabelText(/Budget limit/), { target: { value: '-5' } })
+    await user.click(screen.getByRole('button', { name: 'Create project' }))
+
+    expect(screen.getByText('Use zero or a positive amount.')).toBeInTheDocument()
+    expect(fetch.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(0)
+  })
+
+  it('shows the list error with a retry button and no table', async () => {
+    fetch.mockResolvedValueOnce(jsonResponse(500, { detail: 'Database unavailable.' }))
+    renderProjectsPage()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Database unavailable.')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('sends a signed-out visitor back to sign in when the list returns 401', async () => {
+    fetch.mockResolvedValueOnce(jsonResponse(401, { detail: 'Invalid or expired token.' }))
+    renderProjectsPage()
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
+    expect(window.localStorage.getItem('tenor.access_token')).toBeNull()
+  })
+})

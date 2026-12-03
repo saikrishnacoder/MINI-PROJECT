@@ -1,0 +1,101 @@
+"""Project-scoped endpoints for the AI harness.
+
+Running a task is an editor action because it appends suggestions; reading the
+execution log is open to viewers. Neither endpoint promotes anything.
+"""
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.ai.client import AIProviderError
+from app.ai.runner import AIDisabled, AIResponseError, PromptTooLarge, run_task
+from app.api.deps import require_project_role
+from app.db import get_session
+from app.models.ai import AIExecution, AISuggestion
+from app.models.users import Project
+from app.schemas.ai import (
+    TASK_SCHEMAS,
+    ExecutionResponse,
+    RunTaskRequest,
+    RunTaskResponse,
+    SuggestionResponse,
+)
+
+router = APIRouter(prefix="/projects/{project_id}/ai", tags=["ai"])
+
+viewer_project = require_project_role(minimum_role="viewer")
+editor_project = require_project_role(minimum_role="editor")
+
+
+def _project(session: Session, project_id: uuid.UUID) -> Project:
+    project = session.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    return project
+
+
+@router.post("/run", response_model=RunTaskResponse)
+def run_ai_task(
+    project_id: uuid.UUID,
+    payload: RunTaskRequest,
+    membership: object = Depends(editor_project),
+    session: Session = Depends(get_session),
+) -> RunTaskResponse:
+    """Run a registered AI task and store its execution and pending suggestions."""
+    schema = TASK_SCHEMAS.get(payload.task)
+    if schema is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unknown AI task '{payload.task}'.",
+        )
+
+    project = _project(session, project_id)
+    try:
+        result = run_task(payload.task, project, payload.context, schema, session=session)
+    except AIDisabled as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except PromptTooLarge as exc:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail=str(exc)
+        ) from exc
+    except (AIResponseError, AIProviderError) as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    suggestions = (
+        session.execute(
+            select(AISuggestion)
+            .where(AISuggestion.id.in_(result.suggestion_ids))
+            .order_by(AISuggestion.created_at)
+        )
+        .scalars()
+        .all()
+    )
+    execution = session.get(AIExecution, result.execution_id)
+    return RunTaskResponse(
+        execution=ExecutionResponse.model_validate(execution),
+        output=result.output.model_dump(mode="json"),
+        suggestions=[SuggestionResponse.model_validate(item) for item in suggestions],
+    )
+
+
+@router.get("/executions", response_model=list[ExecutionResponse])
+def list_executions(
+    project_id: uuid.UUID,
+    membership: object = Depends(viewer_project),
+    session: Session = Depends(get_session),
+) -> list[ExecutionResponse]:
+    """List the project's provider calls, newest first, capped at 100."""
+    executions = (
+        session.execute(
+            select(AIExecution)
+            .where(AIExecution.project_id == project_id)
+            .order_by(AIExecution.created_at.desc())
+            .limit(100)
+        )
+        .scalars()
+        .all()
+    )
+    return [ExecutionResponse.model_validate(item) for item in executions]
