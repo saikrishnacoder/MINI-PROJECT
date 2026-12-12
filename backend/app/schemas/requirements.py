@@ -2,27 +2,33 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 RequirementType = Literal["functional", "non_functional", "constraint"]
 RequirementPriority = Literal["low", "medium", "high", "critical"]
 RequirementStatus = Literal["draft", "in_review", "approved", "rejected", "superseded"]
 Provenance = Literal["human", "ai", "imported"]
 ValidationStatus = Literal["unvalidated", "confirmed", "rejected"]
+RequirementText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)
+]
 
 
 class RequirementCreateRequest(BaseModel):
     """Body of POST /projects/{project_id}/requirements."""
 
-    text: str = Field(min_length=1)
+    model_config = ConfigDict(extra="forbid")
+
+    text: RequirementText
     type: RequirementType
     priority: RequirementPriority = "medium"
     provenance: Provenance = "human"
     rationale: str | None = None
     quality_score: int | None = Field(default=None, ge=0, le=100)
     validation_status: ValidationStatus = "unvalidated"
+    acceptance_criterion: RequirementText | None = None
 
 
 class RequirementPatchRequest(BaseModel):
@@ -32,7 +38,10 @@ class RequirementPatchRequest(BaseModel):
     keeps its key and only its classification fields move.
     """
 
-    text: str | None = Field(default=None, min_length=1)
+    model_config = ConfigDict(extra="forbid")
+
+    expected_version: int | None = Field(default=None, ge=1)
+    text: RequirementText | None = None
     type: RequirementType | None = None
     priority: RequirementPriority | None = None
     current_status: RequirementStatus | None = None
@@ -40,6 +49,21 @@ class RequirementPatchRequest(BaseModel):
     rationale: str | None = None
     quality_score: int | None = Field(default=None, ge=0, le=100)
     validation_status: ValidationStatus | None = None
+    acceptance_criterion: RequirementText | None = None
+
+    @field_validator("text", "type", "priority", "provenance")
+    @classmethod
+    def reject_explicit_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
+
+
+class RequirementReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["confirmed", "rejected"]
+    note: RequirementText | None = None
 
 
 class RequirementVersionResponse(BaseModel):
@@ -56,6 +80,9 @@ class RequirementVersionResponse(BaseModel):
     quality_score: int | None
     validation_status: str
     rationale: str | None
+    acceptance_criterion: str | None
+    reviewed_version_id: uuid.UUID | None
+    review_note: str | None
     created_by_id: uuid.UUID | None
     created_at: datetime
 

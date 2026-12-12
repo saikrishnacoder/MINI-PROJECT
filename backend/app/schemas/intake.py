@@ -3,13 +3,13 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.ai import RunTaskResponse, SuggestionResponse
-from app.schemas.requirements import RequirementResponse
+from app.schemas.requirements import RequirementResponse, RequirementText
 
 
 class IntakeRequest(BaseModel):
     """Body of POST /projects/{project_id}/intake."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     text: str = Field(min_length=1, max_length=20000)
 
@@ -23,7 +23,14 @@ class AcceptSuggestionRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    text: str | None = Field(default=None, max_length=4000)
+    text: RequirementText | None = None
+    rationale: RequirementText | None = None
+
+
+class ResolveQuestionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer: RequirementText
 
 
 class AcceptSuggestionResponse(BaseModel):

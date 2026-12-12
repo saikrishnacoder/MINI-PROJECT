@@ -13,6 +13,7 @@ jobs:
         working-directory: backend
     env:
       DATABASE_URL: postgresql+psycopg://tenor:tenor@localhost:5432/tenor
+      TEST_DATABASE_URL: postgresql+psycopg://tenor:tenor@localhost:5432/tenor_test
       JWT_SECRET: ci-only-secret
       LLM_PROVIDER: fake
     services:
@@ -38,6 +39,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
+      - run: docker exec ${{ job.services.db.id }} createdb -U tenor tenor_test
       - run: alembic upgrade head
       - run: pytest
 

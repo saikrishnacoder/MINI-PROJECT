@@ -72,9 +72,12 @@ def engine() -> Generator[Engine, None, None]:
     with test_engine.begin() as connection:
         connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
         connection.execute(text("DROP FUNCTION IF EXISTS reject_append_only_mutation()"))
+        connection.execute(text("DROP FUNCTION IF EXISTS check_sealed_baseline_membership()"))
 
     alembic_config = Config(str(BACKEND_DIR / "alembic.ini"))
-    alembic_config.attributes["database_url"] = str(test_engine.url)
+    alembic_config.attributes["database_url"] = test_engine.url.render_as_string(
+        hide_password=False
+    )
     command.upgrade(alembic_config, "head")
 
     yield test_engine

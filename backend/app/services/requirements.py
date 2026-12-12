@@ -9,7 +9,7 @@ never editing an old one.
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import Integer, and_, cast, func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from app.models.requirements import Requirement, RequirementVersion
@@ -43,37 +43,21 @@ def assert_may_set_validation_status(role: str, validation_status: str) -> None:
         raise ValidationNotAllowed("Only an approver or owner may confirm a requirement")
 
 
-def _lock_project(session: Session, project_id: uuid.UUID) -> None:
+def lock_project(session: Session, project_id: uuid.UUID) -> Project:
     """Take the per-project row lock that serialises key and version assignment.
 
     Every write to a project's requirements holds this lock until it commits,
     so two concurrent requests cannot read the same "next" key.
     """
     locked = session.execute(
-        select(Project.id).where(Project.id == project_id).with_for_update()
+        select(Project)
+        .where(Project.id == project_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     ).scalar_one_or_none()
     if locked is None:
         raise LookupError("Project not found")
-
-
-def _next_key(session: Session, project_id: uuid.UUID) -> str:
-    """Return the next REQ-nnn key for a project; caller must hold the lock."""
-    highest = session.execute(
-        select(func.max(cast(func.substring(Requirement.key, r"^REQ-(\d+)$"), Integer))).where(
-            Requirement.project_id == project_id
-        )
-    ).scalar_one_or_none()
-    return f"{KEY_PREFIX}{(highest or 0) + 1:03d}"
-
-
-def _next_version_number(session: Session, requirement_id: uuid.UUID) -> int:
-    """Return the next version number; caller must hold the requirement lock."""
-    highest = session.execute(
-        select(func.max(RequirementVersion.version_number)).where(
-            RequirementVersion.requirement_id == requirement_id
-        )
-    ).scalar_one_or_none()
-    return (highest or 0) + 1
+    return locked
 
 
 def create_requirement(
@@ -81,7 +65,6 @@ def create_requirement(
     *,
     project_id: uuid.UUID,
     actor: User,
-    role: str,
     text: str,
     type: str,
     priority: str = "medium",
@@ -89,15 +72,16 @@ def create_requirement(
     rationale: str | None = None,
     source: str | None = None,
     quality_score: int | None = None,
-    validation_status: str = "unvalidated",
+    acceptance_criterion: str | None = None,
 ) -> CurrentRequirement:
     """Create a requirement and its first version, assigning the next project key."""
-    assert_may_set_validation_status(role, validation_status)
-    _lock_project(session, project_id)
+    project = lock_project(session, project_id)
+    number = project.next_requirement_number
+    project.next_requirement_number = number + 1
 
     requirement = Requirement(
         project_id=project_id,
-        key=_next_key(session, project_id),
+        key=f"{KEY_PREFIX}{number:03d}",
         type=type,
         priority=priority,
     )
@@ -112,7 +96,8 @@ def create_requirement(
         provenance=provenance,
         rationale=rationale,
         quality_score=quality_score,
-        validation_status=validation_status,
+        validation_status="unvalidated",
+        acceptance_criterion=acceptance_criterion,
         created_by_id=actor.id,
     )
     session.add(version)
@@ -125,32 +110,30 @@ def add_version(
     *,
     requirement: Requirement,
     actor: User,
-    role: str,
-    text: str,
-    provenance: str = "human",
-    rationale: str | None = None,
-    quality_score: int | None = None,
-    validation_status: str = "unvalidated",
+    expected_version: int,
+    changes: dict,
     source: str | None = None,
 ) -> RequirementVersion:
     """Append the next version of a requirement; existing versions are untouched."""
-    assert_may_set_validation_status(role, validation_status)
-
-    locked = session.execute(
-        select(Requirement.id).where(Requirement.id == requirement.id).with_for_update()
-    ).scalar_one_or_none()
-    if locked is None:
-        raise LookupError("Requirement not found")
+    lock_project(session, requirement.project_id)
+    latest = _locked_latest(session, requirement, expected_version)
+    wording_changed = changes.get("text", latest.text) != latest.text
+    requirement.type = changes.get("type", requirement.type)
+    requirement.priority = changes.get("priority", requirement.priority)
+    requirement.current_status = "draft"
 
     version = RequirementVersion(
         requirement_id=requirement.id,
-        version_number=_next_version_number(session, requirement.id),
-        text=text,
-        source=source,
-        provenance=provenance,
-        rationale=rationale,
-        quality_score=quality_score,
-        validation_status=validation_status,
+        version_number=latest.version_number + 1,
+        text=changes.get("text", latest.text),
+        source=source if source is not None else latest.source,
+        provenance="human" if wording_changed else changes.get("provenance", latest.provenance),
+        rationale=changes.get("rationale", latest.rationale),
+        quality_score=changes.get(
+            "quality_score", None if wording_changed else latest.quality_score
+        ),
+        validation_status="unvalidated",
+        acceptance_criterion=changes.get("acceptance_criterion", latest.acceptance_criterion),
         created_by_id=actor.id,
     )
     session.add(version)
@@ -158,41 +141,26 @@ def add_version(
     return version
 
 
-def confirm_version(
+def review_version(
     session: Session,
     *,
     requirement: Requirement,
     actor: User,
     role: str,
     version_number: int,
+    decision: str = "confirmed",
+    note: str | None = None,
 ) -> RequirementVersion:
-    """Confirm the latest version by appending a new one carrying its wording.
-
-    Versions are append-only, so the confirmation is recorded as a new version
-    with the same text and ``validation_status`` set to ``confirmed``. Calling
-    it again on an already-confirmed latest version is a no-op.
-    """
+    """Record the review as an immutable version linked to the exact draft reviewed."""
     assert_may_set_validation_status(role, "confirmed")
-
-    locked = session.execute(
-        select(Requirement.id).where(Requirement.id == requirement.id).with_for_update()
-    ).scalar_one_or_none()
-    if locked is None:
-        raise LookupError("Requirement not found")
-
-    latest = session.execute(
-        select(RequirementVersion)
-        .where(RequirementVersion.requirement_id == requirement.id)
-        .order_by(RequirementVersion.version_number.desc())
-        .limit(1)
-    ).scalar_one()
-
-    if version_number != latest.version_number:
-        raise VersionConflict("Only the latest version can be confirmed")
-    if latest.validation_status == "confirmed":
+    lock_project(session, requirement.project_id)
+    latest = _locked_latest(session, requirement, version_number)
+    if latest.validation_status == decision:
         return latest
+    if latest.provenance == "open_question" and decision == "confirmed":
+        raise VersionConflict("Resolve the open question before confirming this requirement.")
 
-    confirmed = RequirementVersion(
+    reviewed = RequirementVersion(
         requirement_id=requirement.id,
         version_number=latest.version_number + 1,
         text=latest.text,
@@ -200,12 +168,42 @@ def confirm_version(
         provenance=latest.provenance,
         rationale=latest.rationale,
         quality_score=latest.quality_score,
-        validation_status="confirmed",
+        validation_status=decision,
+        acceptance_criterion=latest.acceptance_criterion,
+        reviewed_version_id=latest.id,
+        review_note=note,
         created_by_id=actor.id,
     )
-    session.add(confirmed)
+    requirement.current_status = "approved" if decision == "confirmed" else "rejected"
+    session.add(reviewed)
     session.flush()
-    return confirmed
+    return reviewed
+
+
+def _locked_latest(
+    session: Session, requirement: Requirement, expected_version: int
+) -> RequirementVersion:
+    session.refresh(requirement)
+    if requirement.current_status == "superseded":
+        raise VersionConflict("This requirement was retired by an approved change.")
+    latest = session.scalar(
+        select(RequirementVersion)
+        .where(RequirementVersion.requirement_id == requirement.id)
+        .order_by(RequirementVersion.version_number.desc())
+        .limit(1)
+    )
+    if latest is None or latest.version_number != expected_version:
+        raise VersionConflict("This requirement changed. Reload its latest version and try again.")
+    return latest
+
+
+def current_status(item: CurrentRequirement) -> str:
+    """Derive the public status from the immutable version, including legacy data."""
+    if item.requirement.current_status == "superseded":
+        return "superseded"
+    return {"confirmed": "approved", "rejected": "rejected"}.get(
+        item.version.validation_status, "draft"
+    )
 
 
 def list_current(session: Session, project_id: uuid.UUID) -> list[CurrentRequirement]:

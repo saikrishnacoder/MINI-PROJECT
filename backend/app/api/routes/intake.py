@@ -8,12 +8,10 @@ each suggestion, and only the accept path calls the requirements service.
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.client import AIProviderError
-from app.ai.intake import verify_candidates
 from app.ai.runner import (
     AIDisabled,
     AIOutputRejected,
@@ -22,6 +20,7 @@ from app.ai.runner import (
     run_task,
 )
 from app.api.deps import get_current_user, require_project_role
+from app.api.routes.requirements import requirement_response
 from app.db import get_session
 from app.models.ai import AIExecution, AISuggestion
 from app.models.users import Project, ProjectMember, User
@@ -35,10 +34,9 @@ from app.schemas.intake import (
     AcceptSuggestionResponse,
     IntakeRequest,
     IntakeResponse,
+    ResolveQuestionRequest,
 )
-from app.schemas.requirements import RequirementResponse, RequirementVersionResponse
 from app.services import suggestions as suggestion_service
-from app.services.requirements import CurrentRequirement
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["intake"])
 
@@ -56,20 +54,6 @@ def _project(session: Session, project_id: uuid.UUID) -> Project:
     return project
 
 
-def _requirement_response(item: CurrentRequirement) -> RequirementResponse:
-    requirement = item.requirement
-    return RequirementResponse(
-        id=requirement.id,
-        project_id=requirement.project_id,
-        key=requirement.key,
-        type=requirement.type,
-        priority=requirement.priority,
-        current_status=requirement.current_status,
-        created_at=requirement.created_at,
-        current_version=RequirementVersionResponse.model_validate(item.version),
-    )
-
-
 @router.post(
     "/intake",
     response_model=IntakeResponse,
@@ -85,9 +69,6 @@ def run_intake(
     project = _project(session, project_id)
     schema = TASK_SCHEMAS[INTAKE_TASK]
 
-    def check(output: BaseModel) -> None:
-        verify_candidates(output, payload.text)
-
     try:
         result = run_task(
             INTAKE_TASK,
@@ -95,7 +76,6 @@ def run_intake(
             {"text": payload.text},
             schema,
             session=session,
-            post_check=check,
         )
     except AIDisabled as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
@@ -161,7 +141,7 @@ def accept_suggestion(
     project_id: uuid.UUID,
     suggestion_id: uuid.UUID,
     payload: AcceptSuggestionRequest | None = None,
-    membership: ProjectMember = Depends(editor_project),
+    _membership: ProjectMember = Depends(editor_project),
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> AcceptSuggestionResponse:
@@ -172,8 +152,8 @@ def accept_suggestion(
             project_id=project_id,
             suggestion_id=suggestion_id,
             actor=current_user,
-            role=membership.role,
             text=payload.text if payload else None,
+            rationale=payload.rationale if payload else None,
         )
     except suggestion_service.SuggestionNotFound as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
@@ -185,9 +165,31 @@ def accept_suggestion(
         ) from exc
 
     return AcceptSuggestionResponse(
-        requirement=_requirement_response(created),
+        requirement=requirement_response(created),
         suggestion=SuggestionResponse.model_validate(suggestion),
     )
+
+
+@router.post("/suggestions/{suggestion_id}/resolve", response_model=SuggestionResponse)
+def resolve_question(
+    project_id: uuid.UUID,
+    suggestion_id: uuid.UUID,
+    payload: ResolveQuestionRequest,
+    _membership: ProjectMember = Depends(editor_project),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> SuggestionResponse:
+    try:
+        suggestion = suggestion_service.resolve_question(
+            session, project_id, suggestion_id, current_user, payload.answer
+        )
+    except suggestion_service.SuggestionNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except suggestion_service.SuggestionConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except suggestion_service.InvalidSuggestion as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return SuggestionResponse.model_validate(suggestion)
 
 
 @router.post(

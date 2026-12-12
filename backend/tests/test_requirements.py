@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.main import app
-from app.models.users import ProjectMember, User
+from app.models.users import Project, ProjectMember, User
 
 client = TestClient(app)
 
@@ -109,6 +109,36 @@ def test_concurrent_creation_gets_unique_sequential_keys(owner: dict[str, str]) 
     assert keys == [f"REQ-{number:03d}" for number in range(1, count + 1)]
 
 
+def test_key_uses_the_persisted_counter(owner: dict[str, str]) -> None:
+    project_id = _create_project(owner["token"])
+    with SessionLocal.begin() as session:
+        project = session.get(Project, uuid.UUID(project_id))
+        project.next_requirement_number = 42
+
+    assert (
+        _create_requirement(owner["token"], project_id, "First after allocation")["key"]
+        == "REQ-042"
+    )
+    assert _create_requirement(owner["token"], project_id, "Next allocation")["key"] == "REQ-043"
+
+
+def test_concurrent_version_edits_conflict(owner: dict[str, str]) -> None:
+    project_id = _create_project(owner["token"])
+    requirement = _create_requirement(owner["token"], project_id, "Initial wording")
+    path = f"/api/v1/projects/{project_id}/requirements/{requirement['id']}"
+
+    def edit(text: str):
+        return client.patch(
+            path, headers=_auth(owner["token"]), json={"text": text, "expected_version": 1}
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(edit, ("First proposed edit", "Second proposed edit")))
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    history = client.get(f"{path}/versions", headers=_auth(owner["token"]))
+    assert [row["version_number"] for row in history.json()] == [1, 2]
+
+
 def test_edit_appends_versions_and_leaves_older_rows_untouched(
     owner: dict[str, str],
 ) -> None:
@@ -119,7 +149,7 @@ def test_edit_appends_versions_and_leaves_older_rows_untouched(
 
     second = client.patch(
         f"/api/v1/projects/{project_id}/requirements/{requirement_id}",
-        json={"text": "Second wording"},
+        json={"text": "Second wording", "expected_version": 1},
         headers=_auth(owner["token"]),
     )
     assert second.status_code == 200, second.text
@@ -128,7 +158,7 @@ def test_edit_appends_versions_and_leaves_older_rows_untouched(
 
     third = client.patch(
         f"/api/v1/projects/{project_id}/requirements/{requirement_id}",
-        json={"text": "Third wording", "rationale": "Client clarified"},
+        json={"text": "Third wording", "rationale": "Client clarified", "expected_version": 2},
         headers=_auth(owner["token"]),
     )
     assert third.status_code == 200, third.text
@@ -204,7 +234,7 @@ def test_editor_cannot_confirm(owner: dict[str, str]) -> None:
     # Sending `confirmed` while editing is refused the same way.
     edit = client.patch(
         f"/api/v1/projects/{project_id}/requirements/{requirement['id']}",
-        json={"text": "Needs review", "validation_status": "confirmed"},
+        json={"text": "Needs review", "validation_status": "confirmed", "expected_version": 1},
         headers=_auth(editor["token"]),
     )
     assert edit.status_code == 403
@@ -215,6 +245,13 @@ def test_editor_cannot_confirm(owner: dict[str, str]) -> None:
     )
     assert len(history.json()) == 1
     assert history.json()[0]["validation_status"] == "unvalidated"
+
+    forged_status = client.patch(
+        f"/api/v1/projects/{project_id}/requirements/{requirement['id']}",
+        json={"current_status": "approved", "expected_version": 1},
+        headers=_auth(editor["token"]),
+    )
+    assert forged_status.status_code == 403
 
 
 def test_approver_confirms_latest_version(owner: dict[str, str]) -> None:

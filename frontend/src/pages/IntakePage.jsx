@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import DataTable from '../components/DataTable.jsx'
@@ -22,6 +22,13 @@ const STATUS_VARIANTS = {
   rejected: 'danger',
 }
 
+const SALON_BRIEF = [
+  'Customers must be able to book a salon appointment online.',
+  'Customers must pay a deposit to confirm a booking.',
+  'Salon owners must be able to manage staff availability.',
+  'Should the deposit be a fixed amount or a percentage?',
+].join(' ')
+
 /**
  * Intake: paste free text, extract candidates with the AI task, and review each
  * candidate. Nothing becomes a requirement until a person accepts it here.
@@ -30,6 +37,9 @@ const STATUS_VARIANTS = {
  */
 export default function IntakePage() {
   const { projectId } = useParams()
+  const project = useOutletContext()
+  const canEdit = project?.role !== 'viewer'
+  const canExtract = canEdit && project?.ai_enabled !== false
   const queryClient = useQueryClient()
 
   const [text, setText] = useState('')
@@ -38,6 +48,7 @@ export default function IntakePage() {
   const [notice, setNotice] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [draft, setDraft] = useState('')
+  const [rationale, setRationale] = useState('')
   const [rowError, setRowError] = useState('')
 
   const suggestionsQuery = useQuery({
@@ -48,6 +59,7 @@ export default function IntakePage() {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['intake-suggestions', projectId] })
     queryClient.invalidateQueries({ queryKey: ['requirements', projectId] })
+    queryClient.invalidateQueries({ queryKey: ['baseline-candidate', projectId] })
   }
 
   const runMutation = useMutation({
@@ -67,11 +79,11 @@ export default function IntakePage() {
   })
 
   const acceptMutation = useMutation({
-    mutationFn: ({ id, editedText }) =>
-      api.post(
-        `/projects/${projectId}/suggestions/${id}/accept`,
-        editedText ? { text: editedText } : {},
-      ),
+    mutationFn: ({ id, editedText, adoptionRationale }) =>
+      api.post(`/projects/${projectId}/suggestions/${id}/accept`, {
+        ...(editedText ? { text: editedText } : {}),
+        ...(adoptionRationale ? { rationale: adoptionRationale } : {}),
+      }),
     onSuccess: (data) => {
       setEditingId(null)
       setDraft('')
@@ -80,6 +92,19 @@ export default function IntakePage() {
         `Created ${data.requirement.key} version ` +
           `${data.requirement.current_version.version_number}.`,
       )
+      refresh()
+    },
+    onError: (error) => setRowError(error.message),
+  })
+
+  const resolveMutation = useMutation({
+    mutationFn: ({ id, answer }) =>
+      api.post(`/projects/${projectId}/suggestions/${id}/resolve`, { answer }),
+    onSuccess: () => {
+      setEditingId(null)
+      setDraft('')
+      setRowError('')
+      setNotice('Clarification resolved.')
       refresh()
     },
     onError: (error) => setRowError(error.message),
@@ -99,6 +124,7 @@ export default function IntakePage() {
 
   const submit = (event) => {
     event.preventDefault()
+    if (!canExtract) return
     if (!text.trim()) {
       setFormError('Paste the intake text first.')
       return
@@ -109,17 +135,26 @@ export default function IntakePage() {
 
   const startEdit = (row) => {
     setEditingId(row.id)
-    setDraft(row.payload.text)
+    setDraft(row.payload.provenance === 'open_question' ? '' : row.payload.text)
+    setRationale('')
     setRowError('')
     setNotice('')
   }
 
   const saveEdited = (row) => {
+    if (row.payload.provenance === 'open_question') {
+      if (draft.trim()) resolveMutation.mutate({ id: row.id, answer: draft.trim() })
+      return
+    }
     if (!draft.trim()) {
       setRowError('The requirement text cannot be empty.')
       return
     }
-    acceptMutation.mutate({ id: row.id, editedText: draft })
+    acceptMutation.mutate({
+      id: row.id,
+      editedText: draft.trim(),
+      adoptionRationale: rationale.trim(),
+    })
   }
 
   const columns = [
@@ -131,7 +166,9 @@ export default function IntakePage() {
         editingId === row.id ? (
           <div className="field">
             <label className="field-label" htmlFor={`edit-${row.id}`}>
-              Edited requirement text
+              {row.payload.provenance === 'open_question'
+                ? 'Clarification answer'
+                : 'Edited requirement text'}
             </label>
             <textarea
               className="field-control"
@@ -140,6 +177,16 @@ export default function IntakePage() {
               rows={3}
               onChange={(event) => setDraft(event.target.value)}
             />
+            {row.payload.provenance === 'recommendation' && (
+              <FormField id={`rationale-${row.id}`} label="Why adopt this recommendation?">
+                <input
+                  className="field-control"
+                  value={rationale}
+                  maxLength={4000}
+                  onChange={(event) => setRationale(event.target.value)}
+                />
+              </FormField>
+            )}
           </div>
         ) : (
           <div>
@@ -154,6 +201,9 @@ export default function IntakePage() {
               )}
             </p>
             {row.payload.blocks ? <p className="note">Blocks: {row.payload.blocks}</p> : null}
+            {row.clarification_answer && (
+              <p className="workspace-text">Answer · {row.clarification_answer}</p>
+            )}
           </div>
         ),
     },
@@ -183,7 +233,9 @@ export default function IntakePage() {
       header: 'Status',
       sortable: false,
       render: (row) => (
-        <StatusLabel variant={STATUS_VARIANTS[row.status] ?? 'draft'}>{row.status}</StatusLabel>
+        <StatusLabel variant={STATUS_VARIANTS[row.status] ?? 'draft'}>
+          {row.clarification_answer ? 'Resolved' : row.status}
+        </StatusLabel>
       ),
     },
     {
@@ -192,16 +244,25 @@ export default function IntakePage() {
       sortable: false,
       render: (row) => {
         if (row.status !== 'pending') return <span className="note">Reviewed</span>
+        if (!canEdit) return null
+        const question = row.payload.provenance === 'open_question'
+        const recommendation = row.payload.provenance === 'recommendation'
+        const busy =
+          acceptMutation.isPending || rejectMutation.isPending || resolveMutation.isPending
         if (editingId === row.id) {
           return (
             <div className="form-actions">
               <button
                 type="button"
                 className="button button--primary"
-                disabled={acceptMutation.isPending}
+                disabled={busy || !draft.trim() || (recommendation && !rationale.trim())}
                 onClick={() => saveEdited(row)}
               >
-                Accept edited
+                {question
+                  ? 'Save answer'
+                  : recommendation
+                    ? 'Adopt recommendation'
+                    : 'Accept edited'}
               </button>
               <button
                 type="button"
@@ -218,24 +279,31 @@ export default function IntakePage() {
         }
         return (
           <div className="form-actions">
+            {!question && !recommendation && (
+              <button
+                type="button"
+                className="button button--primary"
+                disabled={busy}
+                onClick={() => acceptMutation.mutate({ id: row.id })}
+              >
+                Accept
+              </button>
+            )}
             <button
               type="button"
-              className="button button--primary"
-              disabled={acceptMutation.isPending || rejectMutation.isPending}
-              onClick={() => acceptMutation.mutate({ id: row.id })}
+              className="button button--quiet"
+              disabled={busy}
+              onClick={() => startEdit(row)}
             >
-              Accept
-            </button>
-            <button type="button" className="button button--quiet" onClick={() => startEdit(row)}>
-              Edit
+              {question ? 'Answer question' : recommendation ? 'Review recommendation' : 'Edit'}
             </button>
             <button
               type="button"
               className="button button--danger"
-              disabled={acceptMutation.isPending || rejectMutation.isPending}
+              disabled={busy}
               onClick={() => rejectMutation.mutate(row.id)}
             >
-              Reject
+              {question ? 'Dismiss question' : 'Reject'}
             </button>
           </div>
         )
@@ -250,32 +318,58 @@ export default function IntakePage() {
         description="Raw requirements captured before the AI audit and human review."
       />
 
-      <form className="panel" onSubmit={submit}>
-        <FormField
-          id="intake-text"
-          label="Intake text"
-          hint="Paste a paragraph from a brief, a meeting note or an email. Candidates are only suggestions until you accept them."
-          error={formError}
-        >
-          <textarea
-            className="field-control"
-            rows={8}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </FormField>
-        <div className="form-actions">
-          <button type="submit" className="button button--primary" disabled={runMutation.isPending}>
-            {runMutation.isPending ? 'Extracting...' : 'Extract candidates'}
-          </button>
-        </div>
-        {runError ? (
-          <p className="field-error" role="alert">
-            {runError}
-          </p>
-        ) : null}
-        {notice ? <p className="note">{notice}</p> : null}
-      </form>
+      {canExtract ? (
+        <form className="panel" onSubmit={submit}>
+          <FormField
+            id="intake-text"
+            label="Intake text"
+            hint="Paste a paragraph from a brief, a meeting note or an email. Candidates are only suggestions until you accept them."
+            error={formError}
+          >
+            <textarea
+              className="field-control"
+              rows={8}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+          </FormField>
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="button button--primary"
+              disabled={runMutation.isPending}
+            >
+              {runMutation.isPending ? 'Extracting...' : 'Extract candidates'}
+            </button>
+            <button
+              type="button"
+              className="button"
+              disabled={runMutation.isPending}
+              onClick={() => {
+                setText(SALON_BRIEF)
+                setFormError('')
+              }}
+            >
+              Load salon brief
+            </button>
+          </div>
+          {runError ? (
+            <p className="field-error" role="alert">
+              {runError}
+            </p>
+          ) : null}
+        </form>
+      ) : (
+        <p className="note">
+          {canEdit ? 'AI extraction is disabled. ' : 'Intake is read-only for your role. '}
+          <Link to="../requirements">Open Requirements</Link>
+        </p>
+      )}
+      {notice ? (
+        <p className="inline-message" role="status">
+          {notice}
+        </p>
+      ) : null}
 
       <section>
         <h2 className="panel-title">Review queue</h2>

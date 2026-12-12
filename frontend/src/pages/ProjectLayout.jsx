@@ -85,7 +85,7 @@ export default function ProjectLayout() {
         ) : (
           <div className="page with-panel">
             <main>
-              <Outlet />
+              <Outlet key={project.id} context={project} />
             </main>
 
             <aside aria-label="Project facts">

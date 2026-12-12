@@ -102,6 +102,7 @@ class SuggestionResponse(BaseModel):
     status: str
     reviewed_by_id: uuid.UUID | None = None
     reviewed_at: datetime | None = None
+    clarification_answer: str | None = None
     created_at: datetime
 
 

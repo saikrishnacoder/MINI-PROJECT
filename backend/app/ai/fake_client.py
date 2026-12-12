@@ -38,8 +38,8 @@ def _extract_requirements_reply(user: str) -> str | None:
     """Build a deterministic fixture whose quotes really appear in the input.
 
     This is a test double, not a model: it splits the intake text on sentence
-    boundaries and proposes the first sentence as explicit, plus any question
-    as an open question. A person still has to accept both.
+    boundaries and proposes requirement-like sentences as explicit. The first
+    question remains a clarification for a human to answer.
     """
     text = (_intake_text(user) or "").strip()
     if not text:
@@ -49,23 +49,19 @@ def _extract_requirements_reply(user: str) -> str | None:
         return None
 
     statements = [part for part in sentences if not part.endswith("?")]
-    chosen = next(
-        (part for part in statements if _REQUIREMENT_HINT.search(part)),
-        statements[0] if statements else None,
-    )
-    items: list[dict[str, object]] = []
-    if chosen is not None:
-        items.append(
-            {
-                "text": chosen,
-                "type": "functional",
-                "priority": "medium",
-                "provenance": "explicit",
-                "source_quote": chosen,
-                "blocks": None,
-            }
-        )
     question = next((part for part in sentences if part.endswith("?")), None)
+    chosen = [part for part in statements if _REQUIREMENT_HINT.search(part)] or statements[:1]
+    items: list[dict[str, object]] = [
+        {
+            "text": statement,
+            "type": "functional",
+            "priority": "medium",
+            "provenance": "explicit",
+            "source_quote": statement,
+            "blocks": None,
+        }
+        for statement in chosen[: 49 if question else 50]
+    ]
     if question is not None:
         items.append(
             {
@@ -113,8 +109,7 @@ class FakeClient:
             return self.responses.pop(0)
         if self.task == "extract_requirements":
             derived = _extract_requirements_reply(user)
-            if derived is not None:
-                return derived
+            return derived if derived is not None else '{"items": []}'
         return CANNED.get(self.task or "default", CANNED["default"])
 
 

@@ -12,6 +12,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
@@ -25,6 +26,7 @@ class Baseline(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     __tablename__ = "baselines"
     __table_args__ = (
         UniqueConstraint("project_id", "version", name="uq_baselines_project_id_version"),
+        UniqueConstraint("project_id", "id", name="uq_baselines_project_id_id"),
         Index("ix_baselines_project_id", "project_id"),
     )
 
@@ -35,6 +37,10 @@ class Baseline(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    manifest: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    sealed_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
+    )
 
 
 class BaselineRequirement(Base):

@@ -22,8 +22,8 @@ def _normalise(value: str) -> str:
 def verify_candidates(output: ExtractRequirementsOutput, source_text: str) -> None:
     """Raise when an item quotes something the input does not say.
 
-    Every item needs a quote from the input unless it is a recommendation, and
-    an explicit item's quote must appear there word for word.
+    Every item needs a quote from the input unless it is a recommendation.
+    Whenever a quote is supplied, it must appear in the source.
     """
     haystack = _normalise(source_text)
     problems: list[str] = []
@@ -35,10 +35,9 @@ def verify_candidates(output: ExtractRequirementsOutput, source_text: str) -> No
                     f"item {position} has no source_quote and is not labelled 'recommendation'"
                 )
             continue
-        if item.provenance == "explicit" and quote not in haystack:
+        if quote not in haystack:
             problems.append(
-                f"item {position} is marked explicit but its source_quote "
-                "does not appear in the input text"
+                f"item {position} has a source_quote that does not appear in the input text"
             )
     if problems:
         raise UnsupportedCandidate("; ".join(problems))

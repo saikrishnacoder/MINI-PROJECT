@@ -27,11 +27,13 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from app.ai import client as provider_client
-from app.ai.intake import UnsupportedCandidate
+from app.ai.intake import UnsupportedCandidate, verify_candidates
 from app.ai.prompts import PromptTemplate, load_prompt
-from app.ai.redact import redact_obj
+from app.ai.redact import redact, redact_obj
 from app.config import get_settings
 from app.models.ai import AIExecution, AISuggestion
+from app.schemas.ai import ExtractRequirementsOutput
+from app.services.requirements import lock_project
 
 MAX_CORRECTION_CHARS = 600
 
@@ -113,6 +115,8 @@ def run_task(
     settings = get_settings()
     prompt = load_prompt(task, prompt_version)
     system, user = _render(prompt, project, context)
+    is_intake = task == "extract_requirements"
+    source_text = redact(context["text"]) if is_intake else None
 
     if len(system) + len(user) > settings.llm_max_prompt_chars:
         raise PromptTooLarge(
@@ -126,6 +130,8 @@ def run_task(
         raw = active_client.complete(system, sent, prompt.temperature, timeout)
         try:
             output = _extract(raw, schema)
+            if source_text is not None:
+                verify_candidates(ExtractRequirementsOutput.model_validate(output), source_text)
             if post_check is not None:
                 post_check(output)
             break
@@ -143,6 +149,8 @@ def run_task(
 
     digest = hashlib.sha256(f"{system}\n\n{sent}".encode()).hexdigest()
     output_data = output.model_dump(mode="json")
+    if is_intake and not lock_project(session, project.id).ai_enabled:
+        raise AIDisabled(f"AI is disabled for project {project.id}.")
 
     execution = AIExecution(
         project_id=project.id,
@@ -154,6 +162,7 @@ def run_task(
             "task": task,
             "context_keys": sorted(context) if isinstance(context, dict) else [],
             "chars": len(sent),
+            **({"source_verified": True} if is_intake else {}),
         },
         output=output_data,
     )

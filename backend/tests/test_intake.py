@@ -165,8 +165,10 @@ def test_accept_with_edited_text_stores_the_human_wording() -> None:
     owner = _register("intake-owner")
     project = _project(owner)
     intake = _intake(owner, project).json()
-    suggestion = intake["suggestions"][1]
-    edited = "The deposit policy is decided by the salon owner before launch."
+    suggestion = next(
+        item for item in intake["suggestions"] if item["payload"]["provenance"] == "explicit"
+    )
+    edited = "Customers can book a named stylist online."
 
     response = client.post(
         f"/api/v1/projects/{project['id']}/suggestions/{suggestion['id']}/accept",
@@ -176,8 +178,26 @@ def test_accept_with_edited_text_stores_the_human_wording() -> None:
     assert response.status_code == 201, response.text
     version = response.json()["requirement"]["current_version"]
     assert version["text"] == edited
-    assert version["provenance"] == "open_question"
-    assert "Blocks:" in version["rationale"]
+    assert version["provenance"] == "human"
+    assert suggestion["payload"]["source_quote"] in version["rationale"]
+
+
+def test_generic_ai_extraction_checks_source_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
+    owner = _register("ai-evidence-owner")
+    project = _project(owner)
+    unsupported = (
+        '{"items": [{"text":"Collect a credit card hold","type":"functional",'
+        '"provenance":"derived","source_quote":"Collect a credit card hold.","blocks":null}]}'
+    )
+    _script(monkeypatch, unsupported, unsupported)
+    result = client.post(
+        f"/api/v1/projects/{project['id']}/ai/run",
+        json={"task": "extract_requirements", "context": {"text": SALON}},
+        headers=_auth(owner),
+    )
+    assert result.status_code == 422, result.text
+    suggestions = client.get(f"/api/v1/projects/{project['id']}/suggestions", headers=_auth(owner))
+    assert suggestions.json() == []
 
 
 def test_reject_creates_nothing() -> None:

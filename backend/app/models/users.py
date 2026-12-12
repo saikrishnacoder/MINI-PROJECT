@@ -4,11 +4,13 @@ import uuid
 from datetime import date
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     String,
     UniqueConstraint,
@@ -69,6 +71,7 @@ class Project(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             "status IN ('active', 'archived')",
             name="status",
         ),
+        CheckConstraint("next_requirement_number >= 1", name="requirement_counter_positive"),
         Index("ix_projects_owner_id", "owner_id"),
     )
 
@@ -84,6 +87,10 @@ class Project(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     mode: Mapped[str | None] = mapped_column(String(40))
     budget_limit: Mapped[float | None] = mapped_column(Numeric(12, 2))
     deadline: Mapped[date | None] = mapped_column(Date)
+    next_requirement_number: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default="1"
+    )
+    next_change_number: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
 
 
 class Stakeholder(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

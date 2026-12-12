@@ -9,7 +9,13 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_project_role
 from app.db import get_session
 from app.models.users import Project, ProjectMember, User
-from app.schemas.projects import ProjectCreateRequest, ProjectPatchRequest, ProjectResponse
+from app.schemas.projects import (
+    ProjectCreateRequest,
+    ProjectDetail,
+    ProjectPatchRequest,
+    ProjectResponse,
+)
+from app.services.requirements import lock_project
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -62,14 +68,16 @@ def list_projects(
 @router.get("/{project_id}")
 def get_project(
     project_id: uuid.UUID,
-    _membership: ProjectMember = Depends(member_project),
+    membership: ProjectMember = Depends(member_project),
     session: Session = Depends(get_session),
-) -> ProjectResponse:
+) -> ProjectDetail:
     """Read one project; any member (viewer and up)."""
     project = session.get(Project, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-    return ProjectResponse.model_validate(project)
+    return ProjectDetail(
+        **ProjectResponse.model_validate(project).model_dump(), role=membership.role
+    )
 
 
 @router.patch("/{project_id}")
@@ -80,9 +88,7 @@ def patch_project(
     session: Session = Depends(get_session),
 ) -> ProjectResponse:
     """Edit the mutable fields of a project; editors and above."""
-    project = session.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    project = lock_project(session, project_id)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(project, field, value)
     session.flush()

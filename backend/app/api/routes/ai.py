@@ -7,11 +7,12 @@ execution log is open to viewers. Neither endpoint promotes anything.
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.client import AIProviderError
-from app.ai.runner import AIDisabled, AIResponseError, PromptTooLarge, run_task
+from app.ai.runner import AIDisabled, AIOutputRejected, AIResponseError, PromptTooLarge, run_task
 from app.api.deps import require_project_role
 from app.db import get_session
 from app.models.ai import AIExecution, AISuggestion
@@ -23,6 +24,7 @@ from app.schemas.ai import (
     RunTaskResponse,
     SuggestionResponse,
 )
+from app.schemas.intake import IntakeRequest
 
 router = APIRouter(prefix="/projects/{project_id}/ai", tags=["ai"])
 
@@ -53,8 +55,18 @@ def run_ai_task(
         )
 
     project = _project(session, project_id)
+    context = payload.context
+    if payload.task == "extract_requirements":
+        try:
+            context = IntakeRequest.model_validate(context).model_dump()
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422, detail="Extraction requires only intake text."
+            ) from exc
     try:
-        result = run_task(payload.task, project, payload.context, schema, session=session)
+        result = run_task(payload.task, project, context, schema, session=session)
+    except AIOutputRejected as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except AIDisabled as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except PromptTooLarge as exc:

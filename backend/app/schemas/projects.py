@@ -39,3 +39,7 @@ class ProjectResponse(BaseModel):
     budget_limit: Decimal | None
     deadline: date | None
     ai_enabled: bool
+
+
+class ProjectDetail(ProjectResponse):
+    role: str
