@@ -21,7 +21,7 @@ const amountFormat = new Intl.NumberFormat('en-IN', {
  * @returns {'draft'|'approved'|'suspect'|'suggested'|'danger'}
  */
 function statusVariant(status) {
-  if (status === 'active') return 'approved'
+  if (status === 'active' || status === 'released') return 'approved'
   if (status === 'archived') return 'draft'
   return 'suggested'
 }

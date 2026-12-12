@@ -1,0 +1,138 @@
+{
+  "title": "Studio equipment loans",
+  "intake": {
+    "explicit": [
+      "Borrower must be able to reserve an available piece of equipment.",
+      "Attendant must be able to record the item at collection.",
+      "Attendant must be able to record the item at return.",
+      "Equipment records can support an export filtered by date range."
+    ],
+    "open_questions": [
+      "How should staff handle damage reported at return?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "Borrower must be able to reserve an available piece of equipment.",
+        "criterion": "The reservation identifies the item and collection date."
+      },
+      {
+        "text": "Attendant must be able to record the item at collection.",
+        "criterion": null
+      },
+      {
+        "text": "Attendant must be able to record the item at return.",
+        "criterion": "A return entry updates the item availability."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 2,
+        "type": "testability",
+        "span": "Attendant must be able to record the item at collection."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Borrower",
+        "action": "reserve an available piece of equipment",
+        "kind": "task",
+        "source": "Borrower must be able to reserve an available piece of equipment.",
+        "component": "Equipment desk",
+        "record": "Reservation",
+        "rule": "Keep a timestamped history for each reservation.",
+        "acceptance_check": "The reservation identifies the item and collection date."
+      },
+      {
+        "actor": "Attendant",
+        "action": "record the item at collection",
+        "kind": "task",
+        "source": "Attendant must be able to record the item at collection.",
+        "component": "Checkout ledger",
+        "record": "Checkout",
+        "rule": "Keep a timestamped history for each checkout.",
+        "acceptance_check": "The item is shown as on loan to the borrower."
+      },
+      {
+        "actor": "Attendant",
+        "action": "record the item at return",
+        "kind": "task",
+        "source": "Attendant must be able to record the item at return.",
+        "component": "Return inspection",
+        "record": "Return",
+        "rule": "Keep a timestamped history for each return.",
+        "acceptance_check": "A return entry updates the item availability."
+      }
+    ],
+    "extra": {
+      "text": "Equipment records can support an export filtered by date range.",
+      "acceptance": "A date-filtered export includes eligible records and excludes records outside the selected range."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Equipment desk",
+      "Checkout ledger",
+      "Return inspection",
+      "Records export"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Equipment desk"
+      ],
+      [
+        "REQ-002",
+        "Checkout ledger"
+      ],
+      [
+        "REQ-003",
+        "Return inspection"
+      ],
+      [
+        "REQ-004",
+        "Records export"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ],
+      [
+        "REQ-004",
+        "Verify REQ-004"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "Attendant must be able to record the item at collection with a reviewer confirmation stored in its history.",
+      "criterion": "The item is shown as on loan to the borrower. The history shows the reviewer confirmation.",
+      "expected_components": [
+        "Checkout ledger",
+        "Return inspection"
+      ],
+      "expected_tests": [
+        "Verify REQ-002",
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

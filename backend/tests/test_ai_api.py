@@ -146,3 +146,31 @@ def test_unknown_task_is_rejected_before_any_call() -> None:
     )
     assert response.status_code == 400
     assert "Unknown AI task" in response.json()["detail"]
+
+
+def test_project_ideas_use_saved_review_material_and_can_be_reopened() -> None:
+    owner = _register("ideas-owner")
+    project = _project(owner)
+    path = f"/api/v1/projects/{project['id']}"
+    headers = _auth(owner)
+    request = {"task": "project_ideas", "context": {"requirements": [{"ref": "FORGED"}]}}
+    assert client.get(f"{path}/ai/ideas", headers=headers).json() is None
+    assert client.post(f"{path}/ai/run", headers=headers, json=request).status_code == 409
+
+    created = client.post(
+        f"{path}/requirements",
+        headers=headers,
+        json={"type": "functional", "text": "Staff need to confirm a room reservation."},
+    )
+    assert created.status_code == 201, created.text
+    response = client.post(f"{path}/ai/run", headers=headers, json=request)
+    assert response.status_code == 200, response.text
+    run = response.json()
+    idea = run["output"]["items"][0]
+    assert idea["basis"] == f"{created.json()['key']} v1"
+    assert "confirm a room reservation" in idea["problem"]
+    assert run["suggestions"] == []
+    assert client.get(f"{path}/ai/ideas", headers=headers).json() == {
+        "execution": run["execution"],
+        "output": run["output"],
+    }

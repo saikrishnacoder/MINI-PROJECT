@@ -1,0 +1,108 @@
+.project-start {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(2rem, 6vw, 6rem);
+  padding-block: clamp(2rem, 6vw, 6rem);
+}
+
+.project-start-intro h1 {
+  font: 700 clamp(2.75rem, 6vw, 5.25rem)/0.98 var(--font-display);
+  letter-spacing: -0.07em;
+}
+
+.project-start-intro p {
+  margin-top: 0.55rem;
+  color: var(--studio-muted);
+}
+
+.project-start-intro > p {
+  max-width: 38ch;
+  margin-top: 1.3rem;
+  font-size: var(--text-5);
+}
+
+.project-start-steps {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.project-start-ideas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  font-weight: 750;
+}
+
+.project-start-choice {
+  width: 100%;
+}
+
+.project-trial-brief,
+.project-trial-checks {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--radius);
+  background: var(--studio-panel);
+  overflow-wrap: anywhere;
+}
+
+.project-trial-brief p {
+  max-height: 14rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.project-trial-checks ul {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.2rem;
+  color: var(--studio-muted);
+}
+
+.project-start-steps li {
+  display: flex;
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--radius);
+}
+
+.project-start-steps li[aria-current] {
+  border-color: var(--studio-lime);
+  background: var(--studio-panel);
+}
+
+.project-start-steps svg {
+  width: 1.25rem;
+  flex: 0 0 1.25rem;
+  color: var(--studio-lime);
+}
+
+.project-start-form {
+  --focus: #237353;
+  display: grid;
+  justify-items: start;
+  width: 100%;
+  padding: clamp(1.15rem, 3vw, 2.5rem);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  color-scheme: light;
+}
+
+.project-start-form .field {
+  width: 100%;
+}
+
+@media (max-width: 800px) {
+  .project-start {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

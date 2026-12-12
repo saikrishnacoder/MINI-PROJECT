@@ -1,0 +1,185 @@
+.project-start.project-trial {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
+  gap: clamp(1.1rem, 3vw, 2rem);
+}
+
+.project-trial > .project-start-intro {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.project-trial .project-start-intro > h1,
+.project-trial .project-start-intro > p {
+  grid-column: 1 / -1;
+}
+
+.project-trial .project-start-intro > p {
+  max-width: none;
+  margin-top: 0;
+}
+
+.project-trial .project-trial-brief,
+.project-trial .project-trial-checks {
+  margin-top: 0;
+}
+
+.trial-design {
+  --focus: #237353;
+  min-width: 0;
+  color-scheme: light;
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.trial-design-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.7rem;
+}
+
+.trial-design-switch [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.trial-design-summary,
+.trial-design-components {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.6rem;
+}
+
+.trial-design-summary > div,
+.trial-design-component,
+.trial-design-step {
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-hover);
+}
+
+.trial-design-summary dt,
+.trial-design-component h4 {
+  margin-bottom: 0.25rem;
+  font-weight: 800;
+}
+
+.trial-edit-step {
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.trial-edit-step legend {
+  padding-inline: 0.25rem;
+  font-weight: 800;
+}
+
+.trial-design-summary dd {
+  margin: 0;
+}
+
+.trial-design-actions,
+.trial-design-step-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.trial-design-actions li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 0.3fr) minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.trial-design-acceptance {
+  display: block;
+  color: var(--muted);
+}
+
+.trial-design-runner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.65rem;
+  margin-top: 0.6rem;
+}
+
+.trial-design-step-list button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.trial-design-step-list button > span:first-child {
+  display: grid;
+  min-width: 1.6rem;
+  min-height: 1.6rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  font-size: var(--text-2);
+}
+
+.trial-design-step-list button [aria-label='Completed'],
+.trial-design-step-list button small {
+  display: block;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.trial-design-step-list [aria-current] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.trial-design-step-list button:disabled {
+  color: var(--muted);
+}
+
+.trial-design-step,
+.trial-design-step-form {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.trial-design-step-form,
+.trial-design-step-form .field {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  .project-start.project-trial,
+  .project-trial > .project-start-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 550px) {
+  .trial-design-runner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

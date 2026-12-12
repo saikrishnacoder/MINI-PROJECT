@@ -108,7 +108,11 @@ export default function ProjectLayout() {
                     <div className="fact">
                       <dt>Status</dt>
                       <dd>
-                        <StatusLabel variant={project.status === 'active' ? 'approved' : 'draft'}>
+                        <StatusLabel
+                          variant={
+                            ['active', 'released'].includes(project.status) ? 'approved' : 'draft'
+                          }
+                        >
                           {project.status}
                         </StatusLabel>
                       </dd>

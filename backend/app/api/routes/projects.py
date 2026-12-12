@@ -39,6 +39,7 @@ def create_project(
         budget_limit=payload.budget_limit,
         deadline=payload.deadline,
         ai_enabled=payload.ai_enabled,
+        trial_design=payload.trial_design.model_dump(mode="json") if payload.trial_design else None,
     )
     session.add(project)
     session.flush()
@@ -82,6 +83,7 @@ def page_projects(
                 Project.id,
                 Project.title,
                 Project.status,
+                Project.released_at,
                 Project.budget_limit,
                 Project.deadline,
                 Project.ai_enabled,
@@ -119,7 +121,9 @@ def get_project(
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
     return ProjectDetail(
-        **ProjectResponse.model_validate(project).model_dump(), role=membership.role
+        **ProjectResponse.model_validate(project).model_dump(),
+        role=membership.role,
+        trial_design=project.trial_design,
     )
 
 

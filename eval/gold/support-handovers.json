@@ -1,0 +1,140 @@
+{
+  "title": "Customer support handovers",
+  "intake": {
+    "explicit": [
+      "Agent must be able to open a support case.",
+      "Agent must be able to assign the case to the next shift.",
+      "Supervisor must be able to record the agreed follow-up date.",
+      "Support records can support an export filtered by date range."
+    ],
+    "open_questions": [
+      "Who owns a handover when two shifts overlap?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "Agent must be able to open a support case quickly.",
+        "criterion": "A case reference appears with the reported issue."
+      },
+      {
+        "text": "Agent must be able to assign the case to the next shift.",
+        "criterion": "The incoming shift can see the case and handover note."
+      },
+      {
+        "text": "Supervisor must be able to record the agreed follow-up date.",
+        "criterion": "The case shows a due date visible to the assigned shift."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "quickly"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Agent",
+        "action": "open a support case",
+        "kind": "task",
+        "source": "Agent must be able to open a support case.",
+        "component": "Case intake",
+        "record": "Support case",
+        "rule": "Keep a timestamped history for each support case.",
+        "acceptance_check": "A case reference appears with the reported issue."
+      },
+      {
+        "actor": "Agent",
+        "action": "assign the case to the next shift",
+        "kind": "task",
+        "source": "Agent must be able to assign the case to the next shift.",
+        "component": "Handover board",
+        "record": "Handover",
+        "rule": "Keep a timestamped history for each handover.",
+        "acceptance_check": "The incoming shift can see the case and handover note."
+      },
+      {
+        "actor": "Supervisor",
+        "action": "record the agreed follow-up date",
+        "kind": "task",
+        "source": "Supervisor must be able to record the agreed follow-up date.",
+        "component": "Follow-up queue",
+        "record": "Follow-up",
+        "rule": "Keep a timestamped history for each follow-up.",
+        "acceptance_check": "The case shows a due date visible to the assigned shift."
+      }
+    ],
+    "extra": {
+      "text": "Support records can support an export filtered by date range.",
+      "acceptance": "A date-filtered export includes eligible records and excludes records outside the selected range."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Case intake",
+      "Handover board",
+      "Follow-up queue",
+      "Records export"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Case intake"
+      ],
+      [
+        "REQ-002",
+        "Handover board"
+      ],
+      [
+        "REQ-003",
+        "Follow-up queue"
+      ],
+      [
+        "REQ-004",
+        "Records export"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ],
+      [
+        "REQ-004",
+        "Verify REQ-004"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-001",
+      "text": "Agent must be able to open a support case with a reviewer confirmation stored in its history.",
+      "criterion": "A case reference appears with the reported issue. The history shows the reviewer confirmation.",
+      "expected_components": [
+        "Case intake",
+        "Handover board",
+        "Follow-up queue"
+      ],
+      "expected_tests": [
+        "Verify REQ-001",
+        "Verify REQ-002",
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

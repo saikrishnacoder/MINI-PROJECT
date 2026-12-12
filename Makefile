@@ -4,7 +4,7 @@ PIP := $(VENV)/bin/pip
 PYTEST := $(VENV)/bin/pytest
 RUFF := $(VENV)/bin/ruff
 
-.PHONY: install api web test lint format migrate revision clean
+.PHONY: install api web test eval lint format migrate revision clean
 
 install:
 	$(PYTHON) -m venv $(VENV)
@@ -22,9 +22,14 @@ test:
 	cd backend && .venv/bin/pytest
 	cd frontend && npm run test:run
 
+eval:
+	npm ci --prefix eval
+	$(VENV)/bin/python eval/dataset.py
+	$(VENV)/bin/python eval/run_eval.py
+
 lint:
-	$(RUFF) check backend
-	$(RUFF) format --check backend
+	$(RUFF) check backend eval
+	$(RUFF) format --check backend eval
 	cd frontend && npm run lint
 	cd frontend && npm run format:check
 

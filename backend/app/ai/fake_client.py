@@ -77,6 +77,44 @@ def _extract_requirements_reply(user: str) -> str | None:
     return json.dumps({"items": items})
 
 
+def _project_ideas_reply(user: str) -> str:
+    context, _ = json.JSONDecoder().raw_decode(user.rpartition("Review context:\n")[2].lstrip())
+    ideas = []
+    if context["requirements"]:
+        requirement = context["requirements"][0]
+        ideas.append(
+            {
+                "title": "Pilot feedback tracker",
+                "problem": "A product team needs to record where users get stuck when trying "
+                f"this workflow: {requirement['text'][:500]}",
+                "basis": requirement["ref"],
+                "workflow": [
+                    "A team lead must be able to define one pilot task for a selected workflow.",
+                    "Pilot users must be able to record completion and any blockers.",
+                    "Reviewers must be able to group findings and choose a change to test.",
+                ],
+                "pilot": "Run one task with five users. Count completions and common blockers.",
+            }
+        )
+    if context["questions"]:
+        question = context["questions"][0]
+        ideas.append(
+            {
+                "title": "Decision validation workspace",
+                "problem": "The team needs to compare options with stakeholders around this review "
+                f"question: {question['question']}",
+                "basis": question["ref"],
+                "workflow": [
+                    "A reviewer must be able to record competing options for the decision.",
+                    "Stakeholders must be able to record a preference and the reason for it.",
+                    "A reviewer must be able to link the chosen option to a small validation task.",
+                ],
+                "pilot": "Compare two options and record what evidence changed preferences.",
+            }
+        )
+    return json.dumps({"items": ideas})
+
+
 @dataclass
 class FakeClient:
     """A provider stand-in that records calls and returns canned JSON.
@@ -111,6 +149,8 @@ class FakeClient:
         if self.task == "extract_requirements":
             derived = _extract_requirements_reply(user)
             return derived if derived is not None else '{"items": []}'
+        if self.task == "project_ideas":
+            return _project_ideas_reply(user)
         if self.task == "audit_requirement":
             text = _intake_text(user) or ""
             unclear = re.search(

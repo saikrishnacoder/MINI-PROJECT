@@ -8,7 +8,6 @@ import { getSessionEmail } from '../api/client.js'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import HomepageMap from '../components/HomepageMap.jsx'
 import { Button } from '../components/ui/Button.jsx'
-import { openMapSignIn } from '../lib/accountMap.js'
 import '../styles/welcome.css'
 
 const workflow = [
@@ -38,12 +37,13 @@ export default function HomePage() {
       <header className="studio-nav studio-wrap">
         <TenorBrand />
         <nav aria-label="Main navigation">
+          <Link to="/ideas">Startup ideas</Link>
           <a href="#workflow">How it works</a>
-          <Button asChild variant="outline" size="small">
-            <Link to={signedIn ? '/projects' : openMapSignIn}>
-              {signedIn ? 'My projects' : 'Sign in'}
-            </Link>
-          </Button>
+          {signedIn && (
+            <Button asChild variant="outline" size="small">
+              <Link to="/projects">My projects</Link>
+            </Button>
+          )}
         </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
@@ -66,11 +66,11 @@ export default function HomePage() {
             </p>
             <div className="studio-actions">
               <Button asChild>
-                <Link to="/trial">
-                  Try the workspace <ArrowUpRight size={18} aria-hidden="true" />
+                <Link to="/start">
+                  Start a project <ArrowUpRight size={18} aria-hidden="true" />
                 </Link>
               </Button>
-              <span>No account needed</span>
+              <Link to="/ideas">Browse startup ideas</Link>
             </div>
           </div>
           <HomepageMap onAccountStatus={setSignedIn} />
@@ -82,10 +82,13 @@ export default function HomePage() {
         >
           <div>
             <h2 id="workflow-heading">From brief to baseline.</h2>
-            <p>Follow an actual change through the library lending sample project.</p>
+            <p>
+              Bring an idea or a set of requirements into one workspace for review, design, and
+              change tracking.
+            </p>
             <Button asChild variant="outline">
-              <Link to="/trial">
-                Open the sample <ArrowRight size={17} aria-hidden="true" />
+              <Link to="/start">
+                Write a brief <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </Button>
           </div>
@@ -104,8 +107,8 @@ export default function HomePage() {
       </main>
       <footer className="studio-footer studio-wrap">
         <TenorBrand />
-        <Link to="/trial">
-          Guest workspace <ArrowUpRight size={14} aria-hidden="true" />
+        <Link to="/start">
+          Start a project <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </footer>
     </div>

@@ -5,8 +5,16 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_serializer,
+    model_validator,
+)
 
+from app.schemas.prototypes import PrototypeIssueSummary
 from app.schemas.requirements import RequirementPriority, RequirementText, RequirementType
 
 Amount = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
@@ -94,6 +102,7 @@ class NewChange(BaseModel):
     baseline_id: uuid.UUID
     architecture_revision_id: uuid.UUID
     proposal: ChangeProposal
+    prototype_issue_id: uuid.UUID | None = None
 
 
 class UpdateChange(BaseModel):
@@ -162,6 +171,17 @@ class WorkingVersion(BaseModel):
     acceptance_criterion: str | None
 
 
+class AffectedPrototypeScreen(BaseModel):
+    screen_id: uuid.UUID
+    title: str
+    reasons: list[str]
+
+
+class PrototypeImpact(BaseModel):
+    issue: PrototypeIssueSummary
+    screens: list[AffectedPrototypeScreen]
+
+
 class ImpactSnapshot(BaseModel):
     schema_version: Literal[1] = 1
     change_request_id: uuid.UUID
@@ -178,6 +198,14 @@ class ImpactSnapshot(BaseModel):
     impacts: list[ImpactPath]
     coverage_gaps: list[str]
     estimate: ImpactEstimate | None
+    prototype: PrototypeImpact | None = None
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_snapshot(self, handler):
+        data = handler(self)
+        if self.prototype is None:
+            data.pop("prototype", None)
+        return data
 
 
 class DecisionResponse(BaseModel):
@@ -215,3 +243,4 @@ class ChangeResponse(ChangeSummary):
     proposal: ChangeProposal
     current_run: RunResponse | None
     stale_reason: str | None
+    prototype_issue: PrototypeIssueSummary | None = None

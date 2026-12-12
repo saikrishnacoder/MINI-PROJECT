@@ -200,3 +200,9 @@ textarea.field-control {
     padding: var(--space-2) var(--space-4);
   }
 }
+.estimate-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

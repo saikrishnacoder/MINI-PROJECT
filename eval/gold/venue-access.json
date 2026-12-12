@@ -1,0 +1,143 @@
+{
+  "title": "Event venue access",
+  "intake": {
+    "explicit": [
+      "Visitor must be able to submit a visit registration.",
+      "Coordinator must be able to issue the venue badge.",
+      "Attendant must be able to record entry for a valid badge.",
+      "Visit records must support an export filtered by date range."
+    ],
+    "open_questions": [
+      "Which badge types allow entry to the rehearsal area?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "Visitor must be able to submit a visit registration from any location.",
+        "criterion": "Registration returns a visit reference."
+      },
+      {
+        "text": "Visitor must only be allowed to submit a visit registration from the main office.",
+        "criterion": "The badge record identifies the visitor and visit date."
+      },
+      {
+        "text": "Attendant must be able to record entry for a valid badge.",
+        "criterion": "The entry time is attached to the correct visit."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "consistency",
+        "span": "from any location"
+      },
+      {
+        "requirement": 2,
+        "type": "consistency",
+        "span": "from the main office"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Visitor",
+        "action": "submit a visit registration",
+        "kind": "task",
+        "source": "Visitor must be able to submit a visit registration.",
+        "component": "Visitor desk",
+        "record": "Visit registration",
+        "rule": "Keep a timestamped history for each visit registration.",
+        "acceptance_check": "Registration returns a visit reference."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "issue the venue badge",
+        "kind": "task",
+        "source": "Coordinator must be able to issue the venue badge.",
+        "component": "Badge register",
+        "record": "Badge",
+        "rule": "Keep a timestamped history for each badge.",
+        "acceptance_check": "The badge record identifies the visitor and visit date."
+      },
+      {
+        "actor": "Attendant",
+        "action": "record entry for a valid badge",
+        "kind": "task",
+        "source": "Attendant must be able to record entry for a valid badge.",
+        "component": "Entry log",
+        "record": "Venue entry",
+        "rule": "Keep a timestamped history for each venue entry.",
+        "acceptance_check": "The entry time is attached to the correct visit."
+      }
+    ],
+    "extra": {
+      "text": "Visit records must support an export filtered by date range.",
+      "acceptance": "A date-filtered export includes eligible records and excludes records outside the selected range."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Visitor desk",
+      "Badge register",
+      "Entry log",
+      "Records export"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Visitor desk"
+      ],
+      [
+        "REQ-002",
+        "Badge register"
+      ],
+      [
+        "REQ-003",
+        "Entry log"
+      ],
+      [
+        "REQ-004",
+        "Records export"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ],
+      [
+        "REQ-004",
+        "Verify REQ-004"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "Coordinator must be able to issue the venue badge with a reviewer confirmation stored in its history.",
+      "criterion": "The badge record identifies the visitor and visit date. The history shows the reviewer confirmation.",
+      "expected_components": [
+        "Badge register",
+        "Entry log"
+      ],
+      "expected_tests": [
+        "Verify REQ-002",
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

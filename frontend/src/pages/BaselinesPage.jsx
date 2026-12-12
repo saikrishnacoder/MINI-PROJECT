@@ -388,6 +388,9 @@ export default function BaselinesPage() {
               </p>
             )}
           </div>
+          {baseline.manifest && baseline.sealed_by_id && (
+            <Link to={`../estimates?baseline=${baseline.id}`}>Estimate B{baseline.version}</Link>
+          )}
           {baseline.manifest ? (
             <details className="panel baseline-scope" open={baseline.id === list.data.at(-1).id}>
               <summary>View B{baseline.version} sealed scope</summary>

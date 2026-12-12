@@ -1,0 +1,145 @@
+{
+  "title": "Community course enrollment",
+  "intake": {
+    "explicit": [
+      "Learner must be able to apply for a workshop place.",
+      "Coordinator must be able to allocate an available workshop place.",
+      "Learner must be able to confirm the allocated place.",
+      "Enrollment records must support an export filtered by date range."
+    ],
+    "open_questions": [
+      "When should an unanswered offer expire?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "Learner must be able to apply for a workshop place.",
+        "criterion": "Each application shows a workshop code and reference."
+      },
+      {
+        "text": "Learner must be able to apply for a workshop place.",
+        "criterion": "Each application shows a workshop code and reference."
+      },
+      {
+        "text": "Learner must be able to confirm the allocated place.",
+        "criterion": "A confirmed learner appears on the attendance roster."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "duplication",
+        "span": "Learner must be able to apply for a workshop place."
+      },
+      {
+        "requirement": 2,
+        "type": "duplication",
+        "span": "Learner must be able to apply for a workshop place."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Learner",
+        "action": "apply for a workshop place",
+        "kind": "task",
+        "source": "Learner must be able to apply for a workshop place.",
+        "component": "Enrollment desk",
+        "record": "Application",
+        "rule": "Keep a timestamped history for each application.",
+        "acceptance_check": "Each application shows a workshop code and reference."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "allocate an available workshop place",
+        "kind": "task",
+        "source": "Coordinator must be able to allocate an available workshop place.",
+        "component": "Seat register",
+        "record": "Seat allocation",
+        "rule": "Keep a timestamped history for each seat allocation.",
+        "acceptance_check": "Allocation removes one seat from the available count."
+      },
+      {
+        "actor": "Learner",
+        "action": "confirm the allocated place",
+        "kind": "task",
+        "source": "Learner must be able to confirm the allocated place.",
+        "component": "Attendance roster",
+        "record": "Confirmation",
+        "rule": "Keep a timestamped history for each confirmation.",
+        "acceptance_check": "A confirmed learner appears on the attendance roster."
+      }
+    ],
+    "extra": {
+      "text": "Enrollment records must support an export filtered by date range.",
+      "acceptance": "A date-filtered export includes eligible records and excludes records outside the selected range."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Enrollment desk",
+      "Seat register",
+      "Attendance roster",
+      "Records export"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Enrollment desk"
+      ],
+      [
+        "REQ-002",
+        "Seat register"
+      ],
+      [
+        "REQ-003",
+        "Attendance roster"
+      ],
+      [
+        "REQ-004",
+        "Records export"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ],
+      [
+        "REQ-004",
+        "Verify REQ-004"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-001",
+      "text": "Learner must be able to apply for a workshop place with a reviewer confirmation stored in its history.",
+      "criterion": "Each application shows a workshop code and reference. The history shows the reviewer confirmation.",
+      "expected_components": [
+        "Enrollment desk",
+        "Seat register",
+        "Attendance roster"
+      ],
+      "expected_tests": [
+        "Verify REQ-001",
+        "Verify REQ-002",
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

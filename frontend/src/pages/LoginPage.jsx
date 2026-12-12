@@ -6,6 +6,7 @@ import { api, saveSession } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
+import { projectStartAuthQuery, projectTrialPath } from '../lib/projectStart.js'
 
 /**
  * Email and password sign-in.
@@ -23,7 +24,10 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
 
   const mapReturn = mapAfterAuth(location.search)
-  const from = mapReturn ?? location.state?.from?.pathname ?? '/projects'
+  const projectStartQuery = projectStartAuthQuery(location.search)
+  const from =
+    mapReturn ??
+    (projectStartQuery ? projectTrialPath : (location.state?.from?.pathname ?? '/projects'))
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -55,7 +59,9 @@ export default function LoginPage() {
         <p className="auth-subtitle">
           {mapReturn
             ? 'Access your architecture map on any device.'
-            : 'Requirements governance for small software projects.'}
+            : projectStartQuery
+              ? 'Sign in to continue creating your project.'
+              : 'Requirements governance for small software projects.'}
         </p>
 
         <form className="form" onSubmit={handleSubmit} noValidate>
@@ -93,10 +99,14 @@ export default function LoginPage() {
         </form>
 
         <p className="auth-switch">
-          No account yet? <Link to={`/register${mapAuthQuery(location.search)}`}>Create one</Link>.
+          No account yet?{' '}
+          <Link to={`/register${projectStartQuery || mapAuthQuery(location.search)}`}>
+            Create one
+          </Link>
+          .
         </p>
         <p className="auth-switch">
-          <Link to="/trial">Try the guest workspace</Link>
+          <Link to="/start">{projectStartQuery ? 'Back to your brief' : 'Start a project'}</Link>
         </p>
       </div>
     </main>

@@ -5,21 +5,32 @@ import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import { trackEvent } from '../lib/analytics.js'
 
 const publicPages = {
+  '/ideas': {
+    title: 'Startup ideas | Tenor',
+    description:
+      'Explore startup problems, basic workflows, and pilot plans you can turn into project briefs.',
+  },
   '/': {
     title: 'Tenor | Requirements and change impact',
     description:
-      'Define software requirements, find gaps before approval, and trace change impact. Try Tenor’s sample workspace without an account.',
+      'Start with a project brief, review and approve requirements, then trace changes through the design and tests.',
   },
-  '/trial': {
-    title: 'Guest workspace | Tenor',
+  '/start': {
+    title: 'Start a project | Tenor',
     description:
-      'Edit sample requirements, run wording checks, and see which components and tests a change affects in Tenor’s guest workspace.',
+      'Write a project brief and carry it into requirements intake in your private Tenor workspace.',
+  },
+  '/product': {
+    title: 'How Tenor works | Tenor',
+    description:
+      'Explore how Tenor connects approved requirements to architecture, tests, and changes.',
   },
 }
 
 const privateTitles = {
   '/login': 'Sign in',
   '/register': 'Create an account',
+  '/trial': 'Review your brief',
   '/watch': 'Meridian 38',
 }
 
@@ -31,7 +42,6 @@ export default function RouteMetadata() {
     const path = pathname.replace(/\/+$/, '') || '/'
     if (path !== lastPath.current) {
       if (path === '/') trackEvent('home_viewed')
-      if (path === '/trial') trackEvent('trial_viewed')
       lastPath.current = path
     }
     const page = Object.hasOwn(publicPages, path) ? publicPages[path] : undefined

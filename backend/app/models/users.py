@@ -1,13 +1,14 @@
 """Users, projects and stakeholders."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
     Date,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -17,6 +18,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
@@ -82,7 +84,9 @@ class Project(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None]
+    trial_design: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="active")
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ai_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     mode: Mapped[str | None] = mapped_column(String(40))
     budget_limit: Mapped[float | None] = mapped_column(Numeric(12, 2))

@@ -18,6 +18,7 @@ from app.schemas.requirements import (
     RequirementVersionResponse,
 )
 from app.services import requirements as service
+from app.services import trial_design
 from app.services.audit_rules import active_rule_items, evaluate_rules
 from app.services.requirements import (
     CurrentRequirement,
@@ -105,6 +106,21 @@ def create_requirement(
             **payload.model_dump(exclude={"validation_status"}),
         )
     )
+
+
+@router.post("/from-trial")
+def draft_from_trial(
+    project_id: uuid.UUID,
+    _membership: ProjectMember = Depends(editor_project),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> dict[str, int]:
+    try:
+        return {"created_count": trial_design.draft_requirements(session, project_id, current_user)}
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except trial_design.TrialDraftUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("")

@@ -1,10 +1,39 @@
 """Request and response schemas for projects."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+DesignText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+DesignLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
+
+
+class TrialWorkflowStep(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    actor: DesignLabel
+    action: DesignText
+    source: DesignText
+    kind: Literal["approval", "booking", "payment", "lookup", "notification", "request", "task"]
+    component: DesignLabel
+    record: DesignLabel
+    rule: DesignText
+    acceptance_check: DesignText | None = None
+
+
+class ProjectTrialDesign(BaseModel):
+    """Planning snapshot captured from the browser trial at project creation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: Literal[1]
+    goal: DesignText
+    users: list[DesignLabel] = Field(max_length=7)
+    success_check: DesignText | None
+    workflow: list[TrialWorkflowStep] = Field(max_length=6)
 
 
 class ProjectCreateRequest(BaseModel):
@@ -15,6 +44,7 @@ class ProjectCreateRequest(BaseModel):
     budget_limit: Decimal | None = None
     deadline: date | None = None
     ai_enabled: bool = True
+    trial_design: ProjectTrialDesign | None = None
 
 
 class ProjectPatchRequest(BaseModel):
@@ -35,9 +65,16 @@ class ProjectListItem(BaseModel):
     id: uuid.UUID
     title: str
     status: str
+    released_at: datetime | None = None
     budget_limit: Decimal | None
     deadline: date | None
     ai_enabled: bool
+
+    @model_validator(mode="after")
+    def public_release_status(self):
+        if self.status == "active" and self.released_at is not None:
+            self.status = "released"
+        return self
 
 
 class ProjectResponse(ProjectListItem):
@@ -48,6 +85,7 @@ class ProjectResponse(ProjectListItem):
 
 class ProjectDetail(ProjectResponse):
     role: str
+    trial_design: ProjectTrialDesign | None = None
 
 
 class ProjectPage(BaseModel):

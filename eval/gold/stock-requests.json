@@ -1,0 +1,143 @@
+{
+  "title": "Warehouse stock requests",
+  "intake": {
+    "explicit": [
+      "Picker must be able to create a stock request.",
+      "Supervisor must be able to reserve available units.",
+      "Dispatcher must be able to close the fulfilled request.",
+      "Stock movements can support an export filtered by date range."
+    ],
+    "open_questions": [
+      "Who can override a reservation when stock is short?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "Picker must be able to create a stock request.",
+        "criterion": "The request shows the item code and requested units."
+      },
+      {
+        "text": "Picker must be able to create a stock request.",
+        "criterion": "The request shows the item code and requested units."
+      },
+      {
+        "text": "Dispatcher must be able to close the fulfilled request.",
+        "criterion": "Closing the request creates a dispatch reference."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "duplication",
+        "span": "Picker must be able to create a stock request."
+      },
+      {
+        "requirement": 2,
+        "type": "duplication",
+        "span": "Picker must be able to create a stock request."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Picker",
+        "action": "create a stock request",
+        "kind": "task",
+        "source": "Picker must be able to create a stock request.",
+        "component": "Stock desk",
+        "record": "Stock request",
+        "rule": "Keep a timestamped history for each stock request.",
+        "acceptance_check": "The request shows the item code and requested units."
+      },
+      {
+        "actor": "Supervisor",
+        "action": "reserve available units",
+        "kind": "task",
+        "source": "Supervisor must be able to reserve available units.",
+        "component": "Reservation ledger",
+        "record": "Reservation",
+        "rule": "Keep a timestamped history for each reservation.",
+        "acceptance_check": "Available stock drops by the quantity reserved."
+      },
+      {
+        "actor": "Dispatcher",
+        "action": "close the fulfilled request",
+        "kind": "task",
+        "source": "Dispatcher must be able to close the fulfilled request.",
+        "component": "Dispatch queue",
+        "record": "Dispatch",
+        "rule": "Keep a timestamped history for each dispatch.",
+        "acceptance_check": "Closing the request creates a dispatch reference."
+      }
+    ],
+    "extra": {
+      "text": "Stock movements can support an export filtered by date range.",
+      "acceptance": "A date-filtered export includes eligible records and excludes records outside the selected range."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Stock desk",
+      "Reservation ledger",
+      "Dispatch queue",
+      "Records export"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Stock desk"
+      ],
+      [
+        "REQ-002",
+        "Reservation ledger"
+      ],
+      [
+        "REQ-003",
+        "Dispatch queue"
+      ],
+      [
+        "REQ-004",
+        "Records export"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ],
+      [
+        "REQ-004",
+        "Verify REQ-004"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "Supervisor must be able to reserve available units with a reviewer confirmation stored in its history.",
+      "criterion": "Available stock drops by the quantity reserved. The history shows the reviewer confirmation.",
+      "expected_components": [
+        "Reservation ledger",
+        "Dispatch queue"
+      ],
+      "expected_tests": [
+        "Verify REQ-002",
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

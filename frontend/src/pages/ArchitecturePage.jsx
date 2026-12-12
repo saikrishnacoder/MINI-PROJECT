@@ -9,6 +9,7 @@ import ArchitectureRevisionPicker from '../components/ArchitectureRevisionPicker
 import DataTable from '../components/DataTable.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import TrialDesignViews from '../components/TrialDesignViews.jsx'
 import useArchitecture from '../hooks/useArchitecture.js'
 import { NODE_KINDS } from '../lib/architecture.js'
 
@@ -108,6 +109,13 @@ export default function ArchitecturePage() {
         })
     },
   })
+  const trialDraft = useMutation({
+    mutationFn: (baselineId) => api.get(`${path}/trial-draft?baseline_id=${baselineId}`),
+    onSuccess: (model, baselineId) => {
+      save.reset()
+      setEditing({ baselineId, number: 0, model })
+    },
+  })
 
   const scope = baseline?.manifest.requirements ?? []
   const scopeById = new Map(scope.map((item) => [item.version_id, item]))
@@ -147,17 +155,45 @@ export default function ArchitecturePage() {
         description="Review components and planned tests against the exact requirement versions in a sealed baseline."
       />
       <ArchitectureRevisionPicker workspace={workspace} />
+      {project.trial_design?.workflow.length > 0 && workspace.baselines.isSuccess && !baseline && (
+        <div className="section-stack">
+          <p>
+            Review and seal the trial requirements to link this design to an architecture revision.
+          </p>
+          <TrialDesignViews design={project.trial_design} initialView="technical" />
+        </div>
+      )}
       {canStart && !isEditing && (
         <div className="form-actions">
-          <button className="button button--primary" type="button" onClick={() => startEditing()}>
+          <button
+            className="button button--primary"
+            type="button"
+            disabled={trialDraft.isPending}
+            onClick={() => startEditing()}
+          >
             {latest ? 'Draft next revision' : 'Draft first revision'}
           </button>
+          {!latest && project.trial_design?.workflow.length > 0 && (
+            <button
+              className="button"
+              type="button"
+              disabled={trialDraft.isPending}
+              onClick={() => trialDraft.mutate(baseline.id)}
+            >
+              {trialDraft.isPending ? 'Loading trial design…' : 'Draft architecture from trial'}
+            </button>
+          )}
         </div>
+      )}
+      {trialDraft.isError && trialDraft.variables === baseline?.id && !isEditing && (
+        <p className="field-error" role="alert">
+          {trialDraft.error.message}
+        </p>
       )}
       {isEditing && (
         <ArchitectureEditor
           key={`${editing.baselineId}-${editing.number}`}
-          model={current?.model}
+          model={editing.model ?? current?.model}
           layoutKey={layoutKey}
           initialSelection={editing.selectedId}
           scope={scope}
@@ -187,6 +223,8 @@ export default function ArchitecturePage() {
             <div className="form-actions">
               <Link to={`../trace-links${revisionQuery}`}>View trace matrix</Link>
               <Link to={`../tests${revisionQuery}`}>View planned tests</Link>
+              <Link to={`../prototype${revisionQuery}`}>Open prototype</Link>
+              <Link to={`../estimates?baseline=${baseline.id}`}>Estimate this baseline</Link>
             </div>
           </section>
           <ArchitectureMap

@@ -7,6 +7,7 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
+from test_baselines import register
 
 from app.config import get_settings
 from app.main import app, create_app
@@ -149,6 +150,74 @@ def test_user_b_cannot_read_user_a_project(
     )
     assert response.status_code == 404
     assert response.json() == {"detail": "Project not found"}
+
+
+def test_trial_design_is_saved_with_the_private_project(users, alice_project) -> None:
+    alice = _auth(users["alice"]["token"])
+    bob = _auth(users["bob"]["token"])
+    _, owner = register()
+    legacy = client.get(f"/api/v1/projects/{alice_project['id']}", headers=alice).json()
+    assert legacy["trial_design"] is None
+
+    design = {
+        "version": 1,
+        "goal": "Members can reserve rooms.",
+        "users": ["Members"],
+        "success_check": "A member can confirm a slot.",
+        "workflow": [
+            {
+                "actor": "Members",
+                "action": "reserve rooms",
+                "source": "Members can reserve rooms.",
+                "kind": "booking",
+                "component": "Availability and scheduling",
+                "record": "Reservation",
+                "rule": "Recheck availability before confirming a slot.",
+                "acceptance_check": "A member can confirm a slot.",
+            }
+        ],
+    }
+    response = client.post(
+        "/api/v1/projects",
+        headers=owner,
+        json={"title": "Rooms", "description": design["goal"], "trial_design": design},
+    )
+    assert response.status_code == 201, response.text
+    path = f"/api/v1/projects/{response.json()['id']}"
+    assert client.get(path, headers=owner).json()["trial_design"] == design
+    assert client.get(path, headers=bob).status_code == 404
+
+    draft_path = f"{path}/requirements/from-trial"
+    assert client.post(draft_path, headers=bob).status_code == 404
+    assert client.post(draft_path, headers=owner).json() == {"created_count": 1}
+    assert client.post(draft_path, headers=owner).json() == {"created_count": 0}
+    [requirement] = client.get(f"{path}/requirements", headers=owner).json()
+    assert requirement["current_version"]["text"] == "Members must be able to reserve rooms."
+    assert requirement["current_version"]["validation_status"] == "unvalidated"
+    assert requirement["current_version"]["source"] == "Trial design · step 1"
+    review = client.post(
+        f"{path}/requirements/{requirement['id']}/versions/1/confirm", headers=owner
+    )
+    assert review.status_code == 200, review.text
+    candidate = client.get(f"{path}/baselines/candidate", headers=owner).json()
+    baseline = client.post(
+        f"{path}/baselines", headers=owner, json={"expected_hash": candidate["hash"]}
+    ).json()
+    sealed_version = baseline["manifest"]["requirements"][0]["version_id"]
+
+    revisions = f"{path}/architecture/revisions"
+    params = {"baseline_id": baseline["id"]}
+    response = client.get(f"{revisions}/trial-draft", headers=owner, params=params)
+    assert response.status_code == 200, response.text
+    model = response.json()
+    assert model["nodes"][0]["name"] == "Availability and scheduling"
+    assert model["nodes"][0]["requirement_version_ids"] == [sealed_version]
+    assert model["tests"][0]["expected_result"] == "A member can confirm a slot."
+    assert client.get(revisions, headers=owner, params=params).json() == []
+    saved = client.post(
+        revisions, headers=owner, json={**params, "expected_revision": 0, "model": model}
+    )
+    assert saved.status_code == 200, saved.text
 
 
 def test_user_b_cannot_list_user_a_project(
