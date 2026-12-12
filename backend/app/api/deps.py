@@ -3,14 +3,14 @@
 import uuid
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.models.users import ProjectMember, User
-from app.services.security import decode_access_token
+from app.services.security import SESSION_AUDIENCE, SESSION_COOKIE, decode_access_token
 
 CREDENTIALS_ERROR = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
@@ -18,37 +18,41 @@ CREDENTIALS_ERROR = HTTPException(
     headers={"WWW-Authenticate": "Bearer"},
 )
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=False)
+
+
+def require_browser_header(request: Request) -> None:
+    """Require a header that cross-origin HTML forms cannot send."""
+    if request.headers.get("X-Tenor-Request") != "1":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Missing browser header")
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    request: Request,
+    token: str | None = Depends(oauth2_scheme),
     session: Session = Depends(get_session),
 ) -> User:
-    """Resolve the bearer token to a user, or answer 401."""
+    """Resolve a bearer token or browser session to a user."""
+    audience = None
+    if token is None:
+        token = request.cookies.get(SESSION_COOKIE)
+        if not token:
+            raise CREDENTIALS_ERROR
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            require_browser_header(request)
+        audience = SESSION_AUDIENCE
     try:
-        subject = decode_access_token(token)
-    except jwt.InvalidTokenError as exc:
+        user_id = uuid.UUID(decode_access_token(token, audience=audience))
+    except (jwt.InvalidTokenError, ValueError) as exc:
         raise CREDENTIALS_ERROR from exc
 
-    user = session.get(User, uuid.UUID(subject))
+    user = session.get(User, user_id)
     if user is None:
         raise CREDENTIALS_ERROR
     return user
 
 
-def get_user_role(session: Session, project_id: uuid.UUID, user_id: uuid.UUID) -> str | None:
-    """Return the caller's role on a project, or None if not a member."""
-    role = session.execute(
-        select(ProjectMember.role).where(
-            ProjectMember.project_id == project_id,
-            ProjectMember.user_id == user_id,
-        )
-    ).scalar_one_or_none()
-    return str(role) if role is not None else None
-
-
-def require_project_role(project_id_field: str = "project_id", minimum_role: str = "viewer"):
+def require_project_role(*, minimum_role: str = "viewer"):
     """Build a dependency that 404s unless the caller holds at least ``minimum_role``.
 
     A missing membership answers 404 with the same body as a missing project, so

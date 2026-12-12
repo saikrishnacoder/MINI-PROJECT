@@ -9,6 +9,9 @@ from pwdlib import PasswordHash
 from app.config import get_settings
 
 _password_hasher = PasswordHash.recommended()
+_dummy_hash = _password_hasher.hash("dummy password for missing accounts")
+SESSION_COOKIE = "tenor_session"
+SESSION_AUDIENCE = "tenor-browser"
 
 
 def hash_password(plain: str) -> str:
@@ -16,12 +19,13 @@ def hash_password(plain: str) -> str:
     return _password_hasher.hash(plain)
 
 
-def verify_password(plain: str, hashed: str) -> bool:
+def verify_password(plain: str, hashed: str | None) -> bool:
     """Check a plaintext password against a stored Argon2 hash."""
-    return _password_hasher.verify(plain, hashed)
+    matches = _password_hasher.verify(plain, hashed if hashed is not None else _dummy_hash)
+    return hashed is not None and matches
 
 
-def create_access_token(subject: str) -> str:
+def create_access_token(subject: str, *, audience: str | None = None) -> str:
     """Mint a signed access token for a user id, expiring per config."""
     settings = get_settings()
     now = datetime.now(UTC)
@@ -31,13 +35,21 @@ def create_access_token(subject: str) -> str:
         "iat": int(now.timestamp()),
         "exp": int(expires.timestamp()),
     }
+    if audience is not None:
+        payload["aud"] = audience
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(token: str) -> str:
+def decode_access_token(token: str, *, audience: str | None = None) -> str:
     """Return the user id from a token, raising ``jwt.InvalidTokenError`` if bad."""
     settings = get_settings()
-    payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+    payload = jwt.decode(
+        token,
+        settings.jwt_secret,
+        algorithms=[settings.jwt_algorithm],
+        audience=audience,
+        options={"require": ["sub", "iat", "exp"]},
+    )
     subject = payload.get("sub")
     if not subject:
         raise jwt.InvalidTokenError("token has no subject")

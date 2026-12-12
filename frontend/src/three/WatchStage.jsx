@@ -28,7 +28,6 @@ export default function WatchStage() {
   const hostRef = useRef(null)
   const tracker = useMemo(() => createProgressTracker(HERO_STAGES), [])
   const qualityRef = useRef(null)
-  const controllerRef = useRef(null)
 
   const [percent, setPercent] = useState(0)
   const [renderer, setRenderer] = useState(null)
@@ -75,7 +74,6 @@ export default function WatchStage() {
       gl.domElement.setAttribute('aria-hidden', 'true')
       host.prepend(gl.domElement)
       setRenderer(gl)
-      controllerRef.current = null
     } catch {
       setFailed(true)
       return undefined
@@ -241,10 +239,7 @@ export default function WatchStage() {
           renderer={renderer}
           quality={qualityRef.current}
           onProgress={(stage) => tracker.complete(stage)}
-          onReady={(next) => {
-            controllerRef.current = next
-            setController(next)
-          }}
+          onReady={setController}
         />
       ) : null}
     </div>

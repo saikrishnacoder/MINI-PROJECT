@@ -1,33 +1,34 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
-import { getAccessToken } from '../api/client.js'
+import { api, getSessionEmail, saveSession } from '../api/client.js'
+import PageState from '../components/PageState.jsx'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
-import ArchitecturePage from '../pages/ArchitecturePage.jsx'
-import ArchitectureTracePage from '../pages/ArchitectureTracePage.jsx'
-import BaselinesPage from '../pages/BaselinesPage.jsx'
-import ChangesPage from '../pages/ChangesPage.jsx'
-import IntakePage from '../pages/IntakePage.jsx'
+import HomePage from '../pages/HomePage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
-import ProjectLayout from '../pages/ProjectLayout.jsx'
 import ProjectSectionPage from '../pages/ProjectSectionPage.jsx'
-import ProjectsPage from '../pages/ProjectsPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
-import RequirementsPage from '../pages/RequirementsPage.jsx'
+import TrialPage from '../pages/TrialPage.jsx'
+
+const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.jsx'))
+const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
+const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'))
+const ProjectLayout = lazy(() => import('../pages/ProjectLayout.jsx'))
+const WatchPage = lazy(() => import('../pages/WatchPage.jsx'))
 
 const WORKSPACE_PAGES = {
-  intake: IntakePage,
-  requirements: RequirementsPage,
-  baselines: BaselinesPage,
-  architecture: ArchitecturePage,
+  intake: lazy(() => import('../pages/IntakePage.jsx')),
+  requirements: lazy(() => import('../pages/RequirementsPage.jsx')),
+  clarifications: lazy(() => import('../pages/ClarificationsPage.jsx')),
+  audit: lazy(() => import('../pages/AuditPage.jsx')),
+  baselines: lazy(() => import('../pages/BaselinesPage.jsx')),
+  architecture: lazy(() => import('../pages/ArchitecturePage.jsx')),
   'trace-links': ArchitectureTracePage,
   tests: () => <ArchitectureTracePage showTests />,
   changes: ChangesPage,
   impact: () => <ChangesPage impact />,
 }
-
-// The hero carries three.js; it only downloads when someone visits /watch.
-const WatchPage = lazy(() => import('../pages/WatchPage.jsx'))
 
 /**
  * Guards the signed-in screens.
@@ -38,10 +39,45 @@ const WatchPage = lazy(() => import('../pages/WatchPage.jsx'))
  */
 function RequireAuth({ children }) {
   const location = useLocation()
-  if (!getAccessToken()) {
+  const email = getSessionEmail()
+  const session = useQuery({
+    queryKey: ['session'],
+    enabled: !email,
+    retry: false,
+    queryFn: async () => {
+      const profile = await api.get('/auth/session')
+      saveSession(profile.email)
+      return profile
+    },
+  })
+  if (email) return children
+  if (session.isPending) return <PendingPage session />
+  if (session.error?.status === 401) {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
+  if (session.isError) {
+    return (
+      <main className="page" id="main-content" tabIndex={-1}>
+        <h1>Workspace unavailable</h1>
+        <PageState title="Your session could not be checked" message={session.error.message} error>
+          <button type="button" className="button" onClick={() => session.refetch()}>
+            Try again
+          </button>
+        </PageState>
+      </main>
+    )
+  }
   return children
+}
+
+function PendingPage({ nested = false, session = false }) {
+  const message = <p role="status">{session ? 'Checking your session…' : 'Loading workspace…'}</p>
+  if (nested) return message
+  return (
+    <main className="page" id="main-content" tabIndex={-1}>
+      {message}
+    </main>
+  )
 }
 
 /**
@@ -52,14 +88,17 @@ function RequireAuth({ children }) {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/projects" replace />} />
+      <Route path="/" element={<HomePage />} />
+      <Route path="/trial" element={<TrialPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route
         path="/projects"
         element={
           <RequireAuth>
-            <ProjectsPage />
+            <Suspense fallback={<PendingPage />}>
+              <ProjectsPage />
+            </Suspense>
           </RequireAuth>
         }
       />
@@ -67,7 +106,9 @@ export default function AppRoutes() {
         path="/projects/:projectId"
         element={
           <RequireAuth>
-            <ProjectLayout />
+            <Suspense fallback={<PendingPage />}>
+              <ProjectLayout />
+            </Suspense>
           </RequireAuth>
         }
       >
@@ -78,7 +119,15 @@ export default function AppRoutes() {
             <Route
               key={section.slug}
               path={section.slug}
-              element={Page ? <Page /> : <ProjectSectionPage section={section} />}
+              element={
+                Page ? (
+                  <Suspense fallback={<PendingPage nested />}>
+                    <Page />
+                  </Suspense>
+                ) : (
+                  <ProjectSectionPage section={section} />
+                )
+              }
             />
           )
         })}
@@ -86,12 +135,32 @@ export default function AppRoutes() {
       <Route
         path="/watch"
         element={
-          <Suspense fallback={null}>
+          <Suspense fallback={<PendingPage />}>
             <WatchPage />
           </Suspense>
         }
       />
-      <Route path="*" element={<Navigate to="/projects" replace />} />
+      <Route
+        path="*"
+        element={
+          <main className="page" id="main-content" tabIndex={-1}>
+            <h1>Page not found</h1>
+            <PageState
+              title="Check the address"
+              message="The page may have moved. Open Tenor or try the guest workspace."
+            >
+              <div className="form-actions">
+                <Link to="/" className="button button--primary">
+                  Go home
+                </Link>
+                <Link to="/trial" className="button">
+                  Try the workspace
+                </Link>
+              </div>
+            </PageState>
+          </main>
+        }
+      />
     </Routes>
   )
 }

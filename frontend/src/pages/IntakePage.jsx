@@ -59,6 +59,7 @@ export default function IntakePage() {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['intake-suggestions', projectId] })
     queryClient.invalidateQueries({ queryKey: ['requirements', projectId] })
+    queryClient.invalidateQueries({ queryKey: ['clarifications', projectId] })
     queryClient.invalidateQueries({ queryKey: ['baseline-candidate', projectId] })
   }
 

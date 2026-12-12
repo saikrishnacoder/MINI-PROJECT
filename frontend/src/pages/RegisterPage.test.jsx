@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '../App.jsx'
-import { getAccessToken, getSessionEmail } from '../api/client.js'
+import { clearSession, getSessionEmail } from '../api/client.js'
 
 /**
  * @param {number} status
@@ -24,11 +24,11 @@ function mockRegisterAndLogin() {
     if (url.endsWith('/auth/register') && options.method === 'POST') {
       return Promise.resolve(jsonResponse(201, { id: 'u1', email: 'new@example.com' }))
     }
-    if (url.endsWith('/auth/login') && options.method === 'POST') {
-      return Promise.resolve(jsonResponse(200, { access_token: 'registered-token' }))
+    if (url.endsWith('/auth/session') && options.method === 'POST') {
+      return Promise.resolve(jsonResponse(200, { email: 'new@example.com' }))
     }
-    if (url.endsWith('/projects')) {
-      return Promise.resolve(jsonResponse(200, []))
+    if (url.endsWith('/projects/page')) {
+      return Promise.resolve(jsonResponse(200, { items: [], next_cursor: null }))
     }
     return Promise.reject(new Error(`Unexpected request: ${options.method ?? 'GET'} ${url}`))
   })
@@ -58,6 +58,7 @@ async function fillRegistration(user, { password, confirm }) {
 describe('registration journey', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    clearSession()
     vi.stubGlobal('fetch', vi.fn())
   })
 
@@ -74,15 +75,13 @@ describe('registration journey', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
-    expect(
-      screen.getByText('No projects yet. Use New project to create the first one.'),
-    ).toBeInTheDocument()
-    expect(getAccessToken()).toBe('registered-token')
+    expect(await screen.findByRole('heading', { name: 'No projects yet' })).toBeInTheDocument()
+    expect(window.localStorage.getItem('tenor.access_token')).toBeNull()
     expect(getSessionEmail()).toBe('new@example.com')
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       '/api/v1/auth/register',
-      '/api/v1/auth/login',
-      '/api/v1/projects',
+      '/api/v1/auth/session',
+      '/api/v1/projects/page',
     ])
   })
 
@@ -118,6 +117,6 @@ describe('registration journey', () => {
 
     expect(screen.getByText('Passwords do not match.')).toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalled()
-    expect(getAccessToken()).toBeNull()
+    expect(getSessionEmail()).toBeNull()
   })
 })

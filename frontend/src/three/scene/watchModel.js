@@ -59,7 +59,7 @@ function hand(length, width, thickness, material) {
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @returns {{group: THREE.Group, crownRoll: THREE.Group, crownAnchor: THREE.Object3D, goldMaterials: THREE.ShaderMaterial[], sapphire: THREE.MeshPhysicalMaterial, dial: THREE.Mesh, dispose: () => void}}
+ * @returns {{group: THREE.Group, crownRoll: THREE.Group, crownAnchor: THREE.Object3D, goldMaterials: THREE.ShaderMaterial[], dispose: () => void}}
  */
 export function buildWatch(renderer) {
   const group = new THREE.Group()
@@ -409,8 +409,6 @@ export function buildWatch(renderer) {
     crownRoll,
     crownAnchor,
     goldMaterials,
-    sapphire,
-    dial,
     dispose() {
       for (const item of disposables) item.dispose?.()
       group.clear()

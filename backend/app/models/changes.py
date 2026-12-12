@@ -19,9 +19,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-RISK_STATUSES = ("open", "mitigated", "accepted", "closed")
-IMPACT_SOURCES = ("graph", "ai")
-
 
 class Risk(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     """A project risk scored on probability and impact."""

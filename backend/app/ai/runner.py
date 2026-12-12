@@ -33,6 +33,7 @@ from app.ai.redact import redact, redact_obj
 from app.config import get_settings
 from app.models.ai import AIExecution, AISuggestion
 from app.schemas.ai import ExtractRequirementsOutput
+from app.services.clarifications import register_intake_question
 from app.services.requirements import lock_project
 
 MAX_CORRECTION_CHARS = 600
@@ -107,6 +108,9 @@ def run_task(
     prompt_version: int | None = None,
     timeout: float | None = None,
     post_check: Callable[[BaseModel], None] | None = None,
+    before_persist: Callable[[], None] | None = None,
+    store_suggestions: bool = True,
+    input_metadata: dict | None = None,
 ) -> RunResult:
     """Execute ``task`` for ``project`` and record the execution and suggestions."""
     if not project.ai_enabled:
@@ -151,6 +155,8 @@ def run_task(
     output_data = output.model_dump(mode="json")
     if is_intake and not lock_project(session, project.id).ai_enabled:
         raise AIDisabled(f"AI is disabled for project {project.id}.")
+    if before_persist is not None:
+        before_persist()
 
     execution = AIExecution(
         project_id=project.id,
@@ -163,6 +169,7 @@ def run_task(
             "context_keys": sorted(context) if isinstance(context, dict) else [],
             "chars": len(sent),
             **({"source_verified": True} if is_intake else {}),
+            **(input_metadata or {}),
         },
         output=output_data,
     )
@@ -170,7 +177,7 @@ def run_task(
     session.flush()
 
     suggestion_ids: list[uuid.UUID] = []
-    for payload in _suggestion_payloads(output):
+    for payload in _suggestion_payloads(output) if store_suggestions else ():
         suggestion = AISuggestion(
             execution_id=execution.id,
             project_id=project.id,
@@ -180,6 +187,8 @@ def run_task(
         )
         session.add(suggestion)
         session.flush()
+        if is_intake and payload.get("provenance") == "open_question":
+            register_intake_question(session, suggestion)
         suggestion_ids.append(suggestion.id)
 
     return RunResult(

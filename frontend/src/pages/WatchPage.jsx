@@ -9,7 +9,7 @@ import '../styles/watch.css'
  */
 export default function WatchPage() {
   return (
-    <main className="watch-page">
+    <main className="watch-page" id="main-content" tabIndex={-1}>
       <section className="watch-hero" aria-label="Meridian 38 macro study">
         <WatchStage />
 

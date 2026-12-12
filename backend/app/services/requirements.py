@@ -9,8 +9,8 @@ never editing an old one.
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import and_, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import select, true
+from sqlalchemy.orm import Session, aliased
 
 from app.models.requirements import Requirement, RequirementVersion
 from app.models.users import Project, User
@@ -186,15 +186,20 @@ def _locked_latest(
     session.refresh(requirement)
     if requirement.current_status == "superseded":
         raise VersionConflict("This requirement was retired by an approved change.")
-    latest = session.scalar(
-        select(RequirementVersion)
-        .where(RequirementVersion.requirement_id == requirement.id)
-        .order_by(RequirementVersion.version_number.desc())
-        .limit(1)
-    )
+    latest = get_latest_version(session, requirement.id)
     if latest is None or latest.version_number != expected_version:
         raise VersionConflict("This requirement changed. Reload its latest version and try again.")
     return latest
+
+
+def get_latest_version(session: Session, requirement_id: uuid.UUID) -> RequirementVersion | None:
+    """Read the newest row using the requirement/version number index."""
+    return session.scalar(
+        select(RequirementVersion)
+        .where(RequirementVersion.requirement_id == requirement_id)
+        .order_by(RequirementVersion.version_number.desc())
+        .limit(1)
+    )
 
 
 def current_status(item: CurrentRequirement) -> str:
@@ -207,25 +212,18 @@ def current_status(item: CurrentRequirement) -> str:
 
 
 def list_current(session: Session, project_id: uuid.UUID) -> list[CurrentRequirement]:
-    """Every requirement of a project with its newest version, in key order."""
+    """Every requirement of a project with its newest version, in creation order."""
     latest = (
-        select(
-            RequirementVersion.requirement_id.label("requirement_id"),
-            func.max(RequirementVersion.version_number).label("version_number"),
-        )
-        .group_by(RequirementVersion.requirement_id)
-        .subquery()
+        select(RequirementVersion)
+        .where(RequirementVersion.requirement_id == Requirement.id)
+        .order_by(RequirementVersion.version_number.desc())
+        .limit(1)
+        .lateral()
     )
+    version = aliased(RequirementVersion, latest)
     rows = session.execute(
-        select(Requirement, RequirementVersion)
-        .join(latest, latest.c.requirement_id == Requirement.id)
-        .join(
-            RequirementVersion,
-            and_(
-                RequirementVersion.requirement_id == Requirement.id,
-                RequirementVersion.version_number == latest.c.version_number,
-            ),
-        )
+        select(Requirement, version)
+        .join(latest, true())
         .where(Requirement.project_id == project_id)
         .order_by(Requirement.created_at)
     ).all()

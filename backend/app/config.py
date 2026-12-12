@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,29 +14,48 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     app_name: str = "Tenor API"
     environment: str = "development"
 
-    database_url: str = Field(min_length=1)
-    test_database_url: str | None = None
+    database_url: str = Field(min_length=1, repr=False)
+    test_database_url: str | None = Field(default=None, repr=False)
 
-    jwt_secret: str = Field(min_length=1)
+    jwt_secret: str = Field(min_length=1, repr=False)
     jwt_algorithm: str = "HS256"
-    access_token_minutes: int = 30
+    access_token_minutes: int = Field(default=30, gt=0)
+    auth_attempts_per_minute: int = Field(default=30, gt=0)
+    slow_request_ms: int = Field(default=500, gt=0)
+    analytics_enabled: bool = False
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
     #: "fake", "openai" or "anthropic". Tests and CI run against "fake".
     llm_provider: str = "fake"
-    llm_api_key: str = ""
+    llm_api_key: str = Field(default="", repr=False)
     llm_model: str = ""
     llm_base_url: str = ""
     #: Wall-clock limit for one provider call, in seconds.
     llm_timeout_seconds: float = 30.0
     #: Upper bound on the rendered prompt; longer input is rejected, not truncated.
     llm_max_prompt_chars: int = 20_000
+
+    @property
+    def secure_session_cookie(self) -> bool:
+        return self.environment.lower() not in {"development", "test"}
+
+    @model_validator(mode="after")
+    def check_deployment_settings(self):
+        if self.secure_session_cookie and (
+            len(self.jwt_secret.encode()) < 32
+            or self.jwt_secret == "tenor-local-development-only-change-before-deploying"
+        ):
+            raise ValueError("Set a unique JWT_SECRET of at least 32 bytes.")
+        if "*" in self.cors_origins:
+            raise ValueError("Use explicit trusted CORS origins for browser sessions.")
+        return self
 
 
 @lru_cache

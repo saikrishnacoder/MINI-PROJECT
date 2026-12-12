@@ -81,10 +81,6 @@ function createController({ renderer, quality, onProgress }) {
   let composer = null
   let bokehPass = null
   let size = { width: 1, height: 1 }
-  let crownProximity = 0
-  let offsetX = 0
-  let offsetY = 0
-  let breatheValue = 0
 
   function buildComposer() {
     if (composer) return
@@ -156,24 +152,18 @@ function createController({ renderer, quality, onProgress }) {
     right.crossVectors(forward, WORLD_UP).normalize()
     up.crossVectors(right, forward).normalize()
 
-    let breatheValueLocal = 0
     if (!quality.reducedMotion) {
       const distance = camera.position.distanceTo(cameraTarget)
       const breatheTarget =
         Math.sin(elapsed * 0.61) * 0.006 + Math.sin(elapsed * 0.23 + 1.3) * 0.004
-      breatheValue = breathe.step(breatheTarget, dt)
-      breatheValueLocal = breatheValue
+      const breatheValue = breathe.step(breatheTarget, dt)
       const parallax = pointerParallax(pointer)
-      offsetX = parallaxX.step(parallax.x * distance, dt)
-      offsetY = parallaxY.step(parallax.y * distance, dt)
+      const offsetX = parallaxX.step(parallax.x * distance, dt)
+      const offsetY = parallaxY.step(parallax.y * distance, dt)
 
       camera.position.addScaledVector(right, offsetX)
-      camera.position.addScaledVector(up, offsetY + breatheValueLocal * distance * 0.5)
+      camera.position.addScaledVector(up, offsetY + breatheValue * distance * 0.5)
       watch.group.rotation.z = breatheValue * 0.012
-    } else {
-      breatheValue = 0
-      offsetX = 0
-      offsetY = 0
     }
 
     camera.lookAt(cameraTarget)
@@ -187,7 +177,6 @@ function createController({ renderer, quality, onProgress }) {
       crownNdc.y - pointer.y,
     )
     const response = crownResponse(distanceToCrown, { radius })
-    crownProximity = response.proximity
 
     const turnTarget = quality.reducedMotion ? 0 : response.rotationRad
     watch.crownRoll.rotation.y = crownTurn.step(turnTarget, dt)
@@ -233,12 +222,6 @@ function createController({ renderer, quality, onProgress }) {
     setPointer,
     applyQuality,
     dispose,
-    get crownProximity() {
-      return crownProximity
-    },
-    get offset() {
-      return { x: offsetX, y: offsetY, breathe: breatheValue }
-    },
   }
 }
 

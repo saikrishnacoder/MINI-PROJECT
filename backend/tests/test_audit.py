@@ -1,0 +1,233 @@
+"""Audit evidence, recommendation provenance, and append-only rewrite decisions."""
+
+import json
+import uuid
+
+from sqlalchemy import select
+from test_baselines import client, register
+
+from app.ai import client as ai_client
+from app.ai.fake_client import FakeClient
+from app.db import SessionLocal
+from app.models.ai import AIExecution, AISuggestion
+from app.models.users import ProjectMember
+
+ORIGINAL = "When customers choose Book, the system must quickly reserve the selected slot."
+REWRITE = "When customers choose Book, the booking system shall reserve the selected slot."
+
+
+def _project(headers, *, ai_enabled=True):
+    project = client.post(
+        "/api/v1/projects", headers=headers, json={"title": "Salon audit", "ai_enabled": ai_enabled}
+    )
+    assert project.status_code == 201, project.text
+    return project.json()["id"]
+
+
+def _requirement(path, owner, text=ORIGINAL):
+    response = client.post(
+        f"{path}/requirements",
+        headers=owner,
+        json={
+            "text": text,
+            "type": "functional",
+            "acceptance_criterion": "The selected slot is reserved.",
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def _finding(evidence, *, rewrite=REWRITE):
+    return {
+        "type": "ambiguity",
+        "severity": "medium",
+        "evidence": evidence,
+        "suggestion": "Describe the observable booking system response.",
+        "confidence": 0.8,
+        "ears_rewrite": rewrite,
+    }
+
+
+def test_verified_ai_quotes_and_rules_share_view_and_rewrite_appends_draft(monkeypatch):
+    _, owner = register()
+    editor_id, editor = register()
+    viewer_id, viewer = register()
+    _, outsider = register()
+    project_id = _project(owner)
+    path = f"/api/v1/projects/{project_id}"
+    with SessionLocal.begin() as session:
+        for role, user_id in (("editor", editor_id), ("viewer", viewer_id)):
+            session.add(
+                ProjectMember(
+                    project_id=uuid.UUID(project_id),
+                    user_id=uuid.UUID(user_id),
+                    role=role,
+                )
+            )
+    requirement = _requirement(path, owner)
+    route = f"{path}/requirements/{requirement['id']}"
+    peer = _requirement(path, owner, "The salon should send a deposit receipt.")
+    reviewed = client.post(f"{route}/versions/1/confirm", headers=owner).json()
+    peer_route = f"{path}/requirements/{peer['id']}"
+    client.post(f"{peer_route}/versions/1/confirm", headers=owner).raise_for_status()
+    baseline_candidate = client.get(f"{path}/baselines/candidate", headers=owner).json()
+    sealed = client.post(
+        f"{path}/baselines",
+        headers=owner,
+        json={"expected_hash": baseline_candidate["hash"]},
+    )
+    assert sealed.status_code == 200, sealed.text
+    old_history = client.get(f"{route}/versions", headers=owner).json()
+    provider = FakeClient(
+        responses=[
+            json.dumps(
+                {
+                    "findings": [
+                        _finding("quickly"),
+                        _finding("Quickly"),
+                        _finding("send a deposit receipt"),
+                        _finding("invented timing threshold"),
+                    ]
+                }
+            )
+        ]
+    )
+    monkeypatch.setattr(ai_client, "get_client", lambda task: provider)
+    payload = {"requirement_version_id": reviewed["id"]}
+    assert client.post(f"{path}/audit/ai", headers=viewer, json=payload).status_code == 403
+    assert client.get(f"{path}/findings", headers=outsider).status_code == 404
+    run = client.post(f"{path}/audit/ai", headers=editor, json=payload)
+    assert run.status_code == 200, run.text
+    result = run.json()
+    assert result["new_findings"] == result["new_rule_findings"] == 1
+    assert result["discarded_findings"] == 3
+    assert len(provider.calls) == 1
+    with SessionLocal.begin() as session:
+        execution = session.get(AIExecution, uuid.UUID(result["execution_id"]))
+        assert execution.input_refs["requirement_version_id"] == reviewed["id"]
+        assert [finding["evidence"] for finding in execution.output["findings"]] == ["quickly"]
+        assert not session.scalar(
+            select(AISuggestion.id).where(AISuggestion.execution_id == execution.id)
+        )
+
+    listing = client.get(f"{path}/findings", headers=viewer).json()
+    assert {finding["origin"] for finding in listing} == {"ai", "rule"}
+    filtered = client.get(
+        f"{path}/findings",
+        headers=viewer,
+        params={"severity": "medium", "origin": "ai", "status": "open"},
+    ).json()
+    assert len(filtered) == 1
+    found = filtered[0]
+    assert found["evidence"] == "quickly"
+    decision_url = f"{path}/findings/{found['id']}/decision"
+    assert (
+        client.post(decision_url, headers=viewer, json={"decision": "apply_rewrite"}).status_code
+        == 403
+    )
+    assert (
+        client.post(decision_url, headers=outsider, json={"decision": "apply_rewrite"}).status_code
+        == 404
+    )
+    rewrite = client.post(decision_url, headers=editor, json={"decision": "apply_rewrite"})
+    assert rewrite.status_code == 200, rewrite.text
+    append = rewrite.json()
+    assert append["finding"]["status"] == "applied"
+    assert append["new_version"]["version_number"] == reviewed["version_number"] + 1
+    assert append["new_version"]["validation_status"] == "unvalidated"
+    assert append["new_version"]["text"] == REWRITE
+    assert append["new_version"]["acceptance_criterion"] == reviewed["acceptance_criterion"]
+    assert append["finding"]["applied_version_id"] == append["new_version"]["id"]
+    assert client.get(f"{route}/versions", headers=editor).json()[:-1] == old_history
+    assert client.get(f"{path}/baselines", headers=editor).json() == [sealed.json()]
+    assert (
+        client.post(decision_url, headers=editor, json={"decision": "apply_rewrite"}).status_code
+        == 409
+    )
+
+    rule = next(item for item in listing if item["origin"] == "rule")
+    rule_url = f"{path}/findings/{rule['id']}/decision"
+    assert client.post(rule_url, headers=editor, json={"decision": "dismiss"}).status_code == 422
+    dismissed = client.post(
+        rule_url,
+        headers=editor,
+        json={
+            "decision": "dismiss",
+            "reason": "Requirement wording was revised.",
+        },
+    )
+    assert dismissed.status_code == 200, dismissed.text
+    assert dismissed.json()["finding"]["decision_reason"] == "Requirement wording was revised."
+    assert dismissed.json()["new_version"] is None
+
+    provider.responses.append(json.dumps({"findings": [_finding("reserve", rewrite=ORIGINAL)]}))
+    current_id = append["new_version"]["id"]
+    client.post(
+        f"{path}/audit/ai", headers=editor, json={"requirement_version_id": current_id}
+    ).raise_for_status()
+    new_finding = next(
+        item
+        for item in client.get(f"{path}/findings?origin=ai&status=open", headers=owner).json()
+        if item["requirement_version_id"] == current_id
+    )
+    client.patch(
+        route, headers=editor, json={"expected_version": 3, "text": "Reserve the chosen slot."}
+    ).raise_for_status()
+    stale_url = f"{path}/findings/{new_finding['id']}/decision"
+    assert (
+        client.post(stale_url, headers=editor, json={"decision": "apply_rewrite"}).status_code
+        == 409
+    )
+    accepted = client.post(stale_url, headers=editor, json={"decision": "accept"})
+    assert accepted.json()["finding"]["status"] == "accepted"
+    assert accepted.json()["new_version"] is None
+
+
+def test_nfr_pass_stores_pending_recommendation_and_rule_score_works_without_ai(monkeypatch):
+    _, owner = register()
+    project_id = _project(owner)
+    path = f"/api/v1/projects/{project_id}"
+    _requirement(path, owner)
+    recommendation = {
+        "category": "backup",
+        "gap": "Backup and restore behavior is unspecified.",
+        "suggestion": "Define how booking records are recovered.",
+    }
+    provider = FakeClient(responses=[json.dumps({"items": [recommendation]})])
+
+    def get_client(task):
+        assert task == "audit_project_nfr"
+        return provider
+
+    monkeypatch.setattr(ai_client, "get_client", get_client)
+    run = client.post(f"{path}/audit/ai", headers=owner, json={})
+    assert run.status_code == 200, run.text
+    result = run.json()
+    assert result["recommendations"][0]["recommendation"] == {
+        **recommendation,
+        "provenance": "recommendation",
+    }
+    with SessionLocal.begin() as session:
+        suggestion = session.get(AISuggestion, uuid.UUID(result["recommendations"][0]["id"]))
+        assert suggestion.project_id == uuid.UUID(project_id)
+        assert suggestion.status == "pending"
+        assert suggestion.payload["provenance"] == "recommendation"
+        assert suggestion.target_id is None
+    summary = client.get(f"{path}/audit/summary", headers=owner).json()
+    assert summary["nfr_execution_id"] == result["execution_id"]
+    assert len(summary["quality"]["breakdown"]) == 9
+    ambiguity = next(
+        row for row in summary["quality"]["breakdown"] if row["criterion"] == "ambiguity"
+    )
+    assert (ambiguity["checked"], ambiguity["passed"]) == (1, 0)
+    assert 0 < summary["quality"]["score"] < 100
+
+    off_project = _project(owner, ai_enabled=False)
+    off_path = f"/api/v1/projects/{off_project}"
+    _requirement(off_path, owner)
+    assert client.post(f"{off_path}/audit/ai", headers=owner, json={}).status_code == 409
+    assert client.post(f"{off_path}/audit/rules", headers=owner).json()["new_findings"] == 1
+    assert client.post(f"{off_path}/audit/rules", headers=owner).json()["new_findings"] == 0
+    assert client.get(f"{off_path}/findings", headers=owner).json()[0]["origin"] == "rule"
+    assert len(provider.calls) == 1

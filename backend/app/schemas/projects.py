@@ -27,19 +27,29 @@ class ProjectPatchRequest(BaseModel):
     ai_enabled: bool | None = None
 
 
-class ProjectResponse(BaseModel):
-    """A project as seen by the API."""
+class ProjectListItem(BaseModel):
+    """Fields shown in the project list."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     title: str
-    description: str | None
     status: str
     budget_limit: Decimal | None
     deadline: date | None
     ai_enabled: bool
 
 
+class ProjectResponse(ProjectListItem):
+    """A project as seen by the API."""
+
+    description: str | None
+
+
 class ProjectDetail(ProjectResponse):
     role: str
+
+
+class ProjectPage(BaseModel):
+    items: list[ProjectListItem]
+    next_cursor: uuid.UUID | None

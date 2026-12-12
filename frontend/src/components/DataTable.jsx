@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 
 /**
  * Sort a value for table ordering: numbers numerically, everything else as
@@ -35,6 +35,8 @@ export default function DataTable({
   caption,
 }) {
   const [sort, setSort] = useState(null)
+  const instructionsId = useId()
+  const sortable = columns.some((column) => column.sortable !== false)
 
   const sortedRows = useMemo(() => {
     if (!sort) return rows
@@ -70,8 +72,7 @@ export default function DataTable({
   }
 
   const ariaSortFor = (column) => {
-    if (column.sortable === false) return undefined
-    if (!sort || sort.key !== column.key) return 'none'
+    if (!sort || sort.key !== column.key) return undefined
     return sort.direction === 'asc' ? 'ascending' : 'descending'
   }
 
@@ -84,9 +85,14 @@ export default function DataTable({
   }
 
   return (
-    <div className="table-wrap">
-      <table className="data-table">
-        {caption ? <caption className="visually-hidden">{caption}</caption> : null}
+    <div className="table-wrap" tabIndex={0} role="region" aria-label={caption ?? 'Data table'}>
+      {sortable && (
+        <p id={instructionsId} className="visually-hidden">
+          Use the column heading buttons to sort.
+        </p>
+      )}
+      <table className="data-table" aria-describedby={sortable ? instructionsId : undefined}>
+        <caption className="visually-hidden">{caption ?? 'Data table'}</caption>
         <thead>
           <tr>
             {columns.map((column) => {

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '../App.jsx'
-import { saveSession } from '../api/client.js'
+import { getSessionEmail, saveSession } from '../api/client.js'
 
 const existingProject = {
   id: '11111111-1111-1111-1111-111111111111',
@@ -28,6 +28,10 @@ function jsonResponse(status, body) {
   })
 }
 
+function projectPage(items, next_cursor = null) {
+  return jsonResponse(200, { items, next_cursor })
+}
+
 function renderProjectsPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -42,7 +46,7 @@ function renderProjectsPage() {
 describe('projects screen', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    saveSession('token-abc', 'owner@example.com')
+    saveSession('owner@example.com')
     vi.stubGlobal('fetch', vi.fn())
   })
 
@@ -51,7 +55,7 @@ describe('projects screen', () => {
   })
 
   it('renders the project table with formatted budget, deadline and AI state', async () => {
-    fetch.mockResolvedValueOnce(jsonResponse(200, [existingProject]))
+    fetch.mockResolvedValueOnce(projectPage([existingProject]))
     renderProjectsPage()
 
     expect(await screen.findByRole('link', { name: 'Atlas migration' })).toBeInTheDocument()
@@ -69,18 +73,16 @@ describe('projects screen', () => {
       if (url.endsWith('/projects') && options.method === 'POST') {
         return Promise.resolve(jsonResponse(201, created))
       }
-      if (url.endsWith('/projects')) {
+      if (url.endsWith('/projects/page')) {
         listCalls += 1
-        return Promise.resolve(jsonResponse(200, listCalls === 1 ? [] : [created]))
+        return Promise.resolve(projectPage(listCalls === 1 ? [] : [created]))
       }
       return Promise.reject(new Error(`Unexpected request: ${url}`))
     })
     const user = userEvent.setup()
     renderProjectsPage()
 
-    expect(
-      await screen.findByText('No projects yet. Use New project to create the first one.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'No projects yet' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'New project' }))
     await user.type(screen.getByLabelText('Title'), 'Borealis audit')
@@ -100,7 +102,7 @@ describe('projects screen', () => {
   })
 
   it('blocks creation without a title', async () => {
-    fetch.mockResolvedValueOnce(jsonResponse(200, []))
+    fetch.mockResolvedValueOnce(projectPage([]))
     const user = userEvent.setup()
     renderProjectsPage()
 
@@ -112,7 +114,7 @@ describe('projects screen', () => {
   })
 
   it('rejects a negative budget limit at the boundary', async () => {
-    fetch.mockResolvedValueOnce(jsonResponse(200, []))
+    fetch.mockResolvedValueOnce(projectPage([]))
     const user = userEvent.setup()
     renderProjectsPage()
 
@@ -139,6 +141,23 @@ describe('projects screen', () => {
     renderProjectsPage()
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
-    expect(window.localStorage.getItem('tenor.access_token')).toBeNull()
+    expect(getSessionEmail()).toBeNull()
+  })
+
+  it('only loads the next project page when requested', async () => {
+    fetch
+      .mockResolvedValueOnce(projectPage([existingProject], existingProject.id))
+      .mockResolvedValueOnce(
+        projectPage([{ ...existingProject, id: 'p2', title: 'Older project' }]),
+      )
+    const user = userEvent.setup()
+    renderProjectsPage()
+
+    await screen.findByRole('link', { name: 'Atlas migration' })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('link', { name: 'Older project' })).toBeInTheDocument()
+    expect(fetch.mock.calls[1][0]).toBe(`/api/v1/projects/page?after=${existingProject.id}`)
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
   })
 })

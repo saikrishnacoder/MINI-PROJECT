@@ -54,6 +54,7 @@ export default function ChangesPage({ impact = false }) {
     queryKey: ['architecture-revision', projectId, request?.architecture_revision_id],
     queryFn: () => api.get(`${root}/architecture/revisions/${request.architecture_revision_id}`),
     enabled: !impact && Boolean(request?.architecture_revision_id),
+    staleTime: Infinity,
   })
   const history = useQuery({
     queryKey: ['change-impact-runs', projectId, selectedId],

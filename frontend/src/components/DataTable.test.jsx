@@ -25,7 +25,7 @@ function titleColumn(table) {
 }
 
 describe('DataTable', () => {
-  it('sorts rows by a column heading, toggling direction on each click', async () => {
+  it('sorts rows from keyboard focus and announces the active sort direction', async () => {
     const user = userEvent.setup()
     render(<DataTable columns={columns} rows={rows} />)
 
@@ -33,15 +33,25 @@ describe('DataTable', () => {
     expect(titleColumn(table)).toEqual(['Zeta migration', 'Alpha portal'])
 
     const projectHeader = screen.getByRole('columnheader', { name: /Project/ })
-    await user.click(within(projectHeader).getByRole('button'))
+    await user.tab()
+    await user.tab()
+    expect(within(projectHeader).getByRole('button')).toHaveFocus()
+    await user.keyboard('{Enter}')
 
     expect(projectHeader).toHaveAttribute('aria-sort', 'ascending')
     expect(titleColumn(table)).toEqual(['Alpha portal', 'Zeta migration'])
 
-    await user.click(within(projectHeader).getByRole('button'))
+    await user.keyboard(' ')
 
     expect(projectHeader).toHaveAttribute('aria-sort', 'descending')
     expect(titleColumn(table)).toEqual(['Zeta migration', 'Alpha portal'])
+    await user.tab()
+    await user.keyboard('{Enter}')
+    expect(projectHeader).not.toHaveAttribute('aria-sort')
+    expect(screen.getByRole('columnheader', { name: 'Budget limit' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
   })
 
   it('sorts numeric values as numbers rather than text', async () => {

@@ -98,3 +98,4 @@ class RequirementResponse(BaseModel):
     current_status: str
     created_at: datetime
     current_version: RequirementVersionResponse
+    rule_quality_score: int | None = None

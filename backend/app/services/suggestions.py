@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.models.ai import AIExecution, AISuggestion
 from app.models.users import User
 from app.schemas.ai import RequirementCandidate
+from app.services import clarifications
 from app.services import requirements as requirements_service
 from app.services.requirements import CurrentRequirement
 
@@ -119,13 +120,14 @@ def resolve_question(
     suggestion = _load_locked(session, project_id, suggestion_id)
     if suggestion.status != "pending":
         raise SuggestionConflict(f"Suggestion is already {suggestion.status}")
-    if _candidate(session, suggestion).provenance != "open_question":
+    if suggestion.payload.get("provenance") != "open_question":
         raise InvalidSuggestion("Only open questions can be resolved.")
-    suggestion.status = "accepted"
-    suggestion.clarification_answer = answer
-    suggestion.reviewed_by_id = actor.id
-    suggestion.reviewed_at = datetime.now(UTC)
-    session.flush()
+    try:
+        clarifications.resolve(session, project_id, suggestion.id, actor.id, answer)
+    except clarifications.ClarificationNotFound as exc:
+        raise InvalidSuggestion("The stored question has no text to resolve.") from exc
+    except clarifications.ClarificationConflict as exc:
+        raise SuggestionConflict(str(exc)) from exc
     return suggestion
 
 
@@ -144,5 +146,7 @@ def reject_suggestion(
     suggestion.status = "rejected"
     suggestion.reviewed_by_id = actor.id
     suggestion.reviewed_at = datetime.now(UTC)
+    if suggestion.payload.get("provenance") == "open_question":
+        clarifications.dismiss_intake_question(session, suggestion)
     session.flush()
     return suggestion

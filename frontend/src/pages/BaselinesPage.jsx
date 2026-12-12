@@ -5,6 +5,7 @@ import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { api } from '../api/client.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import DataTable from '../components/DataTable.jsx'
+import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
 import { changeCode } from '../lib/changes.js'
@@ -79,7 +80,7 @@ function Scope({ manifest }) {
           <h3 className="panel-title">Resolved clarifications</h3>
           <dl className="facts">
             {manifest.clarifications.map((item) => (
-              <div className="fact" key={item.suggestion_id}>
+              <div className="fact" key={item.clarification_id ?? item.suggestion_id}>
                 <dt>{item.question}</dt>
                 <dd className="workspace-text">{item.answer}</dd>
               </div>
@@ -91,43 +92,137 @@ function Scope({ manifest }) {
   )
 }
 
-function BaselineDiff({ previous, current }) {
-  const oldScope = new Map(previous.requirements.map((item) => [item.requirement_id, item]))
-  const newScope = new Map(current.requirements.map((item) => [item.requirement_id, item]))
-  const changes = []
-  for (const item of current.requirements) {
-    const before = oldScope.get(item.requirement_id)
-    if (!before) changes.push({ key: item.key, label: 'Added', before: null, after: item })
-    else if (before.version_id !== item.version_id) {
-      changes.push({ key: item.key, label: 'Edited', before, after: item })
-    }
-  }
-  for (const item of previous.requirements) {
-    if (!newScope.has(item.requirement_id)) {
-      changes.push({ key: item.key, label: 'Removed', before: item, after: null })
-    }
-  }
+const DIFF_STATUS = {
+  added: ['Added', 'approved'],
+  removed: ['Removed', 'danger'],
+  changed: ['Changed', 'suspect'],
+  unchanged: ['Unchanged', 'draft'],
+}
+
+function BaselineSelect({ baselines, id, label, value, onChange }) {
   return (
-    <section className="panel stack" aria-label="Changes from parent baseline">
-      <h3>Changes from B{current.change.parent_baseline_version}</h3>
-      {changes.map(({ key, label, before, after }) => (
-        <article key={key}>
-          <h4>
-            {label} {key}
-          </h4>
-          {before && (
-            <p className="workspace-text">
-              v{before.version_number} · {before.text}
-            </p>
-          )}
-          {after && (
-            <p className="workspace-text">
-              v{after.version_number} · {after.text}
-            </p>
-          )}
-        </article>
-      ))}
+    <FormField id={id} label={label}>
+      <select
+        className="field-control"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {baselines.map((baseline) => (
+          <option key={baseline.id} value={baseline.id}>
+            B{baseline.version}
+          </option>
+        ))}
+      </select>
+    </FormField>
+  )
+}
+
+function DiffText({ text, version }) {
+  if (text === null) return <span className="note">—</span>
+  return (
+    <div className="stack">
+      <span className="note">v{version}</span>
+      <span className="workspace-text">{text}</span>
+    </div>
+  )
+}
+
+function BaselineDiff({ projectId, path, baselines, from, to, setFrom, setTo }) {
+  const diff = useQuery({
+    queryKey: ['baseline-diff', projectId, from, to],
+    queryFn: () => api.get(`${path}/${to}/diff?${new URLSearchParams({ against: from })}`),
+    enabled: Boolean(from && to && from !== to),
+  })
+  const columns = diff.data && [
+    {
+      key: 'key',
+      header: 'Requirement',
+      sortable: false,
+      render: (row) => {
+        const [label, variant] = DIFF_STATUS[row.status]
+        return (
+          <div className="stack">
+            <code>{row.key}</code>
+            <StatusLabel variant={variant}>{label}</StatusLabel>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'old_text',
+      header: `B${diff.data.from_version} · Before`,
+      sortable: false,
+      render: (row) => <DiffText text={row.old_text} version={row.old_version} />,
+    },
+    {
+      key: 'new_text',
+      header: `B${diff.data.to_version} · After`,
+      sortable: false,
+      render: (row) => <DiffText text={row.new_text} version={row.new_version} />,
+    },
+  ]
+  return (
+    <section id="baseline-comparison" className="panel stack" aria-label="Compare baselines">
+      <h2>Compare baselines</h2>
+      <div className="form-grid">
+        <BaselineSelect
+          baselines={baselines}
+          id="diff-from"
+          label="From baseline"
+          value={from}
+          onChange={setFrom}
+        />
+        <BaselineSelect
+          baselines={baselines}
+          id="diff-to"
+          label="To baseline"
+          value={to}
+          onChange={setTo}
+        />
+      </div>
+      {from === to && <p className="note">Choose two different baselines.</p>}
+      {diff.isFetching && !diff.data && <p role="status">Verifying both baselines…</p>}
+      {diff.isError && <p role="alert">{diff.error.message}</p>}
+      {diff.data && (
+        <div className="baseline-diff stack">
+          <StatusLabel variant="approved">Both baselines verified</StatusLabel>
+          <DataTable
+            caption={`B${diff.data.from_version} to B${diff.data.to_version} differences`}
+            columns={columns}
+            rows={diff.data.differences}
+            rowKey="key"
+            emptyText="No requirements in either baseline."
+          />
+        </div>
+      )}
     </section>
+  )
+}
+
+function IntegrityBadge({ baseline, projectId, path }) {
+  const integrity = useQuery({
+    queryKey: ['baseline-integrity', projectId, baseline.id],
+    queryFn: () => api.get(`${path}/${baseline.id}/verify`),
+  })
+  if (integrity.isPending) return <StatusLabel>Checking integrity</StatusLabel>
+  if (integrity.isError) return <StatusLabel variant="suspect">Verification failed</StatusLabel>
+  if (integrity.data.valid) return <StatusLabel variant="approved">SHA-256 verified</StatusLabel>
+  return (
+    <StatusLabel variant={integrity.data.status === 'mismatch' ? 'danger' : 'suspect'}>
+      {integrity.data.status === 'mismatch' ? 'Integrity mismatch' : 'Verification unavailable'}
+    </StatusLabel>
+  )
+}
+
+function BlockerList({ reasons }) {
+  return (
+    <ul className="workspace-list">
+      {reasons.map((reason, index) => (
+        <li key={reason.finding_id ?? reason.clarification_id ?? `${reason.code}-${index}`}>
+          {reason.message}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -137,23 +232,55 @@ export default function BaselinesPage() {
   const canSeal = ['owner', 'approver'].includes(project?.role)
   const path = `/projects/${projectId}/baselines`
   const queryClient = useQueryClient()
-  const [expectedHash, setExpectedHash] = useState(null)
+  const [approval, setApproval] = useState(null)
+  const [note, setNote] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const list = useQuery({ queryKey: ['baselines', projectId], queryFn: () => api.get(path) })
   const candidate = useQuery({
     queryKey: ['baseline-candidate', projectId],
     queryFn: () => api.get(`${path}/candidate`),
-    enabled: list.data?.length === 0,
+    enabled: list.isSuccess,
   })
   const seal = useMutation({
-    mutationFn: (hash) => api.post(path, { expected_hash: hash }),
+    mutationFn: (preview) =>
+      api.post(path, {
+        expected_hash: preview.hash,
+        expected_baseline_version: preview.next_version - 1,
+        note: note.trim() || null,
+      }),
     onSuccess: async (baseline) => {
-      queryClient.setQueryData(['baselines', projectId], [baseline])
-      await queryClient.invalidateQueries({ queryKey: ['baselines', projectId] })
+      queryClient.setQueryData(['baselines', projectId], (current = []) =>
+        [...current.filter((item) => item.id !== baseline.id), baseline].sort(
+          (a, b) => a.version - b.version,
+        ),
+      )
+      setApproval(null)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['baselines', projectId] }),
+        queryClient.invalidateQueries({ queryKey: ['baseline-candidate', projectId] }),
+      ])
     },
     onError: async () => {
       await Promise.all([list.refetch(), candidate.refetch()])
     },
   })
+  const nextVersion = candidate.data?.next_version
+  const reasons = candidate.data?.blocking_reasons ?? []
+  const refusal = seal.error?.payload?.detail?.reasons
+  const dialogReasons = refusal ?? approval?.blocking_reasons ?? []
+
+  function openApproval() {
+    seal.reset()
+    setNote('')
+    setApproval(candidate.data)
+  }
+
+  function closeApproval() {
+    if (seal.isPending) return
+    seal.reset()
+    setApproval(null)
+  }
 
   return (
     <div className="section-stack">
@@ -163,10 +290,62 @@ export default function BaselinesPage() {
       />
       {list.isPending && <p role="status">Loading baselines…</p>}
       {list.isError && <p role="alert">{list.error.message}</p>}
-      {seal.isError && (
-        <p className="inline-message inline-message--error" role="alert">
-          {seal.error.message}
-        </p>
+      {list.isSuccess && candidate.isPending && <p role="status">Checking baseline readiness…</p>}
+      {candidate.isError && <p role="alert">{candidate.error.message}</p>}
+      {candidate.data && (
+        <section className="panel stack" aria-label={`B${nextVersion} candidate`}>
+          <h2>B{nextVersion} candidate</h2>
+          {reasons.length > 0 ? (
+            <>
+              <StatusLabel variant="suspect">Blocked</StatusLabel>
+              <BlockerList reasons={reasons} />
+              <div className="form-actions">
+                {reasons.some((reason) => reason.requirement_key) && (
+                  <Link to="../requirements">Review requirements</Link>
+                )}
+                {reasons.some((reason) => reason.finding_id) && (
+                  <Link to="../audit">Review audit findings</Link>
+                )}
+                {reasons.some((reason) => reason.clarification_id) && (
+                  <Link to="../clarifications">Resolve blocking clarifications</Link>
+                )}
+              </div>
+            </>
+          ) : (
+            <StatusLabel variant="approved">Ready for approval</StatusLabel>
+          )}
+          {canSeal ? (
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={openApproval}
+                disabled={seal.isPending || candidate.isFetching}
+              >
+                {candidate.data.hash
+                  ? `Approve and seal B${nextVersion}`
+                  : 'Review approval blockers'}
+              </button>
+            </div>
+          ) : (
+            <p className="note">A project owner or approver can seal a baseline.</p>
+          )}
+          <details className="baseline-scope">
+            <summary>Review candidate scope</summary>
+            <Scope manifest={candidate.data.manifest} />
+          </details>
+        </section>
+      )}
+      {list.data?.length > 1 && (
+        <BaselineDiff
+          projectId={projectId}
+          path={path}
+          baselines={list.data}
+          from={from || list.data.at(-2).id}
+          to={to || list.data.at(-1).id}
+          setFrom={setFrom}
+          setTo={setTo}
+        />
       )}
       {list.data?.map((baseline) => (
         <section
@@ -179,6 +358,7 @@ export default function BaselinesPage() {
             <h2>
               B{baseline.version} <StatusLabel variant="approved">Sealed</StatusLabel>
             </h2>
+            <IntegrityBadge baseline={baseline} path={path} projectId={projectId} />
             <dl className="facts">
               <div className="fact">
                 <dt>Sealed on</dt>
@@ -196,7 +376,7 @@ export default function BaselinesPage() {
               )}
               <div className="fact">
                 <dt>Scope hash</dt>
-                <dd className="mono">{baseline.hash}</dd>
+                <dd className="mono workspace-text">{baseline.hash}</dd>
               </div>
             </dl>
             {baseline.manifest?.change && (
@@ -208,81 +388,45 @@ export default function BaselinesPage() {
               </p>
             )}
           </div>
-          {baseline.manifest?.change &&
-            list.data.find((item) => item.id === baseline.manifest.change.parent_baseline_id)
-              ?.manifest && (
-              <BaselineDiff
-                current={baseline.manifest}
-                previous={
-                  list.data.find((item) => item.id === baseline.manifest.change.parent_baseline_id)
-                    .manifest
-                }
-              />
-            )}
           {baseline.manifest ? (
-            <Scope manifest={baseline.manifest} />
+            <details className="panel baseline-scope" open={baseline.id === list.data.at(-1).id}>
+              <summary>View B{baseline.version} sealed scope</summary>
+              <Scope manifest={baseline.manifest} />
+            </details>
           ) : (
-            <p className="note">This earlier baseline has no saved scope manifest.</p>
+            <p className="note">The scope manifest is unavailable.</p>
           )}
         </section>
       ))}
-      {list.data?.length === 0 && (
-        <>
-          {candidate.isPending && <p role="status">Checking baseline readiness…</p>}
-          {candidate.isError && <p role="alert">{candidate.error.message}</p>}
-          {candidate.data && (
-            <>
-              <section className="panel stack">
-                <h2>B1 candidate</h2>
-                {candidate.data.blockers.length > 0 ? (
-                  <>
-                    <StatusLabel variant="suspect">Blocked</StatusLabel>
-                    <ul className="workspace-list">
-                      {candidate.data.blockers.map((message, index) => (
-                        <li key={`${index}-${message}`}>{message}</li>
-                      ))}
-                    </ul>
-                    <div className="form-actions">
-                      <Link to="../requirements">Review requirements</Link>
-                      <Link to="../intake">Resolve intake questions</Link>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <StatusLabel variant="approved">Ready for approval</StatusLabel>
-                    {canSeal ? (
-                      <div className="form-actions">
-                        <button
-                          type="button"
-                          className="button button--primary"
-                          disabled={seal.isPending || candidate.isFetching}
-                          onClick={() => setExpectedHash(candidate.data.hash)}
-                        >
-                          {seal.isPending ? 'Sealing B1…' : 'Approve and seal B1'}
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="note">A project owner or approver can seal B1.</p>
-                    )}
-                  </>
-                )}
-              </section>
-              <Scope manifest={candidate.data.manifest} />
-            </>
-          )}
-        </>
-      )}
       <ConfirmDialog
-        open={Boolean(expectedHash)}
-        title="Seal baseline B1?"
+        open={Boolean(approval)}
+        title={`Seal baseline B${approval?.next_version ?? nextVersion}?`}
         message="This records your approval of the requirement versions, constraints and answers shown in this candidate."
-        confirmLabel="Seal B1"
-        onCancel={() => setExpectedHash(null)}
-        onConfirm={() => {
-          seal.mutate(expectedHash)
-          setExpectedHash(null)
-        }}
-      />
+        confirmLabel={
+          seal.isPending ? 'Sealing…' : `Seal B${approval?.next_version ?? nextVersion}`
+        }
+        confirmDisabled={!approval?.hash || seal.isPending || seal.isError}
+        onCancel={closeApproval}
+        onConfirm={() => seal.mutate(approval)}
+      >
+        {approval && (
+          <div className="baseline-dialog-content stack">
+            {seal.isError && <p role="alert">{seal.error.message}</p>}
+            {dialogReasons.length > 0 && <BlockerList reasons={dialogReasons} />}
+            {approval.hash && (
+              <FormField id="baseline-approval-note" label="Approval note" optional>
+                <textarea
+                  className="field-control"
+                  rows={2}
+                  maxLength={4000}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              </FormField>
+            )}
+          </div>
+        )}
+      </ConfirmDialog>
     </div>
   )
 }

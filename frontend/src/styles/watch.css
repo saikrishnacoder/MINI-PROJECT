@@ -6,18 +6,15 @@
 
 .watch-page {
   --w-ink: #07070a;
-  --w-surface: #0e0d10;
   --w-text: #f4efe6;
   --w-muted: #a79f92;
   --w-gold: #d8ab55;
   --w-gold-dim: #b98f45;
-  --w-line: rgba(216, 171, 85, 0.26);
   --w-space-2: 8px;
   --w-space-3: 12px;
   --w-space-4: 16px;
   --w-space-6: 24px;
   --w-space-8: 32px;
-  --w-radius: 3px;
   --w-display: ui-serif, Georgia, 'Times New Roman', serif;
   --w-text-face: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 

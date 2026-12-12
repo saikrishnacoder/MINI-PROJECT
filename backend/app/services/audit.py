@@ -1,0 +1,388 @@
+"""Run deterministic audits and store only source-grounded semantic findings."""
+
+import re
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app.ai.redact import EMAIL, PHONE, SECRET, redact
+from app.ai.runner import AIDisabled, run_task
+from app.domain.hashing import canonical_hash
+from app.models.ai import AIExecution, AISuggestion
+from app.models.audit import AuditFinding
+from app.models.requirements import Requirement, RequirementVersion
+from app.models.users import Project, User
+from app.schemas.audit import (
+    AuditRunResponse,
+    AuditSummary,
+    FindingDecision,
+    FindingDecisionResponse,
+    FindingResponse,
+    FindingStatus,
+    NfrRecommendation,
+    Origin,
+    ProjectNfrOutput,
+    ProjectNfrRecommendation,
+    SemanticAuditOutput,
+    Severity,
+)
+from app.schemas.requirements import RequirementVersionResponse
+from app.services import requirements
+from app.services.audit_rules import RuleFinding, active_rule_items, evaluate_rules
+
+SEMANTIC_TASK = "audit_requirement"
+NFR_TASK = "audit_project_nfr"
+PEER_LIMIT = 12
+PEER_TEXT_LIMIT = 320
+
+
+class AuditConflict(ValueError):
+    """The requested audit or finding action no longer applies."""
+
+
+class InvalidFindingAction(ValueError):
+    """A finding lacks the requested action's prerequisites."""
+
+
+@dataclass(frozen=True)
+class AuditProject:
+    id: uuid.UUID
+    title: str
+    ai_enabled: bool
+
+
+def _current_items(
+    session: Session, project_id: uuid.UUID
+) -> list[requirements.CurrentRequirement]:
+    return active_rule_items(requirements.list_current(session, project_id))
+
+
+def _rule_row(item: RuleFinding) -> dict:
+    return {
+        "requirement_version_id": item.version_id,
+        "type": item.type,
+        "severity": item.severity,
+        "source": "rule",
+        "evidence": item.evidence,
+        "suggestion": item.suggestion,
+        "fingerprint": canonical_hash({"type": item.type, "evidence": item.evidence}),
+    }
+
+
+def _save(session: Session, rows: list[dict]) -> int:
+    if not rows:
+        return 0
+    statement = (
+        insert(AuditFinding)
+        .values(rows)
+        .on_conflict_do_nothing(constraint="uq_audit_finding_fingerprint")
+        .returning(AuditFinding.id)
+    )
+    return len(session.scalars(statement).all())
+
+
+def run_rules(session: Session, project_id: uuid.UUID) -> int:
+    requirements.lock_project(session, project_id)
+    findings = evaluate_rules(_current_items(session, project_id)).findings
+    return _save(session, [_rule_row(item) for item in findings])
+
+
+def _recommendations(session: Session, execution_id: uuid.UUID) -> list[ProjectNfrRecommendation]:
+    rows = session.scalars(
+        select(AISuggestion)
+        .where(
+            AISuggestion.execution_id == execution_id,
+            AISuggestion.target_table == NFR_TASK,
+        )
+        .order_by(AISuggestion.payload["category"].astext)
+    )
+    return [
+        ProjectNfrRecommendation(
+            id=suggestion.id, recommendation=NfrRecommendation.model_validate(suggestion.payload)
+        )
+        for suggestion in rows
+    ]
+
+
+def summary(session: Session, project_id: uuid.UUID) -> AuditSummary:
+    quality = evaluate_rules(_current_items(session, project_id)).quality
+    execution_id = session.scalar(
+        select(AIExecution.id)
+        .where(AIExecution.project_id == project_id, AIExecution.task == NFR_TASK)
+        .order_by(AIExecution.created_at.desc(), AIExecution.id.desc())
+        .limit(1)
+    )
+    return AuditSummary(
+        quality=quality,
+        nfr_execution_id=execution_id,
+        recommendations=_recommendations(session, execution_id) if execution_id else [],
+    )
+
+
+def _requirement_context(item: requirements.CurrentRequirement) -> dict:
+    return {
+        "key": item.requirement.key,
+        "type": item.requirement.type,
+        "text": item.version.text,
+        "acceptance_criterion": item.version.acceptance_criterion,
+    }
+
+
+def _peers(
+    items: list[requirements.CurrentRequirement], target: requirements.CurrentRequirement
+) -> list[requirements.CurrentRequirement]:
+    terms = set(re.findall(r"\w{3,}", target.version.text.casefold()))
+    peers = [item for item in items if item.version.id != target.version.id]
+    peers.sort(
+        key=lambda item: (
+            -len(terms.intersection(re.findall(r"\w{3,}", item.version.text.casefold()))),
+            item.requirement.key,
+        )
+    )
+    return peers[:PEER_LIMIT]
+
+
+def run_ai(
+    session: Session,
+    project_id: uuid.UUID,
+    requirement_version_id: uuid.UUID | None,
+) -> AuditRunResponse:
+    record = session.get(Project, project_id)
+    if record is None:
+        raise LookupError("Project not found.")
+    if not record.ai_enabled:
+        raise AIDisabled("AI audits are disabled for this project.")
+    project = AuditProject(record.id, record.title, record.ai_enabled)
+    items = _current_items(session, project_id)
+    if not items and requirement_version_id is None:
+        raise AuditConflict("Add requirements before running a project NFR audit.")
+
+    def verify_ai_enabled() -> None:
+        if not requirements.lock_project(session, project_id).ai_enabled:
+            raise AIDisabled("AI audits are disabled for this project.")
+
+    if requirement_version_id is None:
+        context = {"requirements": [_requirement_context(item) for item in items]}
+        refs = {"requirement_version_ids": [str(item.version.id) for item in items]}
+        # Release the read transaction opened by auth and scope queries.
+        session.rollback()
+        result = run_task(
+            NFR_TASK,
+            project,
+            context,
+            ProjectNfrOutput,
+            session=session,
+            before_persist=verify_ai_enabled,
+            input_metadata=refs,
+        )
+        return AuditRunResponse(
+            execution_id=result.execution_id,
+            recommendations=_recommendations(session, result.execution_id),
+        )
+
+    target = next((item for item in items if item.version.id == requirement_version_id), None)
+    if target is None:
+        raise LookupError("Active requirement version not found.")
+    target_text = target.version.text
+    target_context = {
+        **_requirement_context(target),
+        "provenance": target.version.provenance,
+        "has_source": bool(target.version.source),
+    }
+    peers = _peers(items, target)
+    context = {
+        "target": target_context,
+        "peers": [
+            {"key": item.requirement.key, "text": item.version.text[:PEER_TEXT_LIMIT]}
+            for item in peers
+        ],
+        "peer_context_is_partial": len(items) - 1 > len(peers)
+        or any(len(item.version.text) > PEER_TEXT_LIMIT for item in peers),
+    }
+    refs = {
+        "requirement_version_id": str(requirement_version_id),
+        "peer_version_ids": [str(item.version.id) for item in peers],
+    }
+    discarded = 0
+    can_rewrite = redact(target_text) == target_text
+
+    def ground(output: BaseModel) -> None:
+        nonlocal discarded
+        assert isinstance(output, SemanticAuditOutput)
+        verified = []
+        for finding in output.findings:
+            if not finding.evidence.strip() or finding.evidence not in target_text:
+                discarded += 1
+                continue
+            if finding.ears_rewrite and (
+                not can_rewrite
+                or any(mask in finding.ears_rewrite for mask in (EMAIL, PHONE, SECRET))
+            ):
+                finding.ears_rewrite = None
+            verified.append(finding)
+        output.findings = verified
+
+    session.rollback()
+    result = run_task(
+        SEMANTIC_TASK,
+        project,
+        context,
+        SemanticAuditOutput,
+        session=session,
+        post_check=ground,
+        before_persist=verify_ai_enabled,
+        store_suggestions=False,
+        input_metadata=refs,
+    )
+    assert isinstance(result.output, SemanticAuditOutput)
+    rows = [
+        {
+            **finding.model_dump(),
+            "requirement_version_id": requirement_version_id,
+            "source": "ai",
+            "execution_id": result.execution_id,
+            "fingerprint": canonical_hash({"type": finding.type, "evidence": finding.evidence}),
+        }
+        for finding in result.output.findings
+    ]
+    return AuditRunResponse(
+        execution_id=result.execution_id,
+        new_findings=_save(session, rows),
+        new_rule_findings=run_rules(session, project_id),
+        discarded_findings=discarded,
+    )
+
+
+def _findings_query(project_id: uuid.UUID):
+    return (
+        select(AuditFinding, Requirement, RequirementVersion)
+        .join(RequirementVersion, RequirementVersion.id == AuditFinding.requirement_version_id)
+        .join(Requirement, Requirement.id == RequirementVersion.requirement_id)
+        .where(Requirement.project_id == project_id)
+    )
+
+
+def _response(
+    finding: AuditFinding, requirement: Requirement, version: RequirementVersion, is_current: bool
+) -> FindingResponse:
+    return FindingResponse(
+        id=finding.id,
+        requirement_id=requirement.id,
+        requirement_key=requirement.key,
+        requirement_version_id=version.id,
+        version_number=version.version_number,
+        is_current=is_current,
+        type=finding.type,
+        severity=finding.severity,
+        origin=finding.source,
+        status=finding.status,
+        evidence=finding.evidence,
+        suggestion=finding.suggestion,
+        confidence=finding.confidence,
+        ears_rewrite=finding.ears_rewrite,
+        execution_id=finding.execution_id,
+        decision_reason=finding.decision_reason,
+        decided_by_id=finding.decided_by_id,
+        decided_at=finding.decided_at,
+        applied_version_id=finding.applied_version_id,
+        created_at=finding.created_at,
+    )
+
+
+def list_findings(
+    session: Session,
+    project_id: uuid.UUID,
+    *,
+    severity: Severity | None,
+    origin: Origin | None,
+    status: FindingStatus | None,
+    offset: int,
+    limit: int,
+) -> list[FindingResponse]:
+    query = _findings_query(project_id)
+    for column, value in (
+        (AuditFinding.severity, severity),
+        (AuditFinding.source, origin),
+        (AuditFinding.status, status),
+    ):
+        if value is not None:
+            query = query.where(column == value)
+    current = _current_items(session, project_id)
+    current_ids = {item.version.id for item in current}
+    live_rules = evaluate_rules(current).findings
+    live_keys = {(item.version_id, _rule_row(item)["fingerprint"]) for item in live_rules}
+    return [
+        _response(
+            row,
+            requirement,
+            version,
+            version.id in current_ids
+            and (
+                row.source != "rule"
+                or row.fingerprint is None
+                or (version.id, row.fingerprint) in live_keys
+            ),
+        )
+        for row, requirement, version in session.execute(
+            query.order_by(AuditFinding.created_at.desc(), AuditFinding.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    ]
+
+
+def decide(
+    session: Session,
+    project_id: uuid.UUID,
+    finding_id: uuid.UUID,
+    actor: User,
+    payload: FindingDecision,
+) -> FindingDecisionResponse:
+    requirements.lock_project(session, project_id)
+    record = session.execute(
+        _findings_query(project_id)
+        .where(AuditFinding.id == finding_id)
+        .with_for_update(of=AuditFinding)
+    ).one_or_none()
+    if record is None:
+        raise LookupError("Finding not found.")
+    finding, requirement, version = record
+    if finding.status != "open":
+        raise AuditConflict("This finding already has a decision.")
+    current = {item.version.id for item in _current_items(session, project_id)}
+    new_version = None
+    if payload.decision == "apply_rewrite":
+        if not finding.ears_rewrite or finding.ears_rewrite == version.text:
+            raise InvalidFindingAction("This finding has no applicable EARS rewrite.")
+        if version.id not in current:
+            raise AuditConflict("Audit the current requirement version before applying a rewrite.")
+        new_version = requirements.add_version(
+            session,
+            requirement=requirement,
+            actor=actor,
+            expected_version=version.version_number,
+            changes={
+                "text": finding.ears_rewrite,
+                "rationale": "Applied a reviewed audit rewrite.",
+            },
+            source=f"audit_finding:{finding.id}",
+        )
+        finding.applied_version_id = new_version.id
+    finding.status = {"accept": "accepted", "dismiss": "dismissed", "apply_rewrite": "applied"}[
+        payload.decision
+    ]
+    finding.decided_by_id = actor.id
+    finding.decided_at = datetime.now(UTC)
+    finding.decision_reason = payload.reason
+    session.flush()
+    return FindingDecisionResponse(
+        finding=_response(
+            finding, requirement, version, new_version is None and version.id in current
+        ),
+        new_version=RequirementVersionResponse.model_validate(new_version) if new_version else None,
+    )

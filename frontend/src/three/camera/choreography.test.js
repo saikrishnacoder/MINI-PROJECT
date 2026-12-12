@@ -1,4 +1,4 @@
-import { createChoreography, INTRO, poseDistance } from './choreography.js'
+import { createChoreography, INTRO } from './choreography.js'
 
 const MACRO = { position: [0, 0.86, 0.55], target: [0, 0.8, 0.18] }
 const FULL = { position: [0.55, 0.5, 4], target: [0, 0, 0.05] }
@@ -43,6 +43,10 @@ describe('camera choreography', () => {
   })
 
   it('measures the shot as a real dolly, not a nudge', () => {
-    expect(poseDistance(MACRO, FULL)).toBeGreaterThan(3)
+    const start = sample(0).position
+    const end = sample(INTRO.hold + INTRO.duration).position
+    expect(Math.hypot(...end.map((coordinate, axis) => coordinate - start[axis]))).toBeGreaterThan(
+      3,
+    )
   })
 })

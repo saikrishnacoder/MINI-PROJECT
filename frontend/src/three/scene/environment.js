@@ -106,7 +106,7 @@ function buildStudioRadiance(width = 256, height = 128) {
 /**
  * @param {THREE.WebGLRenderer} renderer
  * @param {THREE.Scene} scene
- * @returns {{environment: THREE.Texture, dispose: () => void}}
+ * @returns {{dispose: () => void}}
  */
 export function createStudioEnvironment(renderer, scene) {
   const width = 256
@@ -133,7 +133,6 @@ export function createStudioEnvironment(renderer, scene) {
   scene.environmentIntensity = 1.15
 
   return {
-    environment,
     dispose() {
       environment.dispose()
       scene.environment = null
@@ -145,7 +144,7 @@ export function createStudioEnvironment(renderer, scene) {
  * Three-point rig aligned with the HDR softboxes.
  *
  * @param {THREE.Scene} scene
- * @returns {{lights: THREE.Light[], dispose: () => void}}
+ * @returns {{dispose: () => void}}
  */
 export function addStudioLights(scene) {
   const lights = []
@@ -173,7 +172,6 @@ export function addStudioLights(scene) {
   }
 
   return {
-    lights,
     dispose() {
       for (const light of lights) {
         light.dispose?.()

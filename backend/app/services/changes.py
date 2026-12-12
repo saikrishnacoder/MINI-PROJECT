@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.domain.hashing import canonical_hash
 from app.models.architecture import ArchitectureRevision
 from app.models.baselines import Baseline
 from app.models.changes import ChangeDecision, ChangeImpactRun, ChangeRequest
@@ -270,7 +271,7 @@ def analyze_change(
             change_request_id=change.id,
             revision=change.revision,
             snapshot=data,
-            hash=baselines.canonical_hash(data),
+            hash=canonical_hash(data),
         )
     )
     change.status = "analyzed"
@@ -374,6 +375,9 @@ def apply_change(
         raise ChangeConflict("Approve the exact analyzed proposal before applying it.")
     if project.status != "active":
         raise ChangeConflict("Only active projects can apply a change.")
+    blockers = baselines.governance_blockers(session, project_id)
+    if blockers:
+        raise ChangeConflict(" ".join(reason.message for reason in blockers))
     _require_current(
         session, project_id, change.source_baseline_id, change.architecture_revision_id
     )
@@ -459,7 +463,12 @@ def apply_change(
         }
     )
     result = baselines.persist_baseline(
-        session, candidate, version=baseline.version + 1, approver_id=actor.id
+        session,
+        candidate,
+        version=baseline.version + 1,
+        approver_id=decision.reviewer_id,
+        sealed_by_id=actor.id,
+        note=decision.note,
     )
     change.result_baseline_id = result.id
     change.status = "applied"

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { NODE_KINDS } from '../lib/architecture.js'
+import ArchitectureMap from './ArchitectureMap.jsx'
 import FormField from './FormField.jsx'
 
 const emptyModel = { schema_version: 1, nodes: [], connections: [], tests: [] }
@@ -122,7 +123,17 @@ function DraftArtifact({ artifact, collection, scope, update, remove, index }) {
   )
 }
 
-export default function ArchitectureEditor({ model, scope, onSave, onCancel, saving, error }) {
+export default function ArchitectureEditor({
+  model,
+  scope,
+  onSave,
+  onCancel,
+  saving,
+  error,
+  layoutKey,
+  initialSelection,
+  saveLabel = 'Approve and save revision',
+}) {
   const [draft, setDraft] = useState(() => ({
     ...(model ?? emptyModel),
     connections: (model?.connections ?? []).map((edge) => ({
@@ -130,7 +141,15 @@ export default function ArchitectureEditor({ model, scope, onSave, onCancel, sav
       editorId: crypto.randomUUID(),
     })),
   }))
+  const [selectedId, setSelectedId] = useState(initialSelection ?? model?.nodes[0]?.id)
   const [validation, setValidation] = useState('')
+  const selected = draft.nodes.find(({ id }) => id === selectedId) ?? draft.nodes[0]
+
+  function addComponent() {
+    const id = crypto.randomUUID()
+    add('nodes', { id, name: '', kind: 'service', responsibility: '', requirement_version_ids: [] })
+    setSelectedId(id)
+  }
 
   function add(collection, item) {
     setDraft((value) => ({ ...value, [collection]: [...value[collection], item] }))
@@ -171,6 +190,34 @@ export default function ArchitectureEditor({ model, scope, onSave, onCancel, sav
       )
       return
     }
+    const incompleteNode = draft.nodes.find(
+      (item) => !item.name.trim() || !item.responsibility.trim(),
+    )
+    if (incompleteNode) {
+      setSelectedId(incompleteNode.id)
+      setValidation('Give every component a name and responsibility.')
+      return
+    }
+    if (
+      draft.tests.some(
+        ({ name, procedure, expected_result }) =>
+          !name.trim() || !procedure.trim() || !expected_result.trim(),
+      )
+    ) {
+      setValidation('Give every planned test a name, procedure, and expected result.')
+      return
+    }
+    if (draft.connections.some(({ label }) => !label.trim())) {
+      setValidation('Give every connection a label.')
+      return
+    }
+    const connectionKeys = draft.connections.map(({ source_id, target_id, label }) =>
+      JSON.stringify([source_id, target_id, label.trim()]),
+    )
+    if (new Set(connectionKeys).size !== connectionKeys.length) {
+      setValidation('Remove duplicate connections before saving.')
+      return
+    }
     setValidation('')
     onSave({
       ...draft,
@@ -187,7 +234,6 @@ export default function ArchitectureEditor({ model, scope, onSave, onCancel, sav
       collection: 'nodes',
       heading: 'Components',
       button: 'Add component',
-      defaults: { kind: 'service', responsibility: '' },
     },
     {
       collection: 'tests',
@@ -200,31 +246,48 @@ export default function ArchitectureEditor({ model, scope, onSave, onCancel, sav
   return (
     <form className="section-stack" onSubmit={submit}>
       <h2>Review architecture draft</h2>
+      {draft.nodes.length > 0 && (
+        <ArchitectureMap
+          model={draft}
+          selectedId={selected?.id}
+          onSelect={setSelectedId}
+          layoutKey={layoutKey}
+          defaultOpen
+          interactive
+        />
+      )}
       {artifactSections.map(({ collection, heading, button, defaults }) => (
         <section className="section-stack" key={collection}>
           <h3>{heading}</h3>
-          {draft[collection].map((artifact, index) => (
-            <DraftArtifact
-              key={artifact.id}
-              artifact={artifact}
-              collection={collection}
-              scope={scope}
-              index={index}
-              update={(changes) => update(collection, index, changes)}
-              remove={() => remove(collection, index)}
-            />
-          ))}
+          {draft[collection].map(
+            (artifact, index) =>
+              (collection !== 'nodes' || selected?.id === artifact.id) && (
+                <DraftArtifact
+                  key={artifact.id}
+                  artifact={artifact}
+                  collection={collection}
+                  scope={scope}
+                  index={index}
+                  update={(changes) => update(collection, index, changes)}
+                  remove={() => remove(collection, index)}
+                />
+              ),
+          )}
           <div className="form-actions">
             <button
               type="button"
               className="button"
-              onClick={() =>
-                add(collection, {
-                  id: crypto.randomUUID(),
-                  name: '',
-                  requirement_version_ids: [],
-                  ...defaults,
-                })
+              disabled={draft[collection].length >= 100}
+              onClick={
+                collection === 'nodes'
+                  ? addComponent
+                  : () =>
+                      add(collection, {
+                        id: crypto.randomUUID(),
+                        name: '',
+                        requirement_version_ids: [],
+                        ...defaults,
+                      })
               }
             >
               {button}
@@ -281,11 +344,11 @@ export default function ArchitectureEditor({ model, scope, onSave, onCancel, sav
           <button
             type="button"
             className="button"
-            disabled={draft.nodes.length < 2}
+            disabled={draft.nodes.length < 2 || draft.connections.length >= 200}
             onClick={() =>
               add('connections', {
                 editorId: crypto.randomUUID(),
-                source_id: '',
+                source_id: selected?.id ?? '',
                 target_id: '',
                 label: '',
               })
@@ -302,7 +365,7 @@ export default function ArchitectureEditor({ model, scope, onSave, onCancel, sav
       )}
       <div className="form-actions">
         <button type="submit" className="button button--primary" disabled={saving}>
-          Approve and save revision
+          {saveLabel}
         </button>
         <button type="button" className="button" disabled={saving} onClick={onCancel}>
           Cancel

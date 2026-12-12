@@ -48,6 +48,7 @@ _ensure_database(make_url(_TEST_DATABASE_URL))
 os.environ["TEST_DATABASE_URL"] = _TEST_DATABASE_URL
 os.environ["DATABASE_URL"] = _TEST_DATABASE_URL
 os.environ.setdefault("JWT_SECRET", "test-only-secret")
+os.environ.setdefault("AUTH_ATTEMPTS_PER_MINUTE", "10000")
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402

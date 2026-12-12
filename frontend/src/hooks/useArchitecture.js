@@ -29,6 +29,7 @@ export default function useArchitecture() {
     queryKey: ['architecture-revision', projectId, selected?.id],
     queryFn: () => api.get(`${path}/${selected.id}`),
     enabled: Boolean(selected),
+    staleTime: Infinity,
   })
 
   function selectRevision(revisionId, baselineId = baseline.id) {

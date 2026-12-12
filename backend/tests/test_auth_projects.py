@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 
 from app.config import get_settings
-from app.main import app
+from app.main import app, create_app
 
 client = TestClient(app)
 
@@ -85,12 +85,55 @@ def test_wrong_password_and_unknown_email_same_message() -> None:
 def test_expired_token_is_rejected() -> None:
     settings = get_settings()
     expired = jwt.encode(
-        {"sub": "00000000-0000-0000-0000-000000000000", "exp": 1},
+        {"sub": "00000000-0000-0000-0000-000000000000", "iat": 0, "exp": 1},
         settings.jwt_secret,
         algorithm=settings.jwt_algorithm,
     )
     response = client.get("/api/v1/projects", headers=_auth(expired))
     assert response.status_code == 401
+
+
+def test_browser_session_requires_csrf_header_and_clears_on_logout(users, monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    with TestClient(app, base_url="https://testserver") as browser:
+        payload = {"email": users["alice"]["email"], "password": "correct horse battery"}
+        path = "/api/v1/auth/session"
+        browser_header = {"X-Tenor-Request": "1"}
+        assert browser.post(path, json=payload).status_code == 403
+        login = browser.post(path, json=payload, headers=browser_header)
+        assert login.status_code == 200
+        assert login.json()["email"] == payload["email"]
+        assert "access_token" not in login.json()
+        cookie = login.headers["set-cookie"].lower()
+        assert all(flag in cookie for flag in ("httponly", "samesite=strict", "secure"))
+        assert login.headers["cache-control"] == "no-store"
+        assert browser.get(path).json()["email"] == payload["email"]
+        assert browser.post("/api/v1/projects", json={"title": "Example"}).status_code == 403
+        assert browser.get("/api/v1/projects").status_code == 200
+        assert browser.delete(path).status_code == 403
+        assert browser.delete(path, headers=browser_header).status_code == 204
+        assert browser.get(path).status_code == 401
+
+
+def test_validation_error_omits_password_and_personal_input() -> None:
+    password = "sensitive-password-" * 12
+    email = "sensitive email input"
+    response = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 422
+    assert password not in response.text
+    assert email not in response.text
+
+
+def test_auth_attempts_share_a_limit_across_credential_endpoints(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "auth_attempts_per_minute", 2)
+    monkeypatch.setattr("app.main.monotonic", lambda: 120.0)
+    with TestClient(create_app()) as limited:
+        assert limited.post("/api/v1/auth/login", json={}).status_code == 422
+        assert limited.post("/api/v1/auth/register", json={}).status_code == 422
+        response = limited.post("/api/v1/auth/session", json={})
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == "60"
+        assert limited.get("/api/v1/health").status_code == 200
 
 
 def test_missing_or_garbage_token_is_rejected() -> None:
@@ -115,6 +158,26 @@ def test_user_b_cannot_list_user_a_project(
     assert response.status_code == 200
     assert [project["id"] for project in response.json()] == []
     assert alice_project["id"] not in [project["id"] for project in response.json()]
+
+
+def test_project_pages_are_bounded_and_membership_scoped(users, alice_project) -> None:
+    alice = _auth(users["alice"]["token"])
+    bob = _auth(users["bob"]["token"])
+    created = client.post("/api/v1/projects", json={"title": "Newest project"}, headers=alice)
+    assert created.status_code == 201
+    first = client.get("/api/v1/projects/page", params={"limit": 1}, headers=alice)
+    assert first.status_code == 200
+    assert first.headers["server-timing"].startswith("api;dur=")
+    page = first.json()
+    assert [item["id"] for item in page["items"]] == [created.json()["id"]]
+    params = {"limit": 1, "after": page["next_cursor"]}
+    last = client.get("/api/v1/projects/page", params=params, headers=alice).json()
+    assert [item["id"] for item in last["items"]] == [alice_project["id"]]
+    assert last["next_cursor"] is None
+    assert client.get("/api/v1/projects/page", params=params, headers=bob).status_code == 404
+    assert (
+        client.get("/api/v1/projects/page", params={"limit": 101}, headers=alice).status_code == 422
+    )
 
 
 def test_user_b_cannot_patch_user_a_project(

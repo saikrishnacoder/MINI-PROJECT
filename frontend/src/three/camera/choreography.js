@@ -38,18 +38,3 @@ export function createChoreography({ from, to, hold = INTRO.hold, duration = INT
     }
   }
 }
-
-/**
- * Distance between two poses, used to sanity-check that the move is a pull-back.
- *
- * @param {Pose} a
- * @param {Pose} b
- * @returns {number}
- */
-export function poseDistance(a, b) {
-  return Math.hypot(
-    a.position[0] - b.position[0],
-    a.position[1] - b.position[1],
-    a.position[2] - b.position[2],
-  )
-}

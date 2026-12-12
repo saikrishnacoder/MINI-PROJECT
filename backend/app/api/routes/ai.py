@@ -104,7 +104,7 @@ def list_executions(
         session.execute(
             select(AIExecution)
             .where(AIExecution.project_id == project_id)
-            .order_by(AIExecution.created_at.desc())
+            .order_by(AIExecution.created_at.desc(), AIExecution.id.desc())
             .limit(100)
         )
         .scalars()

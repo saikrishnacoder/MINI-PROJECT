@@ -5,11 +5,14 @@ import { BrowserRouter } from 'react-router-dom'
 
 import App from './App.jsx'
 import { queryClient } from './lib/queryClient.js'
+import '@fontsource-variable/manrope/wght.css'
+import '@fontsource-variable/space-grotesk/wght.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/layout.css'
 import './styles/tables.css'
 import './styles/forms.css'
+import './styles/ui.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

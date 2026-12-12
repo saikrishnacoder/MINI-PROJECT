@@ -34,7 +34,7 @@ export function smoothstep(t) {
  * @param {number} t
  * @returns {number}
  */
-export function lerp(a, b, t) {
+function lerp(a, b, t) {
   return a + (b - a) * t
 }
 

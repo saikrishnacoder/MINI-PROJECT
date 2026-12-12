@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '../App.jsx'
-import { getAccessToken } from '../api/client.js'
+import { clearSession, getSessionEmail } from '../api/client.js'
 
 const project = {
   id: '11111111-1111-1111-1111-111111111111',
@@ -36,15 +36,15 @@ function jsonResponse(status, body) {
  */
 function mockApi({
   loginStatus = 200,
-  loginBody = { access_token: 'token-abc' },
+  loginBody = { email: 'owner@example.com' },
   projects = [project],
 } = {}) {
   fetch.mockImplementation((url, options = {}) => {
-    if (url.endsWith('/auth/login') && options.method === 'POST') {
+    if (url.endsWith('/auth/session') && options.method === 'POST') {
       return Promise.resolve(jsonResponse(loginStatus, loginBody))
     }
-    if (url.endsWith('/projects') && (!options.method || options.method === 'GET')) {
-      return Promise.resolve(jsonResponse(200, projects))
+    if (url.endsWith('/projects/page') && (!options.method || options.method === 'GET')) {
+      return Promise.resolve(jsonResponse(200, { items: projects, next_cursor: null }))
     }
     return Promise.reject(new Error(`Unexpected request: ${options.method ?? 'GET'} ${url}`))
   })
@@ -64,6 +64,7 @@ function renderApp() {
 describe('sign-in journey', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    clearSession()
     vi.stubGlobal('fetch', vi.fn())
   })
 
@@ -71,7 +72,7 @@ describe('sign-in journey', () => {
     vi.unstubAllGlobals()
   })
 
-  it('signs in, stores the token and shows the project table', async () => {
+  it('signs in and shows the project table without a token in local storage', async () => {
     mockApi()
     const user = userEvent.setup()
     renderApp()
@@ -82,10 +83,10 @@ describe('sign-in journey', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Atlas migration' })).toBeInTheDocument()
-    expect(getAccessToken()).toBe('token-abc')
+    expect(window.localStorage.getItem('tenor.access_token')).toBeNull()
     expect(screen.getByText('owner@example.com')).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith(
-      '/api/v1/auth/login',
+      '/api/v1/auth/session',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ email: 'owner@example.com', password: 'correct horse' }),
@@ -115,7 +116,7 @@ describe('sign-in journey', () => {
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
-    expect(getAccessToken()).toBeNull()
+    expect(getSessionEmail()).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
   })
 })

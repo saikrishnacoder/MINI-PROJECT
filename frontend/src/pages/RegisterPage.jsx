@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { api, saveSession } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
+import { TenorBrand } from '../components/TenorBrand.jsx'
+import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
 
 /**
  * Account registration followed by an automatic sign-in.
@@ -11,6 +14,8 @@ import FormField from '../components/FormField.jsx'
  */
 export default function RegisterPage() {
   const navigate = useNavigate()
+  const { search } = useLocation()
+  const queryClient = useQueryClient()
   const [values, setValues] = useState({
     full_name: '',
     email: '',
@@ -48,13 +53,10 @@ export default function RegisterPage() {
         },
         { auth: false },
       )
-      const token = await api.post(
-        '/auth/login',
-        { email, password: values.password },
-        { auth: false },
-      )
-      saveSession(token.access_token, email)
-      navigate('/projects', { replace: true })
+      const profile = await api.post('/auth/session', { email, password: values.password })
+      queryClient.clear()
+      saveSession(profile.email)
+      navigate(mapAfterAuth(search) ?? '/projects', { replace: true })
     } catch (error) {
       setFormError(error.message)
     } finally {
@@ -63,11 +65,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="auth-shell">
+    <main className="auth-shell" id="main-content" tabIndex={-1}>
       <div className="auth-inner">
-        <Link to="/login" className="auth-brand">
-          Tenor
-        </Link>
+        <TenorBrand />
         <h1 className="auth-title">Create an account</h1>
         <p className="auth-subtitle">You become the owner of every project you create.</p>
 
@@ -131,9 +131,12 @@ export default function RegisterPage() {
         </form>
 
         <p className="auth-switch">
-          Already registered? <Link to="/login">Sign in</Link>.
+          Already registered? <Link to={`/login${mapAuthQuery(search)}`}>Sign in</Link>.
+        </p>
+        <p className="auth-switch">
+          <Link to="/trial">Try the guest workspace</Link>
         </p>
       </div>
-    </div>
+    </main>
   )
 }
