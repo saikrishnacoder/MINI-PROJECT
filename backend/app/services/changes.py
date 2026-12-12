@@ -23,7 +23,15 @@ from app.schemas.changes import (
     UpdateChange,
     WorkingVersion,
 )
-from app.services import architecture, baselines, change_analysis, requirements
+from app.services import (
+    architecture,
+    baselines,
+    change_analysis,
+    change_propagation,
+    prototype_impact,
+    prototype_issues,
+    requirements,
+)
 
 
 class ChangeConflict(ValueError):
@@ -130,6 +138,14 @@ def create_change(
     )
     _require_current(session, project_id, payload.baseline_id, payload.architecture_revision_id)
     _validate_proposal(payload.proposal, manifest)
+    if payload.prototype_issue_id is not None:
+        issue = prototype_issues.get_issue(session, project_id, payload.prototype_issue_id)
+        if issue.baseline_id != payload.baseline_id:
+            raise InvalidProposal(
+                "Flag the issue on the current baseline's prototype before drafting a change."
+            )
+        if issue.change_id is not None:
+            raise ChangeConflict("This prototype issue already has a change request.")
     number = project.next_change_number
     project.next_change_number += 1
     change = ChangeRequest(
@@ -142,6 +158,7 @@ def create_change(
         status="draft",
         description=payload.proposal.title,
         proposal=payload.proposal.model_dump(mode="json"),
+        prototype_issue_id=payload.prototype_issue_id,
     )
     session.add(change)
     session.flush()
@@ -210,11 +227,17 @@ def change_response(session: Session, change: ChangeRequest) -> ChangeResponse:
                 _check_requirement_heads(session, change, report.snapshot)
             except ChangeConflict as exc:
                 stale = str(exc)
+    issue = (
+        prototype_issues.get_issue(session, change.project_id, change.prototype_issue_id)
+        if change.prototype_issue_id is not None
+        else None
+    )
     return ChangeResponse(
         **ChangeSummary.model_validate(change).model_dump(),
         proposal=ChangeProposal.model_validate(change.proposal),
         current_run=report,
         stale_reason=stale,
+        prototype_issue=prototype_issues.summarize(issue) if issue is not None else None,
     )
 
 
@@ -264,7 +287,14 @@ def analyze_change(
         )
         for item in affected
     ]
-    snapshot = change_analysis.analyze(change, proposal, baseline, manifest, model, working)
+    issue = (
+        prototype_issues.get_issue(session, project_id, change.prototype_issue_id)
+        if change.prototype_issue_id is not None
+        else None
+    )
+    snapshot = change_analysis.analyze(change, proposal, baseline, manifest, model, working, issue)
+    if issue is not None:
+        snapshot.prototype = prototype_impact.review_screens(issue, snapshot, manifest)
     data = snapshot.model_dump(mode="json")
     session.add(
         ChangeImpactRun(
@@ -397,12 +427,15 @@ def apply_change(
     live = _check_requirement_heads(session, change, snapshot)
     reviewer = session.get(User, decision.reviewer_id)
     scope = {item.version_id: item for item in manifest.requirements}
+    replacements = {}
+    additions = []
     source = f"change_request:{change.id}"
     for op in snapshot.proposal.operations:
         if op.operation == "remove":
             removed = live[op.version_id].requirement
             removed.current_status = "superseded"
             del scope[op.version_id]
+            replacements[op.version_id] = None
             continue
         if op.operation == "add":
             draft = requirements.create_requirement(
@@ -449,6 +482,10 @@ def apply_change(
         scope[confirmed.id] = baselines.scope_requirement(
             requirements.CurrentRequirement(requirement=draft.requirement, version=confirmed)
         )
+        if op.operation == "add":
+            additions.append((confirmed.id, op.related_version_ids))
+        else:
+            replacements[op.version_id] = confirmed.id
     candidate = manifest.model_copy(
         update={
             "requirements": sorted(scope.values(), key=lambda item: item.key),
@@ -469,6 +506,9 @@ def apply_change(
         approver_id=decision.reviewer_id,
         sealed_by_id=actor.id,
         note=decision.note,
+    )
+    change_propagation.carry_forward(
+        session, model, result, decision.reviewer_id, replacements, additions
     )
     change.result_baseline_id = result.id
     change.status = "applied"

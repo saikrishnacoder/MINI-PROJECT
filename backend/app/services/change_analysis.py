@@ -2,7 +2,6 @@
 
 import uuid
 from collections import defaultdict, deque
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from app.models.architecture import ArchitectureRevision
 from app.models.baselines import Baseline
@@ -11,46 +10,15 @@ from app.schemas.architecture import ArchitectureModel
 from app.schemas.baselines import BaselineManifest, ScopeRequirement
 from app.schemas.changes import (
     ChangeProposal,
-    EstimateInputs,
-    EstimateRange,
-    ImpactEstimate,
     ImpactPath,
     ImpactSnapshot,
     ProposedDifference,
     WorkingVersion,
 )
+from app.schemas.prototypes import PrototypeIssueSummary
+from app.services.estimates import calculate_estimate
 
-PRECISION = Decimal("0.01")
 REACH_ORDER = {"direct": 0, "transitive": 1, "related": 2}
-
-
-def _estimate(inputs: EstimateInputs | None) -> ImpactEstimate | None:
-    if inputs is None:
-        return None
-    hours = {"low": inputs.low_hours, "expected": inputs.expected_hours, "high": inputs.high_hours}
-    costs = {
-        scenario: (effort * inputs.hourly_rate + inputs.one_time_cost).quantize(
-            PRECISION, rounding=ROUND_HALF_UP
-        )
-        for scenario, effort in hours.items()
-    }
-    weeks = None
-    if inputs.weekly_capacity_hours is not None:
-        weeks = EstimateRange(
-            **{
-                scenario: (effort / inputs.weekly_capacity_hours).quantize(
-                    PRECISION, rounding=ROUND_CEILING
-                )
-                for scenario, effort in hours.items()
-            }
-        )
-    return ImpactEstimate(
-        hours=EstimateRange(**hours),
-        one_time_cost=EstimateRange(**costs),
-        recurring_monthly_cost=inputs.recurring_monthly_cost,
-        currency=inputs.currency,
-        elapsed_weeks=weeks,
-    )
 
 
 def analyze(
@@ -60,6 +28,7 @@ def analyze(
     manifest: BaselineManifest,
     architecture: ArchitectureRevision,
     working_versions: list[WorkingVersion],
+    issue: PrototypeIssueSummary | None = None,
 ) -> ImpactSnapshot:
     model = ArchitectureModel.model_validate(architecture.model)
     scope = {item.version_id: item for item in manifest.requirements}
@@ -122,6 +91,17 @@ def analyze(
             gaps.append(f"{original.key} has no component links in this revision.")
         if not tests[original.version_id]:
             gaps.append(f"{original.key} has no planned test links in this revision.")
+
+    if issue is not None:
+        seeds.extend(
+            (
+                scope[version_id],
+                [f"Flagged screen: {issue.screen_title}", scope[version_id].key],
+                True,
+            )
+            for version_id in issue.requirement_version_ids
+            if version_id in scope
+        )
 
     impacts: dict[tuple[str, str], ImpactPath] = {}
 
@@ -203,5 +183,5 @@ def analyze(
             ),
         ),
         coverage_gaps=gaps,
-        estimate=_estimate(proposal.estimate),
+        estimate=calculate_estimate(proposal.estimate) if proposal.estimate is not None else None,
     )

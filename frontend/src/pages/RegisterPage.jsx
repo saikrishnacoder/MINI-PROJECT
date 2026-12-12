@@ -6,6 +6,7 @@ import { api, saveSession } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
+import { projectStartAuthQuery, projectTrialPath } from '../lib/projectStart.js'
 
 /**
  * Account registration followed by an automatic sign-in.
@@ -15,6 +16,7 @@ import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
 export default function RegisterPage() {
   const navigate = useNavigate()
   const { search } = useLocation()
+  const projectStartQuery = projectStartAuthQuery(search)
   const queryClient = useQueryClient()
   const [values, setValues] = useState({
     full_name: '',
@@ -56,7 +58,9 @@ export default function RegisterPage() {
       const profile = await api.post('/auth/session', { email, password: values.password })
       queryClient.clear()
       saveSession(profile.email)
-      navigate(mapAfterAuth(search) ?? '/projects', { replace: true })
+      navigate(mapAfterAuth(search) ?? (projectStartQuery ? projectTrialPath : '/projects'), {
+        replace: true,
+      })
     } catch (error) {
       setFormError(error.message)
     } finally {
@@ -131,10 +135,11 @@ export default function RegisterPage() {
         </form>
 
         <p className="auth-switch">
-          Already registered? <Link to={`/login${mapAuthQuery(search)}`}>Sign in</Link>.
+          Already registered?{' '}
+          <Link to={`/login${projectStartQuery || mapAuthQuery(search)}`}>Sign in</Link>.
         </p>
         <p className="auth-switch">
-          <Link to="/trial">Try the guest workspace</Link>
+          <Link to="/start">{projectStartQuery ? 'Back to your brief' : 'Start a project'}</Link>
         </p>
       </div>
     </main>

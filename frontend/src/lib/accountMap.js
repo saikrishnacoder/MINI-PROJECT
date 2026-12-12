@@ -2,8 +2,7 @@ const saveIntent = 'account-map'
 const openIntent = 'home-map'
 const pendingKey = 'tenor.account-map.pending.v1'
 
-export const homeMap = '/#homepage-map'
-export const openMapSignIn = `/login?returnTo=${openIntent}`
+export const homeMap = '/product#homepage-map'
 export const saveMapSignIn = `/login?returnTo=${saveIntent}`
 
 function intent(search) {
@@ -16,7 +15,7 @@ export function mapAuthQuery(search) {
 }
 
 export function mapAfterAuth(search) {
-  if (intent(search) === saveIntent) return '/?map=save#homepage-map'
+  if (intent(search) === saveIntent) return '/product?map=save#homepage-map'
   if (intent(search) === openIntent) return homeMap
 }
 

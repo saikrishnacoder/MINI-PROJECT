@@ -10,6 +10,7 @@ from app.db import get_session
 from app.models.architecture import ArchitectureRevision
 from app.models.users import ProjectMember
 from app.schemas.architecture import (
+    ArchitectureModel,
     CoverageResponse,
     DiagramView,
     RevisionResponse,
@@ -17,6 +18,7 @@ from app.schemas.architecture import (
     SaveArchitectureRevision,
 )
 from app.services import architecture as service
+from app.services import trial_design
 
 router = APIRouter(prefix="/projects/{project_id}/architecture/revisions", tags=["architecture"])
 member = require_project_role(minimum_role="viewer")
@@ -69,6 +71,21 @@ def _revision(
         return service.get_revision(session, project_id, revision_id)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/trial-draft")
+def get_trial_architecture_draft(
+    project_id: uuid.UUID,
+    baseline_id: uuid.UUID,
+    _membership: ProjectMember = Depends(member),
+    session: Session = Depends(get_session),
+) -> ArchitectureModel:
+    try:
+        return trial_design.draft_architecture(session, project_id, baseline_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (service.ArchitectureConflict, trial_design.TrialDraftUnavailable) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/{revision_id}")

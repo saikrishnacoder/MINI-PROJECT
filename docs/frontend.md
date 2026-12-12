@@ -14,8 +14,8 @@
 
 The homepage opens an editable architecture map. Move mode drags components.
 Connect mode draws a wire between two components by dragging or selecting two
-endpoints. **Save map** stores the layout and topology in the current browser,
-where the guest trial can also open them. **Save to account** keeps the current
+endpoints. **Save map** stores the layout and topology in the current browser.
+**Save to account** keeps the current
 draft through sign-in or registration and saves one private homepage map per
 account. Sign in on another device, or select **My map** in the workspace header,
 to open the saved map with the same positions and connections. If your account
@@ -25,10 +25,6 @@ The homepage component list provides keyboard access to connections and coordina
 The account map uses `GET` and `PUT /api/v1/account/map` and requires the
 `0016_account_maps` database migration. Saves specify the version last opened
 so simultaneous edits cannot silently overwrite an account map.
-
-The trial trace explorer uses Three.js for the model, Anime.js for layer
-selection, and Motion for React entrances. With WebGL unavailable or data
-saving enabled, the layer controls update the CSS diagram and trace detail.
 
 The private Architecture page loads its 3D map on demand from the current
 revision. The component selector and the existing tables expose the same
@@ -51,22 +47,22 @@ empty and failed requests as well as successful requests.
 ## Public pages and search
 
 The homepage serves its title, description and social metadata in the initial
-HTML. The guest workspace sets its own metadata when React renders. Sign-in,
+HTML. Project setup sets its own metadata when React renders. Sign-in,
 registration and private workspace routes set `noindex` on navigation.
 
 Configure the production host to serve the SPA on deep links and send
 `X-Robots-Tag: noindex` on private/auth routes so the indexing directive is
 available before JavaScript runs. Serve a 404 status for unknown public paths
 where the host supports route-aware fallback. Once the public origin is set,
-publish a sitemap containing the homepage and guest workspace.
+publish a sitemap containing the homepage and project setup.
 
 ## Engagement analytics
 
 Analytics is off by default. To enable it, build the frontend with
 `VITE_ANALYTICS_ENABLED=true` and set `ANALYTICS_ENABLED=true` on the API.
 Collect INFO logs and group entries marked `tenor_engagement` by
-`event` and time period. The recorded events are homepage and trial views,
-trial audit runs, trial impact views, and successful project creations.
+`event` and time period. The frontend records homepage views and successful
+project creations.
 
 The collector accepts a fixed event name and ignores Global Privacy Control
 requests. The client omits credentials from analytics requests. Event records

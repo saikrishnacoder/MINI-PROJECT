@@ -1,5 +1,8 @@
+import { Link } from 'react-router-dom'
 import DataTable from './DataTable.jsx'
+import PrototypeIssueSource from './PrototypeIssueSource.jsx'
 import { changeCode } from '../lib/changes.js'
+import { prototypeIssueLink } from '../lib/prototypeIssues.js'
 
 const impactColumns = [
   { key: 'name', header: 'Artifact' },
@@ -15,7 +18,7 @@ const impactColumns = [
 const rangeFormat = (range, suffix = '') =>
   `${range.low} / ${range.expected} / ${range.high}${suffix}`
 
-export default function ChangeImpactReport({ run, number }) {
+export default function ChangeImpactReport({ run, number, scope = [] }) {
   const { snapshot } = run
   const estimate = snapshot.estimate
   const differingDrafts = snapshot.working_versions.filter(
@@ -51,6 +54,29 @@ export default function ChangeImpactReport({ run, number }) {
           )}
         </dl>
       </section>
+      {snapshot.prototype && (
+        <>
+          <PrototypeIssueSource issue={snapshot.prototype.issue} scope={scope} />
+          <section className="panel stack" aria-labelledby="affected-prototype-screens">
+            <h3 id="affected-prototype-screens">Prototype screens to review</h3>
+            <p className="note">Based on the prototype captured when the issue was reported.</p>
+            <ul className="stack">
+              {snapshot.prototype.screens.map((screen) => (
+                <li key={screen.screen_id}>
+                  <Link to={prototypeIssueLink(snapshot.prototype.issue, screen.screen_id)}>
+                    {screen.title}
+                  </Link>
+                  <ul>
+                    {screen.reasons.map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
       <section className="stack">
         <h3>Proposed changes</h3>
         {snapshot.differences.map((item, index) => (

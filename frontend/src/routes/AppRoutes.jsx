@@ -9,21 +9,31 @@ import HomePage from '../pages/HomePage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import ProjectSectionPage from '../pages/ProjectSectionPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
-import TrialPage from '../pages/TrialPage.jsx'
+import ProjectStartPage from '../pages/ProjectStartPage.jsx'
+import ProjectTrialPage from '../pages/ProjectTrialPage.jsx'
 
 const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.jsx'))
 const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
+const EstimatesPage = lazy(() => import('../pages/EstimatesPage.jsx'))
 const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'))
+const IdeaLibraryPage = lazy(() => import('../pages/IdeaLibraryPage.jsx'))
+const ProjectIdeasPage = lazy(() => import('../pages/ProjectIdeasPage.jsx'))
 const ProjectLayout = lazy(() => import('../pages/ProjectLayout.jsx'))
 const WatchPage = lazy(() => import('../pages/WatchPage.jsx'))
 
 const WORKSPACE_PAGES = {
+  overview: lazy(() => import('../pages/ProjectOverviewPage.jsx')),
+  ideas: ProjectIdeasPage,
   intake: lazy(() => import('../pages/IntakePage.jsx')),
   requirements: lazy(() => import('../pages/RequirementsPage.jsx')),
   clarifications: lazy(() => import('../pages/ClarificationsPage.jsx')),
   audit: lazy(() => import('../pages/AuditPage.jsx')),
   baselines: lazy(() => import('../pages/BaselinesPage.jsx')),
   architecture: lazy(() => import('../pages/ArchitecturePage.jsx')),
+  prototype: lazy(() => import('../pages/PrototypePage.jsx')),
+  'work-plan': lazy(() => import('../pages/WorkPlanPage.jsx')),
+  releases: lazy(() => import('../pages/ReleasesPage.jsx')),
+  estimates: EstimatesPage,
   'trace-links': ArchitectureTracePage,
   tests: () => <ArchitectureTracePage showTests />,
   changes: ChangesPage,
@@ -80,6 +90,18 @@ function PendingPage({ nested = false, session = false }) {
   )
 }
 
+function ProjectEntry() {
+  const { hash, search } = useLocation()
+  if (
+    hash === '#homepage-map' ||
+    hash === '#workflow' ||
+    new URLSearchParams(search).get('map') === 'save'
+  ) {
+    return <Navigate to={{ pathname: '/product', search, hash }} replace />
+  }
+  return <ProjectStartPage />
+}
+
 /**
  * All application routes.
  *
@@ -88,8 +110,18 @@ function PendingPage({ nested = false, session = false }) {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/trial" element={<TrialPage />} />
+      <Route path="/" element={<ProjectEntry />} />
+      <Route path="/product" element={<HomePage />} />
+      <Route
+        path="/ideas"
+        element={
+          <Suspense fallback={<PendingPage />}>
+            <IdeaLibraryPage />
+          </Suspense>
+        }
+      />
+      <Route path="/start" element={<ProjectStartPage />} />
+      <Route path="/trial" element={<ProjectTrialPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route
@@ -147,14 +179,14 @@ export default function AppRoutes() {
             <h1>Page not found</h1>
             <PageState
               title="Check the address"
-              message="The page may have moved. Open Tenor or try the guest workspace."
+              message="The page may have moved. Open Tenor or start a project."
             >
               <div className="form-actions">
                 <Link to="/" className="button button--primary">
                   Go home
                 </Link>
-                <Link to="/trial" className="button">
-                  Try the workspace
+                <Link to="/start" className="button">
+                  Start a project
                 </Link>
               </div>
             </PageState>

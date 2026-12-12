@@ -127,6 +127,10 @@ def save_revision(
     )
     session.add(revision)
     session.flush()
+    if latest is not None and manifest.change is not None:
+        from app.services.prototypes import carry_forward_edited_architecture
+
+        carry_forward_edited_architecture(session, latest, revision, draft.model)
     return revision
 
 

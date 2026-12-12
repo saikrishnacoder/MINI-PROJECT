@@ -7,6 +7,7 @@ import DataTable from '../components/DataTable.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
+import { projectBriefLimit } from '../lib/projectStart.js'
 
 const PROVENANCE_VARIANTS = {
   explicit: 'approved',
@@ -22,13 +23,6 @@ const STATUS_VARIANTS = {
   rejected: 'danger',
 }
 
-const SALON_BRIEF = [
-  'Customers must be able to book a salon appointment online.',
-  'Customers must pay a deposit to confirm a booking.',
-  'Salon owners must be able to manage staff availability.',
-  'Should the deposit be a fixed amount or a percentage?',
-].join(' ')
-
 /**
  * Intake: paste free text, extract candidates with the AI task, and review each
  * candidate. Nothing becomes a requirement until a person accepts it here.
@@ -42,7 +36,8 @@ export default function IntakePage() {
   const canExtract = canEdit && project?.ai_enabled !== false
   const queryClient = useQueryClient()
 
-  const [text, setText] = useState('')
+  const brief = project?.description ?? ''
+  const [text, setText] = useState(() => (brief.length <= projectBriefLimit ? brief : ''))
   const [formError, setFormError] = useState('')
   const [runError, setRunError] = useState('')
   const [notice, setNotice] = useState('')
@@ -330,6 +325,7 @@ export default function IntakePage() {
             <textarea
               className="field-control"
               rows={8}
+              maxLength={projectBriefLimit}
               value={text}
               onChange={(event) => setText(event.target.value)}
             />
@@ -341,17 +337,6 @@ export default function IntakePage() {
               disabled={runMutation.isPending}
             >
               {runMutation.isPending ? 'Extracting...' : 'Extract candidates'}
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={runMutation.isPending}
-              onClick={() => {
-                setText(SALON_BRIEF)
-                setFormError('')
-              }}
-            >
-              Load salon brief
             </button>
           </div>
           {runError ? (
@@ -392,6 +377,16 @@ export default function IntakePage() {
               rows={suggestionsQuery.data}
               emptyText="No candidates yet. Paste intake text above and run extraction."
             />
+            {suggestionsQuery.data.some(({ status }) => status === 'accepted') && (
+              <div className="form-actions">
+                <Link to="../requirements" className="button button--primary">
+                  Review accepted requirements
+                </Link>
+                <Link to="../ideas" className="button">
+                  Explore follow-on ideas
+                </Link>
+              </div>
+            )}
           </>
         )}
       </section>

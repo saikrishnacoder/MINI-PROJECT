@@ -25,6 +25,13 @@ baseline, reviewed architecture, and controlled changes to the approved scope.
   the SHA-256 digest against stored requirement versions, and compares any two
   verified baselines by requirement key.
 - **Architecture** saves reviewed model revisions tied to sealed baselines and projects Mermaid source.
+- **Prototype** provides editable screens, inputs and navigation from a reviewed architecture revision. Try the flow in the project and check the approved requirements linked to each screen or still unlinked.
+- **Prototype issues** capture the screen as tested and its requirement links. Draft a change from the issue to review affected prototype screens, requirements, components, connections and tests before approval.
+- **Apply and retest** seals the approved requirements and carries architecture and the editable prototype forward with updated trace links. After editing the design or workflow as needed, play the saved flow and record the outcome. A passing retest resolves the original issue, and a failed retest keeps it open.
+- **Work plan** turns the latest sealed requirements, reviewed architecture and saved prototype into assignable tasks. Project owners can add existing Tenor accounts to the team. Tasks show their source screens, requirements and acceptance criteria, and a new plan retains earlier plans and assignments for reference.
+- **Task review and release readiness** lets assignees submit completion evidence for owners or approvers to verify. Approve each linked acceptance criterion or return the task with feedback. Release readiness uses the latest plan and lists incomplete work, open prototype issues, approved changes awaiting application, and unresolved audit or clarification blockers.
+- **Release sign-off** lets an owner or approver mark the project released once the latest work plan has cleared all blockers. The release history stores the shipped scope, exact artifact revisions, verified criteria and tasks, review evidence, and the identities of the reviewers and signer.
+- **Estimates** saves effort, cost and capacity assumptions for each sealed baseline. It compares the ranges with the project budget and deadline when the inputs support the comparison, and lists missing component or planned test links and open project questions.
 - **Trace links and tests** show planned verification coverage by requirement version and architecture revision.
 - **Changes and impact** save add, edit, and remove proposals against a sealed baseline and its reviewed architecture revision. Impact reports preserve trace paths, coverage gaps, and optional estimate assumptions. Approval covers one frozen report. Applying it creates a new sealed baseline.
 - **Frontend** provides workspace screens for these modules.
@@ -88,15 +95,31 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [Tenor locally](http://localhost:5173/). The guest workspace at
-`/trial` runs with the frontend alone. Private projects use the
-`/api` proxy to the local backend.
+Open [Tenor locally](http://localhost:5173/) to write a project brief. Use **Try the
+brief review** to explore a system overview, proposed components, and a clickable
+workflow based on actions in your brief. You can add scope notes before signing in.
+The private project opens the saved design in Overview and the reviewed brief is
+ready in Intake. Private projects use the `/api` proxy to the local backend.
 
-## Salon demo
+Use **Edit design and workflow** in the trial to revise the design and reorder
+its steps. In Overview, **Draft requirements from design** creates editable
+requirements with their trial step as the source. Review and seal them, then use
+**Draft architecture from trial** to load components and planned tests into the
+architecture editor for approval.
 
-1. Create an account and a **Salon Booking** project with AI enabled. The example
-   environment uses the deterministic fake provider and needs no API key.
-2. In **Intake**, choose **Load salon brief** and then **Extract candidates**.
+Browse **Startup ideas** for public references, basic workflows, and a first pilot.
+Each idea opens as an editable brief. In a private workspace, **Project ideas** uses
+current requirements and clarifications to suggest follow-on briefs and saves the
+latest result. The configured AI provider supplies the suggestions. Local development
+with the `fake` provider uses deterministic review-based rules.
+
+## Project walkthrough
+
+1. Start a **Salon Booking** project with a brief that covers online appointments,
+   deposits, and staff availability. Try the brief review, then sign in or register
+   to create the project.
+   The example environment uses the deterministic fake provider and needs no API key.
+2. In **Intake**, review the saved brief and choose **Extract candidates**.
    Accept the three requirement candidates. In **Clarifications**, link the deposit
    question to the deposit requirement and resolve it with “Use a 20% deposit.”
 3. In **Requirements**, open each requirement's history, edit it to add an

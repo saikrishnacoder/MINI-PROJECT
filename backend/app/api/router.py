@@ -12,10 +12,14 @@ from app.api.routes import (
     baselines,
     changes,
     clarifications,
+    estimates,
     health,
     intake,
     projects,
+    prototypes,
+    releases,
     requirements,
+    work_plan,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -28,7 +32,11 @@ api_router.include_router(requirements.router)
 api_router.include_router(clarifications.router)
 api_router.include_router(baselines.router)
 api_router.include_router(architecture.router)
+api_router.include_router(prototypes.router)
+api_router.include_router(estimates.router)
 api_router.include_router(audit.router)
 api_router.include_router(changes.router)
 api_router.include_router(ai.router)
 api_router.include_router(intake.router)
+api_router.include_router(work_plan.router)
+api_router.include_router(releases.router)

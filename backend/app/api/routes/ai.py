@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.client import AIProviderError
+from app.ai.intake import UnsupportedCandidate
 from app.ai.runner import AIDisabled, AIOutputRejected, AIResponseError, PromptTooLarge, run_task
 from app.api.deps import require_project_role
 from app.db import get_session
@@ -20,16 +21,20 @@ from app.models.users import Project
 from app.schemas.ai import (
     TASK_SCHEMAS,
     ExecutionResponse,
+    ProjectIdeaOutput,
+    ProjectIdeaRun,
     RunTaskRequest,
     RunTaskResponse,
     SuggestionResponse,
 )
 from app.schemas.intake import IntakeRequest
+from app.services.project_ideas import review_context
 
 router = APIRouter(prefix="/projects/{project_id}/ai", tags=["ai"])
 
 viewer_project = require_project_role(minimum_role="viewer")
 editor_project = require_project_role(minimum_role="editor")
+IDEA_TASK = "project_ideas"
 
 
 def _project(session: Session, project_id: uuid.UUID) -> Project:
@@ -56,6 +61,7 @@ def run_ai_task(
 
     project = _project(session, project_id)
     context = payload.context
+    run_options = {}
     if payload.task == "extract_requirements":
         try:
             context = IntakeRequest.model_validate(context).model_dump()
@@ -63,8 +69,26 @@ def run_ai_task(
             raise HTTPException(
                 status_code=422, detail="Extraction requires only intake text."
             ) from exc
+    if payload.task == IDEA_TASK:
+        context = review_context(session, project_id)
+        references = {item["ref"] for items in context.values() for item in items}
+        if not references:
+            raise HTTPException(
+                status_code=409,
+                detail="Add a project requirement or clarification before generating ideas.",
+            )
+
+        def verify_idea_basis(output: ProjectIdeaOutput) -> None:
+            if any(item.basis not in references for item in output.items):
+                raise UnsupportedCandidate("An idea must cite a reference from the review context.")
+
+        run_options = {
+            "post_check": verify_idea_basis,
+            "store_suggestions": False,
+            "input_metadata": {"review_references": sorted(references)},
+        }
     try:
-        result = run_task(payload.task, project, context, schema, session=session)
+        result = run_task(payload.task, project, context, schema, session=session, **run_options)
     except AIOutputRejected as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except AIDisabled as exc:
@@ -90,6 +114,27 @@ def run_ai_task(
         execution=ExecutionResponse.model_validate(execution),
         output=result.output.model_dump(mode="json"),
         suggestions=[SuggestionResponse.model_validate(item) for item in suggestions],
+    )
+
+
+@router.get("/ideas", response_model=ProjectIdeaRun | None)
+def latest_project_ideas(
+    project_id: uuid.UUID,
+    membership: object = Depends(viewer_project),
+    session: Session = Depends(get_session),
+) -> ProjectIdeaRun | None:
+    """Read the most recent idea generation for this project."""
+    execution = session.scalar(
+        select(AIExecution)
+        .where(AIExecution.project_id == project_id, AIExecution.task == IDEA_TASK)
+        .order_by(AIExecution.created_at.desc(), AIExecution.id.desc())
+        .limit(1)
+    )
+    if execution is None:
+        return None
+    return ProjectIdeaRun(
+        execution=ExecutionResponse.model_validate(execution),
+        output=ProjectIdeaOutput.model_validate(execution.output),
     )
 
 

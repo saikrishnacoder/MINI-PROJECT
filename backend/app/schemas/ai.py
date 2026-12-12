@@ -60,10 +60,32 @@ class ExtractRequirementsOutput(BaseModel):
     items: list[RequirementCandidate] = Field(default_factory=list, max_length=50)
 
 
+class ProjectIdea(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
+    problem: str = Field(min_length=1, max_length=700)
+    workflow: list[str] = Field(min_length=2, max_length=5)
+    pilot: str = Field(min_length=1, max_length=500)
+    basis: str = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def check_steps(self) -> "ProjectIdea":
+        self.workflow = [step.strip() for step in self.workflow]
+        if any(not step or len(step) > 400 for step in self.workflow):
+            raise ValueError("Workflow steps must contain 1 to 400 characters.")
+        return self
+
+
+class ProjectIdeaOutput(BaseModel):
+    items: list[ProjectIdea] = Field(max_length=3)
+
+
 #: Tasks the API may run, each bound to the schema its output is validated against.
 TASK_SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke_test": SmokeTestOutput,
     "extract_requirements": ExtractRequirementsOutput,
+    "project_ideas": ProjectIdeaOutput,
 }
 
 
@@ -112,3 +134,8 @@ class RunTaskResponse(BaseModel):
     execution: ExecutionResponse
     output: dict[str, Any]
     suggestions: list[SuggestionResponse]
+
+
+class ProjectIdeaRun(BaseModel):
+    execution: ExecutionResponse
+    output: ProjectIdeaOutput

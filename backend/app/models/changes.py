@@ -94,6 +94,9 @@ class ChangeRequest(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     architecture_revision_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True))
     result_baseline_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True))
     proposal: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    prototype_issue_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("prototype_issues.id", ondelete="RESTRICT"), unique=True
+    )
     requested_by_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
     )

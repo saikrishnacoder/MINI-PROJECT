@@ -8,7 +8,7 @@ export const PROJECT_SECTIONS = [
     slug: 'overview',
     label: 'Overview',
     title: 'Overview',
-    description: 'Project details, current baseline and open questions.',
+    description: 'The project brief and the draft design saved from the trial.',
   },
   {
     slug: 'intake',
@@ -35,6 +35,12 @@ export const PROJECT_SECTIONS = [
     description: 'Requirement quality findings and missing NFR recommendations.',
   },
   {
+    slug: 'ideas',
+    label: 'Project ideas',
+    title: 'Project ideas',
+    description: 'Generate follow-on ideas from the current requirements and clarifications.',
+  },
+  {
     slug: 'baselines',
     label: 'Baselines',
     title: 'Baselines',
@@ -45,6 +51,24 @@ export const PROJECT_SECTIONS = [
     label: 'Architecture',
     title: 'Architecture',
     description: 'Components and the technical structure of the system.',
+  },
+  {
+    slug: 'prototype',
+    label: 'Prototype',
+    title: 'Prototype',
+    description: 'Editable screen flows linked to approved requirements.',
+  },
+  {
+    slug: 'work-plan',
+    label: 'Work plan',
+    title: 'Work plan',
+    description: 'Assign work and trace tasks to approved requirements and prototype screens.',
+  },
+  {
+    slug: 'releases',
+    label: 'Releases',
+    title: 'Releases',
+    description: 'Signed release records with frozen scope and verification evidence.',
   },
   {
     slug: 'trace-links',
@@ -74,7 +98,7 @@ export const PROJECT_SECTIONS = [
     slug: 'estimates',
     label: 'Estimates',
     title: 'Estimates',
-    description: 'Effort estimates attached to requirements and changes.',
+    description: 'Effort, cost and schedule ranges for a sealed baseline.',
   },
   {
     slug: 'ai-suggestions',

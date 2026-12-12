@@ -1,0 +1,180 @@
+"""Write raw benchmark observations and summarize counts and agreement."""
+
+import argparse
+import csv
+import json
+from collections import defaultdict
+from itertools import combinations
+from pathlib import Path
+
+from dataset import ROOT
+
+METRICS = {
+    "intake_explicit": "Intake explicit source spans",
+    "intake_questions": "Intake open-question spans",
+    "rule_audit": "Rule audit defects",
+    "ai_audit": "AI audit defects",
+    "combined_audit": "Combined audit defects",
+    "reviewed_keys": "Reviewed requirement keys",
+    "components": "Architecture components",
+    "component_trace": "Requirement-to-component links",
+    "test_trace": "Requirement-to-test links",
+    "change_impact": "Change impact (components and tests)",
+}
+
+
+def _ratio(numerator: float, denominator: int) -> str:
+    return f"{numerator / denominator:.1%}" if denominator else "—"
+
+
+def _aggregate(results: list[dict]) -> list[str]:
+    totals: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for result in results:
+        for stage in ("intake", "audit", "workflow"):
+            for metric, counts in result[stage].get("metrics", {}).items():
+                for field in ("tp", "fp", "fn", "negatives"):
+                    totals[metric][field] += counts[field] or 0
+    lines = [
+        "| Measure | TP | FP | FN | Precision | Recall | F1 | False-positive rate |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for metric, label in METRICS.items():
+        counts = totals[metric]
+        tp, fp, fn = (counts[field] for field in ("tp", "fp", "fn"))
+        precision = _ratio(tp, tp + fp)
+        recall = _ratio(tp, tp + fn)
+        f1 = _ratio(2 * tp, 2 * tp + fp + fn)
+        fpr = _ratio(fp, counts["negatives"])
+        lines.append(f"| {label} | {tp} | {fp} | {fn} | {precision} | {recall} | {f1} | {fpr} |")
+    return lines
+
+
+def _agreement(results: list[dict], stage: str) -> tuple[int, int]:
+    by_case = defaultdict(list)
+    for row in results:
+        signature = row[stage].get("signature")
+        if signature is not None:
+            by_case[row["case"]].append(signature)
+    pairs = [pair for signatures in by_case.values() for pair in combinations(signatures, 2)]
+    return sum(left == right for left, right in pairs), len(pairs)
+
+
+def _common_misses(results: list[dict]) -> list[str]:
+    lines = []
+    for metric, stage in (
+        ("intake_explicit", "intake"), ("combined_audit", "audit"),
+        ("component_trace", "workflow"), ("test_trace", "workflow"), ("change_impact", "workflow"),
+    ):
+        missed = {}
+        for row in results:
+            items = row[stage].get("metrics", {}).get(metric, {}).get("missed", [])
+            if items:
+                missed.setdefault(row["case"], items)
+        if missed:
+            name, items = next(iter(missed.items()))
+            example = "; ".join(" → ".join(map(str, item)) if isinstance(item, list) else item for item in items)
+            lines.append(f"- {METRICS[metric]} missed labels in {len(missed)} briefs. Example from `{name}`: {example}")
+    return lines
+
+
+def summarize(data: dict) -> str:
+    results = data["results"]
+    metadata = data["metadata"]
+    runs = len(results)
+    workflows = [row["workflow"] for row in results]
+    intake = [row["intake"] for row in results if "error" not in row["intake"]]
+    diagrams = [item for workflow in workflows for item in workflow["mermaid"].values()]
+    audit_errors = sum(len(row["audit"]["failures"]) for row in results)
+    intake_errors = runs - len(intake)
+    verified = sum(workflow["verified_baselines"] for workflow in workflows)
+    preserved = sum(workflow["prior_baseline_preserved"] for workflow in workflows)
+    applied = sum(workflow["change_applied"] for workflow in workflows)
+    unsupported = sum(item["unsupported_explicit_quotes"] for item in intake)
+    explicit = sum(item["explicit_candidates"] for item in intake)
+    staged = sum(item["staged_without_requirement_write"] for item in intake)
+    promoted = sum(item["human_promotion_preserved_key"] is True for item in intake)
+    justification = sum(workflow["justified_components"] for workflow in workflows)
+    components = sum(workflow["total_components"] for workflow in workflows)
+    parse = sum(item["parsed"] for item in diagrams)
+    nonempty = sum(item["nonempty"] for item in diagrams)
+    agreement = {stage: _agreement(results, stage) for stage in ("intake", "audit")}
+    lines = [
+        "# Tenor benchmark results", "",
+        f"{metadata['briefs']} synthetic briefs × {metadata['repeats']} runs = {runs} case runs. "
+        f"Provider: **{metadata['provider']}**. Model setting: **{metadata['model']}**.",
+        f"Dataset SHA-256: `{metadata['dataset_sha256']}`.",
+        "",
+        "## Gold comparison", "",
+        *_aggregate(results),
+        "",
+        "## Integrity and reproducibility", "",
+        f"- Change approval and application: **{applied}/{runs}**.",
+        f"- Baselines verified after applying changes: **{verified}/{runs * 2}**. "
+        f"Prior baseline hash and frozen manifest preserved: **{preserved}/{runs}**.",
+        f"- Component justification: **{justification}/{components}** generated components link to an approved requirement.",
+        f"- Mermaid syntax accepted: **{parse}/{len(diagrams)}**. Diagrams with content: **{nonempty}/{len(diagrams)}**.",
+        f"- Intake cases staged without writing requirements: **{staged}/{len(intake)}**. "
+        f"Matching candidates successfully promoted with a stable key: **{promoted}/{len(intake)}**.",
+        f"- Unsupported explicit source quotes in accepted outputs: **{unsupported}/{explicit}** "
+        "(the existing intake guard rejects invalid quotes before they reach these results).",
+        f"- Exact repeat-pair agreement on successful output: **{agreement['intake'][0]}/{agreement['intake'][1]}** "
+        f"for intake and **{agreement['audit'][0]}/{agreement['audit'][1]}** for semantic audit and NFR suggestions.",
+        f"- Provider or output failures: **{intake_errors}** intake runs and **{audit_errors}** audit calls.",
+        "",
+        "## Observed gaps", "",
+        *_common_misses(results),
+        "",
+        "## How to interpret this run", "",
+        "- Intake matches normalized source spans and provenance labels. It does not assess whether "
+        "the proposed wording is semantically entailed by a genuine quote.",
+        "- Audit scores each draft and category once. The false-positive denominator is all unlabelled "
+        "draft/category pairs in this synthetic corpus. NFR suggestions are run and logged without a gold score.",
+        "- Architecture and impact start from separately supplied reviewed trial fixtures so extraction or "
+        "audit mistakes cannot shield downstream checks. Component and planned-test links are matched by exact names.",
+        "- Mermaid scoring checks syntax and reports empty views separately. It does not score presentation or usability.",
+        "- These synthetic labels are provisional and have no independent reviewer agreement. A fake-provider "
+        "run measures deterministic behavior and known gaps, not live model accuracy. "
+        "Usability, review time and estimate calibration were outside this run.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def write_results(data: dict, output: Path) -> None:
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "details.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    (output / "summary.md").write_text(summarize(data), encoding="utf-8")
+    fields = ("case", "repeat", "stage", "metric", "tp", "fp", "fn", "negatives",
+              "expected_count", "observed_count")
+    with (output / "results.csv").open("w", encoding="utf-8", newline="") as handle:
+        table = csv.DictWriter(handle, fieldnames=fields)
+        table.writeheader()
+        for row in data["results"]:
+            base = {"case": row["case"], "repeat": row["repeat"]}
+            for stage in ("intake", "audit", "workflow"):
+                for metric, counts in row[stage].get("metrics", {}).items():
+                    table.writerow({
+                        **base, "stage": stage, "metric": metric,
+                        **{key: counts[key] for key in ("tp", "fp", "fn", "negatives")},
+                        "expected_count": counts["tp"] + counts["fn"],
+                        "observed_count": counts["tp"] + counts["fp"],
+                    })
+            workflow = row["workflow"]
+            for metric, observed, expected in (
+                ("verified_baselines", workflow["verified_baselines"], 2),
+                ("prior_baseline_preserved", int(workflow["prior_baseline_preserved"]), 1),
+                ("change_applied", int(workflow["change_applied"]), 1),
+                ("justified_components", workflow["justified_components"], workflow["total_components"]),
+                ("mermaid_parse", sum(item["parsed"] for item in workflow["mermaid"].values()), 2),
+                ("mermaid_nonempty", sum(item["nonempty"] for item in workflow["mermaid"].values()), 2),
+            ):
+                table.writerow({
+                    **base, "stage": "workflow", "metric": metric,
+                    "observed_count": observed, "expected_count": expected,
+                })
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("details", type=Path, nargs="?", default=ROOT / "results" / "details.json")
+    args = parser.parse_args()
+    print(summarize(json.loads(args.details.read_text(encoding="utf-8"))), end="")

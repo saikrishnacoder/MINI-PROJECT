@@ -6,6 +6,7 @@ import { vi } from 'vitest'
 
 import App from './App.jsx'
 import { clearSession } from './api/client.js'
+import { saveProjectDraft } from './lib/projectStart.js'
 
 /**
  * @param {string[]} initialEntries
@@ -28,6 +29,7 @@ describe('App', () => {
   beforeEach(() => {
     window.localStorage.clear()
     window.sessionStorage.clear()
+    saveProjectDraft(null)
     clearSession()
   })
 
@@ -69,66 +71,153 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
   })
 
-  it('lets a signed-out visitor edit, audit and trace a requirement before choosing sign-in', async () => {
-    const user = userEvent.setup()
-    const view = renderApp(['/'])
-
-    await user.click(screen.getByRole('link', { name: 'Try the workspace' }))
-    expect(screen.getByRole('heading', { name: 'Library lending portal' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Review draft' }))
-    expect(screen.getByText(/replace “quickly”/i)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Edit requirements' }))
-    await user.click(screen.getByRole('button', { name: 'Use example edit' }))
-    await user.click(screen.getByRole('button', { name: 'Review draft' }))
-    expect(screen.queryByText(/replace “quickly”/i)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'View change impact →' }))
-    const impact = within(screen.getByRole('list', { name: 'Affected requirements' }))
-    expect(impact.getByText('Catalogue search')).toBeInTheDocument()
-    expect(impact.getByText('Search by author and verify response time')).toBeInTheDocument()
-    const model = within(screen.getByRole('region', { name: 'Interactive trace model' }))
-    expect(model.getByText('Catalogue search')).toBeInTheDocument()
-    await user.click(model.getByText('Test case', { selector: 'button' }))
-    expect(model.getByText('Search by author and verify response time')).toBeInTheDocument()
-
-    view.unmount()
+  it('redirects an empty trial to project setup', async () => {
     renderApp(['/trial'])
-    expect(screen.getByRole('textbox', { name: 'Working draft' }).value).toContain('500 ms')
-    await user.click(screen.getByRole('link', { name: 'Sign in' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Start a project' })).toBeVisible()
   })
 
-  it('saves guest map components, connections and positions in the browser', async () => {
+  it('tries a brief-derived workflow before authentication and saves the design and brief', async () => {
     const user = userEvent.setup()
-    const view = renderApp(['/trial'])
-    const map = within(screen.getByRole('region', { name: 'Build your map' }))
-    await user.click(await map.findByRole('button', { name: 'Edit map' }))
-    await user.click(map.getByRole('button', { name: 'Add component' }))
-    await user.type(map.getByRole('textbox', { name: 'Component name' }), 'Book index')
-    await user.type(map.getByRole('textbox', { name: 'Responsibility' }), 'Index titles')
-    await user.click(map.getByRole('checkbox', { name: /REQ-01/ }))
-    const position = map.getByRole('spinbutton', { name: 'Left / right' })
-    await user.clear(position)
-    await user.type(position, '4')
-    await user.tab()
-    await user.click(map.getByRole('button', { name: 'Add connection' }))
-    const link = within(map.getByRole('region', { name: 'Connection 2' }))
-    await user.selectOptions(link.getByLabelText('To component'), 'REQ-01')
-    await user.type(link.getByLabelText('Connection label'), 'Index lookup')
-    await user.click(map.getByRole('button', { name: 'Save sample map' }))
-    expect(map.getByRole('status', { name: '' })).toHaveTextContent('Map saved in this browser.')
+    const brief = 'Members need to reserve recording rooms quickly. Staff must approve requests.'
+    const scopeNote = 'A member can confirm an available slot in one minute.'
+    const reviewed = `${brief}\n\nSuccess check\n${scopeNote}`
+    let savedProject
+    let attempts = 0
+    const fetchApi = vi.fn(async (url, options) => {
+      if (url.endsWith('/analytics/events')) return new Response(null, { status: 204 })
+      if (url.endsWith('/auth/register')) return Response.json({}, { status: 201 })
+      if (url.endsWith('/auth/session') && options.method === 'POST') {
+        return Response.json({ email: 'planner@example.com' })
+      }
+      if (url.endsWith('/projects') && options.method === 'POST') {
+        const payload = JSON.parse(options.body)
+        expect(payload).toMatchObject({
+          title: 'Recording rooms',
+          description: reviewed,
+          trial_design: {
+            success_check: scopeNote,
+            workflow: [
+              {
+                actor: 'Members',
+                kind: 'booking',
+                component: 'Room scheduler',
+                acceptance_check: 'A free room can be requested.',
+              },
+              { actor: 'Staff', kind: 'approval' },
+            ],
+          },
+        })
+        attempts += 1
+        if (attempts === 1) return Response.json({ detail: 'Please retry.' }, { status: 503 })
+        savedProject = {
+          id: 'recording-rooms',
+          title: 'Recording rooms',
+          description: reviewed,
+          status: 'active',
+          role: 'owner',
+          ai_enabled: true,
+          budget_limit: null,
+          deadline: null,
+          trial_design: payload.trial_design,
+        }
+        return Response.json(savedProject, { status: 201 })
+      }
+      if (url.endsWith('/projects/recording-rooms')) return Response.json(savedProject)
+      if (url.endsWith('/requirements/from-trial')) return Response.json({ created_count: 2 })
+      if (url.endsWith('/projects/recording-rooms/suggestions')) return Response.json([])
+      if (url.endsWith('/projects/recording-rooms/intake')) {
+        expect(JSON.parse(options.body)).toEqual({ text: reviewed })
+        return Response.json({ suggestions: [] })
+      }
+      throw new Error(`Unexpected request to ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchApi)
+    renderApp(['/'])
 
-    view.unmount()
-    renderApp(['/trial'])
-    const reopened = within(screen.getByRole('region', { name: 'Build your map' }))
-    await user.selectOptions(await reopened.findByLabelText('Inspect component'), 'Book index')
-    expect(reopened.getByText(/Index lookup/)).toBeInTheDocument()
-    await user.click(reopened.getByRole('button', { name: 'Edit map' }))
-    expect(reopened.getByRole('spinbutton', { name: 'Left / right' })).toHaveValue(4)
+    await screen.findByRole('heading', { name: 'Start a project' })
+    expect(screen.queryByRole('link', { name: /sign in/i })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Project name'), 'Recording rooms')
+    await user.click(screen.getByLabelText('Project brief'))
+    await user.paste(brief)
+    await user.click(screen.getByRole('button', { name: 'Try the brief review' }))
+    expect(screen.getByRole('heading', { name: 'Review your brief' })).toBeVisible()
+    expect(screen.getByText(/clarify what “quickly”/i)).toBeVisible()
+    await user.click(screen.getByLabelText(/How will you know it works/))
+    await user.paste(scopeNote)
+    expect(screen.getByRole('region', { name: 'System overview' })).toHaveTextContent(scopeNote)
+    await user.click(screen.getByRole('button', { name: 'Technical overview' }))
+    expect(screen.getByRole('heading', { name: 'Availability and scheduling' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Review queue' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Edit design and workflow' }))
+    const edit = within(screen.getByRole('group', { name: 'Workflow step 1' }))
+    await user.clear(edit.getByLabelText('Component name'))
+    await user.type(edit.getByLabelText('Component name'), 'Room scheduler')
+    await user.click(edit.getByLabelText(/Acceptance check/))
+    await user.paste('A free room can be requested.')
+    await user.click(screen.getByRole('button', { name: 'Apply design edits' }))
+    await user.click(screen.getByRole('button', { name: 'Technical overview' }))
+    expect(screen.getByRole('heading', { name: 'Room scheduler' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Clickable workflow' }))
+    await user.type(screen.getByLabelText('Requested slot'), 'Tuesday at 10:00')
+    await user.click(screen.getByRole('button', { name: 'Request reservation' }))
+    await user.click(screen.getByRole('button', { name: 'Next step' }))
+    await user.selectOptions(screen.getByLabelText('Review decision'), 'Request changes')
+    await user.click(screen.getByRole('button', { name: 'Record decision' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Workflow paused')
+    await user.click(screen.getByRole('button', { name: 'Try a different outcome' }))
+    await user.selectOptions(screen.getByLabelText('Review decision'), 'Approve')
+    await user.click(screen.getByRole('button', { name: 'Record decision' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Review recorded')
+    expect(fetchApi.mock.calls.filter(([url]) => !url.endsWith('/analytics/events'))).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Sign in to save project' }))
+    await user.click(screen.getByRole('link', { name: 'Create one' }))
+    await user.type(screen.getByLabelText('Email'), 'planner@example.com')
+    await user.type(screen.getByLabelText(/^Password$/), 'test-password')
+    await user.type(screen.getByLabelText('Confirm password'), 'test-password')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByLabelText(/How will you know it works/)).toHaveValue(scopeNote)
+    expect(attempts).toBe(0)
+    await user.click(screen.getByRole('button', { name: 'Create project and open design' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please retry.')
+    expect(screen.getByLabelText(/How will you know it works/)).toHaveValue(scopeNote)
+    await user.click(screen.getByRole('button', { name: 'Create project and open design' }))
+    expect(await screen.findByRole('heading', { name: 'Draft project design' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Draft requirements from design' }))
+    expect(await screen.findByText('Created 2 draft requirements.')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Technical overview' }))
+    expect(screen.getByRole('heading', { name: 'Review queue' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Room scheduler' })).toBeVisible()
+    await user.click(screen.getByRole('link', { name: 'Open Intake' }))
+    expect(await screen.findByLabelText('Intake text')).toHaveValue(reviewed)
+    expect(window.sessionStorage.getItem('tenor.project-start.v1')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Extract candidates' }))
+    expect(await screen.findByText(/0 candidates stored/)).toBeVisible()
+  })
+
+  it('opens a sourced idea as a brief without silently replacing current work', async () => {
+    const user = userEvent.setup()
+    saveProjectDraft({ title: 'My existing project', brief: 'Keep this draft.' })
+    renderApp(['/ideas'])
+
+    const card = within(
+      (await screen.findByRole('heading', { name: 'Food rescue pickup coordinator' })).closest(
+        'article',
+      ),
+    )
+    await user.click(card.getByText('View workflow and first pilot'))
+    expect(card.getByText(/Volunteers must be able to claim/)).toBeVisible()
+    await user.click(card.getByRole('link', { name: /Use idea/ }))
+    expect(screen.getByLabelText('Project name')).toHaveValue('My existing project')
+    await user.click(screen.getByRole('button', { name: 'Use selected idea' }))
+    expect(screen.getByLabelText('Project name')).toHaveValue('Food rescue pickup coordinator')
+    expect(screen.getByLabelText('Project brief').value).toContain(
+      'Volunteers must be able to claim',
+    )
   })
 
   it('saves homepage changes and reopens the edited map', async () => {
     const user = userEvent.setup()
-    const view = renderApp(['/'])
+    const view = renderApp(['/product'])
     const map = within(screen.getByRole('region', { name: 'Architecture map' }))
     await user.click(map.getByRole('button', { name: 'Connect' }))
     await user.click(map.getByRole('button', { name: 'Start from selected' }))
@@ -142,7 +231,7 @@ describe('App', () => {
     expect(map.getByText('Map saved in this browser.')).toBeInTheDocument()
 
     view.unmount()
-    renderApp(['/'])
+    renderApp(['/product'])
     const reopened = within(screen.getByRole('region', { name: 'Architecture map' }))
     expect(reopened.getByRole('textbox', { name: 'Component name' })).toHaveValue('Search index')
     expect(
@@ -173,7 +262,7 @@ describe('App', () => {
       return Response.json(account)
     })
     vi.stubGlobal('fetch', fetchApi)
-    const view = renderApp(['/'])
+    const view = renderApp(['/product'])
     const map = within(screen.getByRole('region', { name: 'Architecture map' }))
     await user.click(map.getByRole('button', { name: 'Connect' }))
     await user.click(map.getByRole('button', { name: 'Start from selected' }))
@@ -198,7 +287,7 @@ describe('App', () => {
 
     view.unmount()
     clearSession()
-    renderApp(['/'])
+    renderApp(['/product'])
     const reopened = within(screen.getByRole('region', { name: 'Architecture map' }))
     const reopenedName = reopened.getByRole('textbox', { name: 'Component name' })
     await waitFor(() => expect(reopenedName).toHaveValue('Portable search'))

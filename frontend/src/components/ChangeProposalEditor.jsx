@@ -162,6 +162,7 @@ function OperationEditor({ item, index, scope, update, remove, canRemove }) {
 
 export default function ChangeProposalEditor({
   proposal,
+  initialIssue,
   scope,
   onSave,
   onCancel,
@@ -170,12 +171,19 @@ export default function ChangeProposalEditor({
   baselineVersion,
   architectureNumber,
 }) {
-  const [title, setTitle] = useState(proposal?.title ?? '')
-  const [rationale, setRationale] = useState(proposal?.rationale ?? '')
+  const [title, setTitle] = useState(proposal?.title ?? initialIssue?.title ?? '')
+  const [rationale, setRationale] = useState(proposal?.rationale ?? initialIssue?.description ?? '')
   const [includeEstimate, setIncludeEstimate] = useState(Boolean(proposal?.estimate))
   const [estimate, setEstimate] = useState(proposal?.estimate ?? emptyEstimate)
   const [operations, setOperations] = useState(() =>
-    (proposal?.operations ?? [emptyOperation]).map((item) => ({
+    (
+      proposal?.operations ?? [
+        {
+          ...emptyOperation,
+          related_version_ids: initialIssue?.requirement_version_ids.slice(0, 20) ?? [],
+        },
+      ]
+    ).map((item) => ({
       ...item,
       editorId: crypto.randomUUID(),
     })),
