@@ -3,18 +3,19 @@
 import uuid
 
 import pytest
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from app.models.baselines import Baseline, BaselineRequirement
+from app.models.baselines import Approval, Baseline, BaselineRequirement
 from app.models.requirements import Requirement, RequirementVersion
-from app.models.users import Project, User
+from app.models.users import Project, Stakeholder, User
 
 APPEND_ONLY = [
     (RequirementVersion, {"text": "rewritten after approval"}),
     (Baseline, {"hash": "0" * 64}),
     (BaselineRequirement, {"baseline_id": uuid.uuid4()}),
+    (Approval, {"decision": "rejected"}),
 ]
 
 
@@ -57,16 +58,25 @@ def seed(session: Session) -> dict[str, object]:
     session.add(requirement_version)
     session.flush()
 
+    stakeholder = Stakeholder(project_id=project.id, name="Approver")
+    session.add(stakeholder)
+    session.flush()
+    approval = Approval(baseline_id=baseline.id, stakeholder_id=stakeholder.id, decision="approved")
+    session.add(approval)
+    session.flush()
+
     return {
         "primary_keys": {
             "RequirementVersion": version.id,
             "Baseline": baseline.id,
             "BaselineRequirement": (baseline.id, version.id),
+            "Approval": approval.id,
         },
         "values": {
             "RequirementVersion": {"text": version.text},
             "Baseline": {"hash": baseline.hash},
             "BaselineRequirement": {"baseline_id": baseline.id},
+            "Approval": {"decision": approval.decision},
         },
     }
 
@@ -78,9 +88,12 @@ def test_update_on_append_only_table_is_rejected(
     db_session: Session, model: type, changes: dict[str, object]
 ) -> None:
     seeded = seed(db_session)
+    column, value = next(iter(changes.items()))
 
     with pytest.raises(DBAPIError) as excinfo, db_session.begin_nested():
-        db_session.execute(update(model).values(**changes))
+        db_session.execute(
+            text(f"UPDATE {model.__tablename__} SET {column} = :value"), {"value": value}
+        )
 
     assert "append-only" in str(excinfo.value)
 
@@ -99,7 +112,7 @@ def test_delete_on_append_only_table_is_rejected(
     seeded = seed(db_session)
 
     with pytest.raises(DBAPIError) as excinfo, db_session.begin_nested():
-        db_session.execute(delete(model))
+        db_session.execute(text(f"DELETE FROM {model.__tablename__}"))
 
     assert "append-only" in str(excinfo.value)
 

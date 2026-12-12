@@ -29,7 +29,7 @@ const columns = [
     key: 'title',
     header: 'Project',
     render: (row) => (
-      <Link className="table-link" to={`/projects/${row.id}/overview`}>
+      <Link className="table-link" to={`/projects/${row.id}`}>
         {row.title}
       </Link>
     ),

@@ -1,0 +1,50 @@
+import { useQuery } from '@tanstack/react-query'
+import { useParams, useSearchParams } from 'react-router-dom'
+
+import { api } from '../api/client.js'
+
+export default function useArchitecture() {
+  const { projectId } = useParams()
+  const [selection, setSelection] = useSearchParams()
+  const path = `/projects/${projectId}/architecture/revisions`
+  const baselines = useQuery({
+    queryKey: ['baselines', projectId],
+    queryFn: () => api.get(`/projects/${projectId}/baselines`),
+    select: (data) => data.filter((item) => item.manifest && item.sealed_by_id),
+  })
+  const baseline = selection.has('baseline')
+    ? baselines.data?.find((item) => item.id === selection.get('baseline'))
+    : baselines.data?.at(-1)
+  const revisionsKey = ['architecture-revisions', projectId, baseline?.id]
+  const revisions = useQuery({
+    queryKey: revisionsKey,
+    queryFn: () => api.get(`${path}?baseline_id=${baseline.id}`),
+    enabled: Boolean(baseline),
+  })
+  const latest = revisions.data?.[0]
+  const selected = selection.has('revision')
+    ? revisions.data?.find((item) => item.id === selection.get('revision'))
+    : latest
+  const revision = useQuery({
+    queryKey: ['architecture-revision', projectId, selected?.id],
+    queryFn: () => api.get(`${path}/${selected.id}`),
+    enabled: Boolean(selected),
+  })
+
+  function selectRevision(revisionId, baselineId = baseline.id) {
+    setSelection({ baseline: baselineId, revision: revisionId })
+  }
+
+  return {
+    projectId,
+    path,
+    baseline,
+    baselines,
+    revisions,
+    latest,
+    selected,
+    revision,
+    selectRevision,
+    selectBaseline: (id) => setSelection({ baseline: id }),
+  }
+}

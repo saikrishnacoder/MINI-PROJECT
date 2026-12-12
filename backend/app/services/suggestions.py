@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.ai import AISuggestion
+from app.models.ai import AIExecution, AISuggestion
 from app.models.users import User
 from app.schemas.ai import RequirementCandidate
 from app.services import requirements as requirements_service
@@ -35,6 +35,7 @@ class InvalidSuggestion(ValueError):
 
 def _load_locked(session: Session, project_id: uuid.UUID, suggestion_id: uuid.UUID) -> AISuggestion:
     """Read the suggestion and hold its row until the transaction ends."""
+    requirements_service.lock_project(session, project_id)
     suggestion = session.execute(
         select(AISuggestion)
         .where(
@@ -49,19 +50,22 @@ def _load_locked(session: Session, project_id: uuid.UUID, suggestion_id: uuid.UU
     return suggestion
 
 
-def _candidate(suggestion: AISuggestion) -> RequirementCandidate:
+def _candidate(session: Session, suggestion: AISuggestion) -> RequirementCandidate:
+    execution = session.get(AIExecution, suggestion.execution_id)
+    if not execution or not (execution.input_refs or {}).get("source_verified"):
+        raise InvalidSuggestion("This suggestion predates source verification. Extract it again.")
     try:
         return RequirementCandidate.model_validate(suggestion.payload)
     except ValueError as exc:
         raise InvalidSuggestion("Suggestion payload is not a requirement candidate") from exc
 
 
-def _rationale(candidate: RequirementCandidate) -> str | None:
+def _rationale(candidate: RequirementCandidate, rationale: str | None) -> str | None:
     parts: list[str] = []
     if candidate.source_quote:
         parts.append(f"Source quote: {candidate.source_quote}")
-    if candidate.blocks:
-        parts.append(f"Blocks: {candidate.blocks}")
+    if rationale:
+        parts.append(f"Adoption rationale: {rationale}")
     return "\n".join(parts) or None
 
 
@@ -71,15 +75,19 @@ def accept_suggestion(
     project_id: uuid.UUID,
     suggestion_id: uuid.UUID,
     actor: User,
-    role: str,
     text: str | None = None,
+    rationale: str | None = None,
 ) -> tuple[CurrentRequirement, AISuggestion]:
     """Create a requirement from the candidate and mark the suggestion accepted."""
     suggestion = _load_locked(session, project_id, suggestion_id)
     if suggestion.status != "pending":
         raise SuggestionConflict(f"Suggestion is already {suggestion.status}")
 
-    candidate = _candidate(suggestion)
+    candidate = _candidate(session, suggestion)
+    if candidate.provenance == "open_question":
+        raise InvalidSuggestion("Record an answer to this question in Intake.")
+    if candidate.provenance == "recommendation" and not rationale:
+        raise InvalidSuggestion("Explain why you are adopting this recommendation.")
     final_text = (text or candidate.text).strip()
     if not final_text:
         raise InvalidSuggestion("Requirement text cannot be empty")
@@ -88,12 +96,11 @@ def accept_suggestion(
         session,
         project_id=project_id,
         actor=actor,
-        role=role,
         text=final_text,
         type=candidate.type,
         priority=candidate.priority,
-        provenance=candidate.provenance,
-        rationale=_rationale(candidate),
+        provenance="human" if final_text != candidate.text.strip() else candidate.provenance,
+        rationale=_rationale(candidate, rationale),
         source=f"ai_suggestion:{suggestion.id}",
     )
 
@@ -103,6 +110,23 @@ def accept_suggestion(
     suggestion.reviewed_at = datetime.now(UTC)
     session.flush()
     return created, suggestion
+
+
+def resolve_question(
+    session: Session, project_id: uuid.UUID, suggestion_id: uuid.UUID, actor: User, answer: str
+) -> AISuggestion:
+    """Record the human answer without adding a question to the requirements register."""
+    suggestion = _load_locked(session, project_id, suggestion_id)
+    if suggestion.status != "pending":
+        raise SuggestionConflict(f"Suggestion is already {suggestion.status}")
+    if _candidate(session, suggestion).provenance != "open_question":
+        raise InvalidSuggestion("Only open questions can be resolved.")
+    suggestion.status = "accepted"
+    suggestion.clarification_answer = answer
+    suggestion.reviewed_by_id = actor.id
+    suggestion.reviewed_at = datetime.now(UTC)
+    session.flush()
+    return suggestion
 
 
 def reject_suggestion(

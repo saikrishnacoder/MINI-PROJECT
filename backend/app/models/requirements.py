@@ -106,6 +106,14 @@ class RequirementVersion(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         ForeignKey("users.id", ondelete="SET NULL"),
     )
     rationale: Mapped[str | None] = mapped_column(Text)
+    acceptance_criterion: Mapped[str | None] = mapped_column(Text)
+    reviewed_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey(
+            "requirement_versions.id", name="fk_req_versions_reviewed_version", ondelete="RESTRICT"
+        ),
+    )
+    review_note: Mapped[str | None] = mapped_column(Text)
 
 
 class AcceptanceCriterion(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

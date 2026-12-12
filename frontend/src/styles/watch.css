@@ -1,0 +1,414 @@
+/*
+ * Hero-only tokens. This surface follows the frontend design standard in the
+ * rest of the repo (one accent, calm neutrals, a small type scale, 4/8 spacing)
+ * but keeps its own near-black bench palette so it never leaks into the tool.
+ */
+
+.watch-page {
+  --w-ink: #07070a;
+  --w-surface: #0e0d10;
+  --w-text: #f4efe6;
+  --w-muted: #a79f92;
+  --w-gold: #d8ab55;
+  --w-gold-dim: #b98f45;
+  --w-line: rgba(216, 171, 85, 0.26);
+  --w-space-2: 8px;
+  --w-space-3: 12px;
+  --w-space-4: 16px;
+  --w-space-6: 24px;
+  --w-space-8: 32px;
+  --w-radius: 3px;
+  --w-display: ui-serif, Georgia, 'Times New Roman', serif;
+  --w-text-face: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--w-ink);
+  color: var(--w-text);
+  font-family: var(--w-text-face);
+}
+
+.watch-hero {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  overflow: clip;
+  isolation: isolate;
+}
+
+.watch-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 42%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(7, 7, 10, 0.92), rgba(7, 7, 10, 0));
+}
+
+/* --- Stage --------------------------------------------------------------- */
+
+.watch-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.watch-stage__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: scale(1.02);
+  transition:
+    opacity 620ms ease-out,
+    transform 1500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.watch-stage[data-ready='true'] .watch-stage__canvas {
+  opacity: 1;
+  transform: none;
+}
+
+.watch-stage__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: var(--w-space-4);
+  justify-items: center;
+  color: var(--w-muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+}
+
+.watch-stage__fallback svg {
+  width: min(46vw, 260px);
+  height: auto;
+  fill: none;
+  stroke: rgba(216, 171, 85, 0.4);
+  stroke-width: 1;
+}
+
+.watch-stage__fallback .fallback-meridian {
+  stroke: var(--w-gold);
+  stroke-width: 2;
+}
+
+.watch-stage__fallback .fallback-hand {
+  stroke: rgba(244, 239, 230, 0.72);
+  stroke-width: 2;
+}
+
+.watch-stage__fallback .fallback-hub {
+  fill: var(--w-gold);
+  stroke: none;
+}
+
+/* --- Preloader ----------------------------------------------------------- */
+
+.watch-preloader {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(58, 44, 28, 0.55), rgba(7, 7, 10, 0) 62%), var(--w-ink);
+  transition:
+    opacity 560ms ease-out,
+    visibility 0s linear 560ms;
+}
+
+.watch-preloader[data-hidden='true'] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.watch-preloader__mark {
+  width: 92px;
+  height: 92px;
+  margin-bottom: var(--w-space-3);
+  color: var(--w-gold);
+}
+
+.watch-preloader__mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.watch-preloader__ring {
+  fill: none;
+  stroke: rgba(216, 171, 85, 0.16);
+  stroke-width: 1;
+}
+
+.watch-preloader__gear {
+  transform-origin: 60px 60px;
+  animation: watch-gear 4.8s linear infinite;
+}
+
+.watch-preloader__gear rect {
+  fill: rgba(216, 171, 85, 0.44);
+}
+
+.watch-preloader__body {
+  fill: none;
+  stroke: rgba(216, 171, 85, 0.4);
+  stroke-width: 1;
+}
+
+.watch-preloader__hub {
+  fill: none;
+  stroke: rgba(216, 171, 85, 0.66);
+  stroke-width: 1;
+}
+
+.watch-preloader__sweep {
+  transform-origin: 60px 60px;
+  animation: watch-sweep 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.watch-preloader__sweep line {
+  stroke: var(--w-gold);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.watch-preloader__pin {
+  fill: var(--w-gold);
+}
+
+.watch-preloader__wordmark {
+  margin: 0;
+  font-family: var(--w-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+}
+
+.watch-preloader__model {
+  margin: 0;
+  color: var(--w-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+.watch-preloader__meter {
+  width: 132px;
+  height: 1px;
+  margin-top: var(--w-space-6);
+  background: rgba(216, 171, 85, 0.18);
+  overflow: hidden;
+}
+
+.watch-preloader__meter span {
+  display: block;
+  height: 100%;
+  background: var(--w-gold);
+  transition: width 220ms ease-out;
+}
+
+.watch-preloader__percent {
+  margin: 8px 0 0;
+  color: var(--w-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.28em;
+  font-variant-numeric: tabular-nums;
+}
+
+.watch-preloader__percent span {
+  margin-left: 2px;
+  color: var(--w-gold-dim);
+}
+
+@keyframes watch-gear {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes watch-sweep {
+  0% {
+    transform: rotate(-40deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(320deg);
+    opacity: 0;
+  }
+}
+
+/* --- Chrome and copy ----------------------------------------------------- */
+
+.watch-hero__top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--w-space-4);
+  padding: max(20px, env(safe-area-inset-top)) clamp(16px, 4vw, 56px) 0;
+  pointer-events: none;
+}
+
+.watch-wordmark {
+  font-family: var(--w-display);
+  font-size: 0.92rem;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+}
+
+.watch-hero__edition {
+  color: var(--w-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.watch-hero__copy {
+  position: absolute;
+  z-index: 3;
+  left: clamp(16px, 4vw, 56px);
+  bottom: clamp(96px, 12vh, 132px);
+  width: min(34rem, calc(100% - 32px));
+}
+
+.watch-hero__eyebrow {
+  margin: 0 0 var(--w-space-3);
+  color: var(--w-gold);
+  font-size: 0.68rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.watch-hero__copy h1 {
+  margin: 0;
+  font-family: var(--w-display);
+  font-size: clamp(2rem, 4.4vw, 3.35rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.watch-hero__lede {
+  max-width: 42ch;
+  margin: var(--w-space-4) 0 0;
+  color: var(--w-muted);
+  font-size: clamp(0.9rem, 1.1vw, 0.98rem);
+  line-height: 1.6;
+}
+
+.watch-hero__specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--w-space-2) var(--w-space-8);
+  margin: var(--w-space-6) 0 0;
+  padding-top: var(--w-space-4);
+  border-top: 1px solid rgba(244, 239, 230, 0.12);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.watch-hero__specs div {
+  display: flex;
+  gap: var(--w-space-2);
+  align-items: baseline;
+}
+
+.watch-hero__specs dt {
+  color: var(--w-gold);
+}
+
+.watch-hero__specs dd {
+  margin: 0;
+  color: var(--w-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.watch-hero__hint {
+  position: absolute;
+  z-index: 3;
+  right: clamp(16px, 4vw, 56px);
+  bottom: clamp(32px, 5vh, 48px);
+  margin: 0;
+  color: var(--w-muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.watch-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--w-space-2) var(--w-space-6);
+  padding: var(--w-space-4) clamp(16px, 4vw, 56px) max(20px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(244, 239, 230, 0.08);
+  color: var(--w-muted);
+  font-size: 0.64rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 720px) {
+  .watch-hero__edition {
+    display: none;
+  }
+
+  .watch-hero__copy {
+    bottom: clamp(72px, 10vh, 96px);
+  }
+
+  .watch-hero__copy h1 {
+    font-size: clamp(1.7rem, 4.4vw, 3.35rem);
+  }
+
+  .watch-hero__lede {
+    max-width: 32ch;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .watch-hero__specs {
+    gap: 6px 16px;
+    font-size: 0.62rem;
+  }
+
+  .watch-hero__hint {
+    right: auto;
+    left: clamp(16px, 4vw, 56px);
+    bottom: 28px;
+    font-size: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watch-preloader__gear,
+  .watch-preloader__sweep {
+    animation: none;
+  }
+
+  .watch-stage__canvas {
+    transform: none;
+    transition: opacity 200ms linear;
+  }
+}

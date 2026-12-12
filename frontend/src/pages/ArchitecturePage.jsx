@@ -1,0 +1,208 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useOutletContext } from 'react-router-dom'
+
+import { api } from '../api/client.js'
+import ArchitectureEditor from '../components/ArchitectureEditor.jsx'
+import ArchitectureRevisionPicker from '../components/ArchitectureRevisionPicker.jsx'
+import DataTable from '../components/DataTable.jsx'
+import FormField from '../components/FormField.jsx'
+import PageHeader from '../components/PageHeader.jsx'
+import useArchitecture from '../hooks/useArchitecture.js'
+import { NODE_KINDS } from '../lib/architecture.js'
+
+function MermaidSource({ projectId, path, revision }) {
+  const [view, setView] = useState('technical')
+  const diagram = useQuery({
+    queryKey: ['architecture-mermaid', projectId, revision.id, view],
+    queryFn: () => api.get(`${path}/${revision.id}/mermaid?view=${view}`),
+  })
+
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob([diagram.data.source], { type: 'text/plain;charset=utf-8' }),
+    )
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `architecture-r${revision.number}-${view}.mmd`
+    anchor.click()
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+  }
+
+  return (
+    <section className="panel stack">
+      <h3 className="panel-title">Mermaid source</h3>
+      <FormField id="architecture-diagram-view" label="Diagram view">
+        <select
+          className="field-control"
+          value={view}
+          onChange={(event) => setView(event.target.value)}
+        >
+          <option value="technical">Technical</option>
+          <option value="business">Business</option>
+        </select>
+      </FormField>
+      {diagram.isPending && <p role="status">Loading diagram source…</p>}
+      {diagram.isError && <p role="alert">{diagram.error.message}</p>}
+      {diagram.data && (
+        <>
+          <pre className="workspace-diagram">
+            <code>{diagram.data.source}</code>
+          </pre>
+          <div className="form-actions">
+            <button type="button" className="button" onClick={download}>
+              Download Mermaid
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+export default function ArchitecturePage() {
+  const workspace = useArchitecture()
+  const { baseline, latest, selected, revision, revisions, projectId, path } = workspace
+  const project = useOutletContext()
+  const queryClient = useQueryClient()
+  const [editing, setEditing] = useState(null)
+  const canApprove = ['approver', 'owner'].includes(project?.role)
+  const isEditing =
+    editing && editing.baselineId === baseline?.id && editing.revisionId === selected?.id
+  const canStart =
+    canApprove &&
+    Boolean(baseline) &&
+    revisions.isSuccess &&
+    (!latest || (latest.id === selected?.id && revision.isSuccess))
+  const current = revision.data
+
+  const save = useMutation({
+    mutationFn: (draft) => api.post(path, draft),
+    onSuccess: (result) => {
+      const key = ['architecture-revisions', projectId, result.baseline_id]
+      queryClient.setQueryData(key, (items = []) => [
+        result,
+        ...items.filter((item) => item.id !== result.id),
+      ])
+      queryClient.setQueryData(['architecture-revision', projectId, result.id], result)
+      workspace.selectRevision(result.id, result.baseline_id)
+      setEditing(null)
+      queryClient.invalidateQueries({ queryKey: key })
+    },
+    onError: (error, draft) => {
+      if (error.status === 409)
+        queryClient.invalidateQueries({
+          queryKey: ['architecture-revisions', projectId, draft.baseline_id],
+        })
+    },
+  })
+
+  const scope = baseline?.manifest.requirements ?? []
+  const scopeById = new Map(scope.map((item) => [item.version_id, item]))
+  const nodeById = new Map(current?.model.nodes.map((item) => [item.id, item.name]))
+  const components = [
+    { key: 'name', header: 'Component' },
+    { key: 'kind', header: 'Type', render: (row) => NODE_KINDS[row.kind] },
+    { key: 'responsibility', header: 'Responsibility' },
+    {
+      key: 'requirements',
+      header: 'Baseline requirements',
+      sortable: false,
+      render: (row) =>
+        row.requirement_version_ids.map((id) => {
+          const requirement = scopeById.get(id)
+          return (
+            <p key={id}>
+              <code>
+                {requirement.key} v{requirement.version_number}
+              </code>
+            </p>
+          )
+        }),
+    },
+  ]
+  const connections = [
+    { key: 'source_id', header: 'From', render: (row) => nodeById.get(row.source_id) },
+    { key: 'target_id', header: 'To', render: (row) => nodeById.get(row.target_id) },
+    { key: 'label', header: 'Connection' },
+  ]
+  const revisionQuery = current ? `?baseline=${baseline.id}&revision=${current.id}` : ''
+
+  return (
+    <div className="section-stack">
+      <PageHeader
+        title="Architecture"
+        description="Review components and planned tests against the exact requirement versions in a sealed baseline."
+      />
+      <ArchitectureRevisionPicker workspace={workspace} />
+      {canStart && !isEditing && (
+        <div className="form-actions">
+          <button
+            className="button button--primary"
+            type="button"
+            onClick={() => {
+              save.reset()
+              setEditing({
+                baselineId: baseline.id,
+                revisionId: selected?.id,
+                number: selected?.number ?? 0,
+              })
+            }}
+          >
+            {latest ? 'Draft next revision' : 'Draft first revision'}
+          </button>
+        </div>
+      )}
+      {isEditing && (
+        <ArchitectureEditor
+          key={`${editing.baselineId}-${editing.number}`}
+          model={current?.model}
+          scope={scope}
+          onSave={(model) =>
+            save.mutate({
+              baseline_id: editing.baselineId,
+              expected_revision: editing.number,
+              model,
+            })
+          }
+          onCancel={() => setEditing(null)}
+          saving={save.isPending}
+          error={save.error?.message}
+        />
+      )}
+      {selected && revision.isPending && <p role="status">Loading architecture…</p>}
+      {revision.isError && <p role="alert">{revision.error.message}</p>}
+      {current && !isEditing && (
+        <>
+          <section className="panel stack">
+            <h2>
+              B{baseline.version} · Revision {current.number}
+            </h2>
+            <p className="note workspace-text">
+              Reviewed model hash · <code>{current.hash}</code>
+            </p>
+            <div className="form-actions">
+              <Link to={`../trace-links${revisionQuery}`}>View trace matrix</Link>
+              <Link to={`../tests${revisionQuery}`}>View planned tests</Link>
+            </div>
+          </section>
+          <DataTable
+            caption="Architecture components"
+            columns={components}
+            rows={current.model.nodes}
+          />
+          <DataTable
+            caption="Component connections"
+            columns={connections}
+            rows={current.model.connections.map((edge) => ({
+              ...edge,
+              id: `${edge.source_id}-${edge.target_id}-${edge.label}`,
+            }))}
+            emptyText="No component connections in this revision."
+          />
+          <MermaidSource projectId={projectId} path={path} revision={current} />
+        </>
+      )}
+    </div>
+  )
+}
