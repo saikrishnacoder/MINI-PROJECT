@@ -254,7 +254,8 @@ def test_removal_records_existing_working_draft_and_blocks_newer_draft_until_rea
     deposit = b1["manifest"]["requirements"][1]
     requirement_url = f"{path}/requirements/{deposit['requirement_id']}"
     changed = client.patch(
-        requirement_url, headers=owner,
+        requirement_url,
+        headers=owner,
         json={"expected_version": 2, "text": "A working draft for the deposit."},
     )
     assert changed.status_code == 200, changed.text
@@ -263,30 +264,59 @@ def test_removal_records_existing_working_draft_and_blocks_newer_draft_until_rea
         "rationale": "The salon will handle payment after the appointment.",
         "operations": [{"operation": "remove", "version_id": deposit["version_id"]}],
     }
-    created = client.post(f"{path}/changes", headers=owner, json={
-        "baseline_id": b1["id"], "architecture_revision_id": model["id"], "proposal": proposal,
-    })
+    created = client.post(
+        f"{path}/changes",
+        headers=owner,
+        json={
+            "baseline_id": b1["id"],
+            "architecture_revision_id": model["id"],
+            "proposal": proposal,
+        },
+    )
     assert created.status_code == 201, created.text
     url = f"{path}/changes/{created.json()['id']}"
     run = _analyze(url, owner)
     assert run["snapshot"]["working_versions"][0]["number"] == 3
     later = client.patch(
-        requirement_url, headers=owner,
+        requirement_url,
+        headers=owner,
         json={"expected_version": 3, "text": "A newer draft for the deposit."},
     )
     assert later.status_code == 200, later.text
-    assert client.post(f"{url}/review", headers=owner, json={
-        "expected_hash": run["hash"], "decision": "approved",
-    }).status_code == 409
-    updated = client.patch(url, headers=owner, json={
-        "expected_revision": 1, "architecture_revision_id": model["id"], "proposal": proposal,
-    })
+    assert (
+        client.post(
+            f"{url}/review",
+            headers=owner,
+            json={
+                "expected_hash": run["hash"],
+                "decision": "approved",
+            },
+        ).status_code
+        == 409
+    )
+    updated = client.patch(
+        url,
+        headers=owner,
+        json={
+            "expected_revision": 1,
+            "architecture_revision_id": model["id"],
+            "proposal": proposal,
+        },
+    )
     assert updated.status_code == 200, updated.text
     new_run = _analyze(url, owner, revision=2)
     assert new_run["snapshot"]["working_versions"][0]["number"] == 4
-    assert client.post(f"{url}/review", headers=owner, json={
-        "expected_hash": new_run["hash"], "decision": "approved",
-    }).status_code == 200
+    assert (
+        client.post(
+            f"{url}/review",
+            headers=owner,
+            json={
+                "expected_hash": new_run["hash"],
+                "decision": "approved",
+            },
+        ).status_code
+        == 200
+    )
     applied = client.post(f"{url}/apply", headers=owner, json={"expected_hash": new_run["hash"]})
     assert applied.status_code == 200, applied.text
     historical, latest = client.get(f"{path}/baselines", headers=owner).json()
