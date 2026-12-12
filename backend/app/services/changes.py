@@ -317,7 +317,9 @@ def _check_requirement_heads(
         raise ChangeConflict(
             "A targeted working version changed. Save the proposal and analyze it again."
         )
-    return {item.baseline_version_id: live[item.requirement_id] for item in snapshot.working_versions}
+    return {
+        item.baseline_version_id: live[item.requirement_id] for item in snapshot.working_versions
+    }
 
 
 def review_change(
