@@ -14,6 +14,7 @@ CANNED: dict[str, str] = {
         '{"items": [{"title": "Harness self-check", '
         '"detail": "The AI runner executed the smoke_test task."}]}'
     ),
+    "audit_project_nfr": '{"items": []}',
 }
 
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
@@ -110,6 +111,23 @@ class FakeClient:
         if self.task == "extract_requirements":
             derived = _extract_requirements_reply(user)
             return derived if derived is not None else '{"items": []}'
+        if self.task == "audit_requirement":
+            text = _intake_text(user) or ""
+            unclear = re.search(
+                r"\b(quickly|easily|as needed|user-friendly)\b", text, re.IGNORECASE
+            )
+            findings = []
+            if unclear:
+                findings.append(
+                    {
+                        "type": "ambiguity",
+                        "severity": "medium",
+                        "evidence": unclear.group(),
+                        "suggestion": "State an observable criterion for this term.",
+                        "confidence": 0.8,
+                    }
+                )
+            return json.dumps({"findings": findings})
         return CANNED.get(self.task or "default", CANNED["default"])
 
 

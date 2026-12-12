@@ -4,6 +4,7 @@ import { Link, useOutletContext } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import ArchitectureEditor from '../components/ArchitectureEditor.jsx'
+import ArchitectureMap from '../components/ArchitectureMap.jsx'
 import ArchitectureRevisionPicker from '../components/ArchitectureRevisionPicker.jsx'
 import DataTable from '../components/DataTable.jsx'
 import FormField from '../components/FormField.jsx'
@@ -75,6 +76,17 @@ export default function ArchitecturePage() {
     revisions.isSuccess &&
     (!latest || (latest.id === selected?.id && revision.isSuccess))
   const current = revision.data
+  const layoutKey = `tenor.architecture.layout.${projectId}.${baseline?.id}`
+
+  function startEditing(selectedId) {
+    save.reset()
+    setEditing({
+      baselineId: baseline.id,
+      revisionId: selected?.id,
+      number: selected?.number ?? 0,
+      selectedId,
+    })
+  }
 
   const save = useMutation({
     mutationFn: (draft) => api.post(path, draft),
@@ -137,18 +149,7 @@ export default function ArchitecturePage() {
       <ArchitectureRevisionPicker workspace={workspace} />
       {canStart && !isEditing && (
         <div className="form-actions">
-          <button
-            className="button button--primary"
-            type="button"
-            onClick={() => {
-              save.reset()
-              setEditing({
-                baselineId: baseline.id,
-                revisionId: selected?.id,
-                number: selected?.number ?? 0,
-              })
-            }}
-          >
+          <button className="button button--primary" type="button" onClick={() => startEditing()}>
             {latest ? 'Draft next revision' : 'Draft first revision'}
           </button>
         </div>
@@ -157,6 +158,8 @@ export default function ArchitecturePage() {
         <ArchitectureEditor
           key={`${editing.baselineId}-${editing.number}`}
           model={current?.model}
+          layoutKey={layoutKey}
+          initialSelection={editing.selectedId}
           scope={scope}
           onSave={(model) =>
             save.mutate({
@@ -186,6 +189,12 @@ export default function ArchitecturePage() {
               <Link to={`../tests${revisionQuery}`}>View planned tests</Link>
             </div>
           </section>
+          <ArchitectureMap
+            key={current.id}
+            model={current.model}
+            layoutKey={layoutKey}
+            onEdit={canStart ? startEditing : undefined}
+          />
           <DataTable
             caption="Architecture components"
             columns={components}

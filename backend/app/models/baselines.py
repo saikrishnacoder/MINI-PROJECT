@@ -17,8 +17,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-APPROVAL_DECISIONS = ("approved", "rejected", "abstained")
-
 
 class Baseline(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     """An immutable snapshot of agreed requirement versions."""
@@ -71,6 +69,8 @@ class Approval(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         UniqueConstraint(
             "baseline_id", "stakeholder_id", name="uq_approvals_baseline_id_stakeholder_id"
         ),
+        UniqueConstraint("baseline_id", "approver_id", name="uq_approvals_baseline_id_approver_id"),
+        CheckConstraint("num_nonnulls(stakeholder_id, approver_id) = 1", name="signer"),
         CheckConstraint(
             "decision IN ('approved', 'rejected', 'abstained')",
             name="decision",
@@ -84,10 +84,12 @@ class Approval(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         ForeignKey("baselines.id", ondelete="CASCADE"),
         nullable=False,
     )
-    stakeholder_id: Mapped[uuid.UUID] = mapped_column(
+    stakeholder_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("stakeholders.id", ondelete="CASCADE"),
-        nullable=False,
+    )
+    approver_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
     )
     decision: Mapped[str] = mapped_column(String(20), nullable=False)
     comment: Mapped[str | None] = mapped_column(Text)

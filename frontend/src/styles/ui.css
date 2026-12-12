@@ -1,0 +1,143 @@
+.tenor-brand {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 9px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.46rem;
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 1;
+}
+
+.tenor-brand:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tenor-mark {
+  display: inline-flex;
+  width: 31px;
+  height: 31px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 8px;
+  background: var(--text);
+}
+
+.tenor-mark i {
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--highlight);
+  transform: skewY(-28deg);
+}
+
+.tenor-mark i:first-child,
+.tenor-mark i:last-child {
+  height: 9px;
+}
+
+.sidebar .tenor-mark {
+  background: #cafa87;
+}
+
+.sidebar .tenor-mark i {
+  background: #19382a;
+}
+
+.ui-button {
+  --button-main: #cafa87;
+  --button-hover: #dcffa6;
+  --button-ink: #182a1c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.studio {
+  --button-line: #456254;
+  --button-outline-hover: #263d32;
+}
+
+.trial-shell {
+  --button-line: #afbfad;
+  --button-outline-hover: #edf1e5;
+}
+
+.ui-button svg {
+  flex: none;
+}
+
+.ui-button--default {
+  min-height: 48px;
+  padding: 9px 17px;
+}
+
+.ui-button--small {
+  min-height: 39px;
+  padding: 7px 13px;
+}
+
+.ui-button--icon {
+  width: 38px;
+  height: 36px;
+  padding: 0;
+}
+
+.ui-button--primary,
+.ui-button--primary:hover {
+  background: var(--button-main);
+  color: var(--button-ink);
+}
+
+.ui-button--primary:hover {
+  background: var(--button-hover);
+}
+
+.ui-button--primary:active {
+  background: #b7e575;
+}
+
+.ui-button--outline,
+.ui-button--ghost {
+  background: transparent;
+  color: inherit;
+}
+
+.ui-button--outline {
+  border-color: var(--button-line, var(--border-strong));
+}
+
+.ui-button--outline:hover,
+.ui-button--ghost:hover {
+  background: var(--button-outline-hover, var(--surface-muted));
+  color: inherit;
+}
+
+.ui-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ui-button:hover {
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-button {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+}

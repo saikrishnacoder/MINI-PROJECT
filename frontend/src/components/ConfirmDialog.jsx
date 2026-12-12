@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 /**
  * Confirmation built on the native dialog element. Esc and the cancel button
@@ -10,7 +10,9 @@ import { useEffect, useRef } from 'react'
  * @param {string} props.message
  * @param {string} [props.confirmLabel]
  * @param {string} [props.cancelLabel]
+ * @param {boolean} [props.confirmDisabled]
  * @param {boolean} [props.danger]
+ * @param {import('react').ReactNode} [props.children]
  * @param {() => void} props.onConfirm
  * @param {() => void} props.onCancel
  * @returns {import('react').ReactElement}
@@ -21,11 +23,16 @@ export default function ConfirmDialog({
   message,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
+  confirmDisabled = false,
   danger = false,
+  children,
   onConfirm,
   onCancel,
 }) {
   const dialogRef = useRef(null)
+  const cancelRef = useRef(null)
+  const titleId = useId()
+  const messageId = useId()
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -37,6 +44,7 @@ export default function ConfirmDialog({
       } else {
         dialog.setAttribute('open', '')
       }
+      cancelRef.current.focus()
     } else if (!open && dialog.open) {
       if (typeof dialog.close === 'function') {
         dialog.close()
@@ -56,19 +64,24 @@ export default function ConfirmDialog({
       ref={dialogRef}
       className="dialog"
       onCancel={handleCancel}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
     >
-      <h2 className="dialog-title" id="dialog-title">
+      <h2 className="dialog-title" id={titleId}>
         {title}
       </h2>
-      <p className="dialog-message">{message}</p>
+      <p className="dialog-message" id={messageId}>
+        {message}
+      </p>
+      {children}
       <div className="dialog-actions">
-        <button type="button" className="button" onClick={onCancel}>
+        <button ref={cancelRef} type="button" className="button" onClick={onCancel}>
           {cancelLabel}
         </button>
         <button
           type="button"
           className={`button ${danger ? 'button--danger' : 'button--primary'}`}
+          disabled={confirmDisabled}
           onClick={onConfirm}
         >
           {confirmLabel}

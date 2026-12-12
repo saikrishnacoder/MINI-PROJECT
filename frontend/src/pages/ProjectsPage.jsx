@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -7,7 +7,9 @@ import AppHeader from '../components/AppHeader.jsx'
 import DataTable from '../components/DataTable.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import PageState from '../components/PageState.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
+import { trackEvent } from '../lib/analytics.js'
 
 const amountFormat = new Intl.NumberFormat('en-IN', {
   minimumFractionDigits: 2,
@@ -78,14 +80,19 @@ export default function ProjectsPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [formOpen, setFormOpen] = useState(false)
+  const titleInput = useRef(null)
   const [values, setValues] = useState(EMPTY_VALUES)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [createdTitle, setCreatedTitle] = useState('')
+  const [cursors, setCursors] = useState([null])
+  const cursor = cursors.at(-1)
 
   const projectsQuery = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => api.get('/projects'),
+    queryKey: ['projects', cursor],
+    queryFn: () =>
+      api.get(cursor ? `/projects/page?after=${encodeURIComponent(cursor)}` : '/projects/page'),
   })
 
   useEffect(() => {
@@ -94,7 +101,12 @@ export default function ProjectsPage() {
     }
   }, [projectsQuery.error, navigate])
 
-  const projects = projectsQuery.data ?? []
+  const projects = projectsQuery.data?.items ?? []
+  const nextCursor = projectsQuery.data?.next_cursor
+
+  useEffect(() => {
+    if (formOpen) titleInput.current?.focus()
+  }, [formOpen])
 
   const update = (field) => (event) => {
     const value = field === 'ai_enabled' ? event.target.checked : event.target.value
@@ -123,6 +135,9 @@ export default function ProjectsPage() {
       })
       setValues(EMPTY_VALUES)
       setFormOpen(false)
+      setCreatedTitle(values.title.trim())
+      trackEvent('project_created')
+      setCursors([null])
       await queryClient.invalidateQueries({ queryKey: ['projects'] })
     } catch (error) {
       setFormError(error.message)
@@ -135,20 +150,27 @@ export default function ProjectsPage() {
     <div className="app-shell app-shell--plain">
       <div className="app-main">
         <AppHeader context="Projects" />
-        <div className="page">
+        <main className="page" id="main-content" tabIndex={-1}>
           <PageHeader
             title="Projects"
             description="Each project holds its own requirements, baselines, trace links and change history."
             actions={
-              <button
-                type="button"
-                className={formOpen ? 'button' : 'button button--primary'}
-                onClick={() => setFormOpen((open) => !open)}
-              >
-                {formOpen ? 'Cancel' : 'New project'}
-              </button>
+              (formOpen || projects.length > 0) && (
+                <button
+                  type="button"
+                  className={formOpen ? 'button' : 'button button--primary'}
+                  onClick={() => setFormOpen((open) => !open)}
+                >
+                  {formOpen ? 'Cancel' : 'New project'}
+                </button>
+              )
             }
           />
+          {createdTitle && (
+            <p className="inline-message" role="status">
+              Created {createdTitle}.
+            </p>
+          )}
 
           {formOpen ? (
             <div className="panel section-stack">
@@ -162,6 +184,7 @@ export default function ProjectsPage() {
 
                 <FormField id="project-title" label="Title" error={errors.title}>
                   <input
+                    ref={titleInput}
                     className="field-control"
                     type="text"
                     maxLength={200}
@@ -230,39 +253,87 @@ export default function ProjectsPage() {
           ) : null}
 
           {projectsQuery.isLoading ? (
-            <div className="panel loading-lines" aria-label="Loading projects">
+            <div className="panel loading-lines" role="status" aria-label="Loading projects">
               <div className="loading-line" />
               <div className="loading-line" />
               <div className="loading-line loading-line--short" />
             </div>
           ) : projectsQuery.isError ? (
-            <div className="inline-message inline-message--error" role="alert">
-              {projectsQuery.error.message}{' '}
-              <button
-                type="button"
-                className="button button--quiet"
-                onClick={() => projectsQuery.refetch()}
-              >
-                Try again
-              </button>
-            </div>
+            <PageState title="Projects could not load" message={projectsQuery.error.message} error>
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="button button--quiet"
+                  onClick={() => projectsQuery.refetch()}
+                >
+                  Try again
+                </button>
+                {cursor && (
+                  <button
+                    className="button button--quiet"
+                    type="button"
+                    onClick={() => setCursors([null])}
+                  >
+                    First page
+                  </button>
+                )}
+              </div>
+            </PageState>
+          ) : !projects.length && !cursor ? (
+            <PageState
+              title="No projects yet"
+              message="Create a project to start collecting requirements."
+            >
+              {!formOpen && (
+                <button
+                  type="button"
+                  className="button button--primary"
+                  onClick={() => setFormOpen(true)}
+                >
+                  New project
+                </button>
+              )}
+            </PageState>
           ) : (
             <>
               <div className="table-meta">
                 <span>
                   {projects.length} {projects.length === 1 ? 'project' : 'projects'}
                 </span>
-                {projects.length > 1 ? <span>Click a column heading to sort.</span> : null}
+                {projects.length > 1 ? (
+                  <span>Click a column heading to sort this page.</span>
+                ) : null}
               </div>
               <DataTable
                 caption="Projects you belong to"
                 columns={columns}
                 rows={projects}
-                emptyText="No projects yet. Use New project to create the first one."
+                emptyText="No projects on this page. Use Previous to go back."
               />
+              {(nextCursor || cursor) && (
+                <nav className="form-actions" aria-label="Project pages">
+                  <button
+                    className="button"
+                    type="button"
+                    disabled={!cursor}
+                    onClick={() => setCursors((pages) => pages.slice(0, -1))}
+                  >
+                    Previous
+                  </button>
+                  <span aria-live="polite">Page {cursors.length}</span>
+                  <button
+                    className="button"
+                    type="button"
+                    disabled={!nextCursor}
+                    onClick={() => setCursors((pages) => [...pages, nextCursor])}
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
             </>
           )}
-        </div>
+        </main>
       </div>
     </div>
   )

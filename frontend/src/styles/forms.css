@@ -136,7 +136,8 @@ textarea.field-control {
 }
 
 .button--primary:active {
-  background: #063a6e;
+  background: var(--accent-pressed);
+  color: #fff;
 }
 
 .button--danger {

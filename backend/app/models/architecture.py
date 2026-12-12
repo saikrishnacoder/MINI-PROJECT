@@ -19,10 +19,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-COMPONENT_TYPES = ("service", "module", "datastore", "ui", "external_system")
-DIAGRAM_TYPES = ("context", "container", "sequence", "er", "other")
-ADR_STATUSES = ("proposed", "accepted", "rejected", "superseded", "deprecated")
-
 
 class ArchitectureRevision(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     """A reviewed model and typed trace registry pinned to one sealed baseline."""

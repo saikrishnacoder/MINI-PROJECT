@@ -122,7 +122,7 @@ function stubApi({ suggestions = [explicitSuggestion, questionSuggestion], accep
 describe('intake screen', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    saveSession('token-abc', 'owner@example.com')
+    saveSession('owner@example.com')
     vi.stubGlobal('fetch', vi.fn())
   })
 

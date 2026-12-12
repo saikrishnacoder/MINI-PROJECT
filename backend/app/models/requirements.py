@@ -16,21 +16,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-REQUIREMENT_TYPES = ("functional", "non_functional", "constraint")
-REQUIREMENT_PRIORITIES = ("low", "medium", "high", "critical")
-REQUIREMENT_STATUSES = ("draft", "in_review", "approved", "rejected", "superseded")
-PROVENANCES = (
-    "human",
-    "ai",
-    "imported",
-    "explicit",
-    "derived",
-    "assumption",
-    "recommendation",
-    "open_question",
-)
-VALIDATION_STATUSES = ("unvalidated", "confirmed", "rejected")
-
 
 class Requirement(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     """The stable identity of a requirement; wording lives in its versions."""
@@ -38,6 +23,7 @@ class Requirement(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     __tablename__ = "requirements"
     __table_args__ = (
         UniqueConstraint("project_id", "key", name="uq_requirements_project_id_key"),
+        UniqueConstraint("project_id", "id", name="uq_requirements_project_id_id"),
         CheckConstraint(
             "type IN ('functional', 'non_functional', 'constraint')",
             name="type",

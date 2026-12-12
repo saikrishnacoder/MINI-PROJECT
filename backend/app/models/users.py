@@ -21,7 +21,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-PROJECT_STATUSES = ("active", "archived")
 PROJECT_ROLES = ("viewer", "editor", "approver", "owner")
 ROLE_LEVELS = {role: level for level, role in enumerate(PROJECT_ROLES)}
 
@@ -73,6 +72,7 @@ class Project(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         ),
         CheckConstraint("next_requirement_number >= 1", name="requirement_counter_positive"),
         Index("ix_projects_owner_id", "owner_id"),
+        Index("ix_projects_recent", "created_at", "id"),
     )
 
     owner_id: Mapped[uuid.UUID] = mapped_column(

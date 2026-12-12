@@ -5,7 +5,7 @@
  * pointer (2-3%), which reads as attention rather than a floating product shot.
  */
 
-export const PARALLAX_STRENGTH = 0.025
+const PARALLAX_STRENGTH = 0.025
 
 /**
  * @param {{x?: number, y?: number} | null | undefined} pointer normalised -1..1, y down

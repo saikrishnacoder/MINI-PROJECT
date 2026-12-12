@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, api, clearSession, getAccessToken, saveSession } from './client.js'
+import { ApiError, api, clearSession, getSessionEmail, saveSession } from './client.js'
 
 /**
  * @param {number} status
@@ -17,6 +17,7 @@ function jsonResponse(status, body) {
 describe('api client', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    clearSession()
     vi.stubGlobal('fetch', vi.fn())
   })
 
@@ -24,8 +25,8 @@ describe('api client', () => {
     vi.unstubAllGlobals()
   })
 
-  it('attaches the saved bearer token and serialises the JSON body', async () => {
-    saveSession('token-123', 'owner@example.com')
+  it('sends cookies and the browser request header with a JSON mutation', async () => {
+    saveSession('owner@example.com')
     fetch.mockResolvedValueOnce(jsonResponse(200, { id: 'p1' }))
 
     await api.post('/projects', { title: 'Atlas' })
@@ -33,18 +34,20 @@ describe('api client', () => {
     const [url, options] = fetch.mock.calls[0]
     expect(url).toBe('/api/v1/projects')
     expect(options.method).toBe('POST')
-    expect(options.headers.Authorization).toBe('Bearer token-123')
+    expect(options.credentials).toBe('include')
+    expect(options.headers.Authorization).toBeUndefined()
+    expect(options.headers['X-Tenor-Request']).toBe('1')
     expect(options.headers['Content-Type']).toBe('application/json')
     expect(options.body).toBe('{"title":"Atlas"}')
   })
 
-  it('omits the bearer token when auth is disabled', async () => {
-    saveSession('token-123', 'owner@example.com')
+  it('omits cookies when auth is disabled', async () => {
+    saveSession('owner@example.com')
     fetch.mockResolvedValueOnce(jsonResponse(200, { access_token: 'new' }))
 
     await api.post('/auth/login', { email: 'a@b.c', password: 'secret123' }, { auth: false })
 
-    expect(fetch.mock.calls[0][1].headers.Authorization).toBeUndefined()
+    expect(fetch.mock.calls[0][1].credentials).toBe('omit')
   })
 
   it('throws an ApiError carrying the status and the FastAPI detail string', async () => {
@@ -70,12 +73,12 @@ describe('api client', () => {
   })
 
   it('clears the stored session on a 401 response', async () => {
-    saveSession('stale-token', 'owner@example.com')
+    saveSession('owner@example.com')
     fetch.mockResolvedValueOnce(jsonResponse(401, { detail: 'Invalid or expired token.' }))
 
     await expect(api.get('/projects')).rejects.toMatchObject({ status: 401 })
 
-    expect(getAccessToken()).toBeNull()
+    expect(getSessionEmail()).toBeNull()
   })
 
   it('reports an unreachable API with status 0', async () => {

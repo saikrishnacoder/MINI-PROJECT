@@ -18,6 +18,7 @@ from app.schemas.requirements import (
     RequirementVersionResponse,
 )
 from app.services import requirements as service
+from app.services.audit_rules import active_rule_items, evaluate_rules
 from app.services.requirements import (
     CurrentRequirement,
     ValidationNotAllowed,
@@ -31,10 +32,13 @@ editor_project = require_project_role(minimum_role="editor")
 approver_project = require_project_role(minimum_role="approver")
 
 
-def requirement_response(item: CurrentRequirement) -> RequirementResponse:
+def requirement_response(
+    item: CurrentRequirement, rule_quality_score: int | None = None
+) -> RequirementResponse:
     """Flatten a requirement and its newest version into one response."""
     requirement = item.requirement
     return RequirementResponse(
+        rule_quality_score=rule_quality_score,
         id=requirement.id,
         project_id=requirement.project_id,
         key=requirement.key,
@@ -67,13 +71,13 @@ def _history(session: Session, requirement: Requirement) -> list[RequirementVers
 
 def _latest_version(session: Session, requirement: Requirement) -> RequirementVersion:
     """Return the newest version; every requirement has at least one."""
-    history = _history(session, requirement)
-    if not history:
+    version = service.get_latest_version(session, requirement.id)
+    if version is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Requirement has no version",
         )
-    return history[-1]
+    return version
 
 
 def _current(session: Session, requirement: Requirement) -> CurrentRequirement:
@@ -110,7 +114,9 @@ def list_requirements(
     session: Session = Depends(get_session),
 ) -> list[RequirementResponse]:
     """List every requirement with its current version; viewers and above."""
-    return [requirement_response(item) for item in service.list_current(session, project_id)]
+    items = service.list_current(session, project_id)
+    scores = evaluate_rules(active_rule_items(items), include_findings=False).version_scores
+    return [requirement_response(item, scores.get(item.version.id)) for item in items]
 
 
 @router.get("/{requirement_id}")

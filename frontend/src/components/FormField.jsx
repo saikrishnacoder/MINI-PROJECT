@@ -16,14 +16,15 @@ import { cloneElement, isValidElement } from 'react'
 export default function FormField({ id, label, children, error, hint, optional = false }) {
   const hintId = hint ? `${id}-hint` : undefined
   const errorId = error ? `${id}-error` : undefined
-  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
-
   let control = children
   if (isValidElement(children)) {
+    const describedBy = [children.props['aria-describedby'], hintId, errorId]
+      .filter(Boolean)
+      .join(' ')
     control = cloneElement(children, {
       id,
-      'aria-invalid': error ? true : undefined,
-      'aria-describedby': describedBy,
+      'aria-invalid': error ? true : children.props['aria-invalid'],
+      'aria-describedby': describedBy || undefined,
     })
   }
 

@@ -2,9 +2,9 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select, tuple_
+from sqlalchemy.orm import Session, load_only
 
 from app.api.deps import get_current_user, require_project_role
 from app.db import get_session
@@ -12,6 +12,8 @@ from app.models.users import Project, ProjectMember, User
 from app.schemas.projects import (
     ProjectCreateRequest,
     ProjectDetail,
+    ProjectListItem,
+    ProjectPage,
     ProjectPatchRequest,
     ProjectResponse,
 )
@@ -63,6 +65,47 @@ def list_projects(
         .all()
     )
     return [ProjectResponse.model_validate(project) for project in projects]
+
+
+@router.get("/page")
+def page_projects(
+    limit: int = Query(default=25, ge=1, le=100),
+    after: uuid.UUID | None = None,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> ProjectPage:
+    """Read a bounded page of the caller's projects, newest first."""
+    visible = (
+        select(Project)
+        .options(
+            load_only(
+                Project.id,
+                Project.title,
+                Project.status,
+                Project.budget_limit,
+                Project.deadline,
+                Project.ai_enabled,
+                Project.created_at,
+            )
+        )
+        .join(ProjectMember, ProjectMember.project_id == Project.id)
+        .where(ProjectMember.user_id == current_user.id)
+    )
+    if after is not None:
+        anchor = session.scalar(visible.where(Project.id == after))
+        if anchor is None:
+            raise HTTPException(status_code=404, detail="Project page cursor not found")
+        visible = visible.where(
+            tuple_(Project.created_at, Project.id) < tuple_(anchor.created_at, anchor.id)
+        )
+    projects = session.scalars(
+        visible.order_by(Project.created_at.desc(), Project.id.desc()).limit(limit + 1)
+    ).all()
+    items = projects[:limit]
+    return ProjectPage(
+        items=[ProjectListItem.model_validate(project) for project in items],
+        next_cursor=items[-1].id if len(projects) > limit else None,
+    )
 
 
 @router.get("/{project_id}")

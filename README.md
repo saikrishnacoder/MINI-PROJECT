@@ -15,8 +15,15 @@ baseline, reviewed architecture, and controlled changes to the approved scope.
 - **Auth** provides registration, login, and authenticated project access.
 - **Projects** provides project creation, membership-scoped reads, and role-checked edits.
 - **Requirements** assigns per-project IDs, appends versions, and records decisions by authorized reviewers.
+- **Audit** runs deterministic quality checks, audits one requirement version with
+  AI, and checks the project for missing NFRs. Applying a reviewed EARS rewrite
+  appends a new draft version. NFR recommendations stay in the review queue.
 - **Intake** checks extracted source quotes, stores suggestions, and records human adoption or clarification.
-- **Baselines** previews and seals B1 against the reviewed scope hash.
+- **Clarifications** tracks Intake and manually entered questions, links them to
+  requirements, and records the answers that unblock baseline sealing.
+- **Baselines** seals reviewed scope with an approval and an audit event, verifies
+  the SHA-256 digest against stored requirement versions, and compares any two
+  verified baselines by requirement key.
 - **Architecture** saves reviewed model revisions tied to sealed baselines and projects Mermaid source.
 - **Trace links and tests** show planned verification coverage by requirement version and architecture revision.
 - **Changes and impact** save add, edit, and remove proposals against a sealed baseline and its reviewed architecture revision. Impact reports preserve trace paths, coverage gaps, and optional estimate assumptions. Approval covers one frozen report. Applying it creates a new sealed baseline.
@@ -77,22 +84,26 @@ py -3.12 -m venv .venv
 ```powershell
 # Web terminal, from the repository root
 Set-Location frontend
-npm.cmd install
+npm.cmd ci
 npm.cmd run dev
 ```
+
+Open [Tenor locally](http://localhost:5173/). The guest workspace at
+`/trial` runs with the frontend alone. Private projects use the
+`/api` proxy to the local backend.
 
 ## Salon demo
 
 1. Create an account and a **Salon Booking** project with AI enabled. The example
    environment uses the deterministic fake provider and needs no API key.
 2. In **Intake**, choose **Load salon brief** and then **Extract candidates**.
-   Accept the three requirement candidates. Answer the deposit question with
-   “Use a 20% deposit.”
+   Accept the three requirement candidates. In **Clarifications**, link the deposit
+   question to the deposit requirement and resolve it with “Use a 20% deposit.”
 3. In **Requirements**, open each requirement's history, edit it to add an
-   acceptance criterion, and save a new version. Verify online booking by checking
+   acceptance criterion and rationale, and save a new version. Verify online booking by checking
    for a booking reference, deposits by checking that booking confirmation follows a
    successful deposit, and availability by checking that blocked slots disappear.
-4. Confirm each latest version as the project owner. In **Baselines**, review the
+4. Confirm each latest version as the project owner or an approver. In **Baselines**, review the
    candidate, choose **Approve and seal B1**, and confirm the dialog. The saved
    baseline retains the reviewed versions, constraints and clarification answer.
 5. In **Architecture**, choose **Draft first revision**. Add components such as
@@ -147,9 +158,44 @@ setup, create it once with `docker compose exec db createdb -U tenor tenor_test`
 `backend/.env.example` lists the variables the application reads. Copy it to
 `backend/.env`; never commit the real file.
 
+For a production deployment, set `ENVIRONMENT=production`, use HTTPS, and
+generate a unique JWT signing secret. Serve `/api/v1` through the web origin
+or configure the exact trusted frontend origins in `CORS_ORIGINS`. The
+browser session uses an HttpOnly, SameSite=Strict cookie with a 30-minute
+default lifetime. Production sets the Secure flag. Keep provider credentials
+in backend secret storage. The frontend build exposes only the public
+`VITE_API_BASE_URL` and `VITE_ANALYTICS_ENABLED` settings.
+
+The authentication rate limit counts requests per client IP and API worker.
+For a multi-worker deployment, enforce a shared limit at the reverse proxy
+or gateway and only trust forwarding headers from that proxy. Keep
+PostgreSQL on a private network and provision a least-privilege runtime role,
+with a separate role for migrations. When real AI providers are enabled,
+project content used in a prompt is sent to the configured provider.
+
+## Performance
+
+The browser loads workspace screens on demand. The landing illustration
+uses a CSS preview while the Three.js scene loads when it enters the
+viewport. Browsers that request data savings keep the CSS version.
+
+The project workspace requests 25 projects per page from
+`GET /api/v1/projects/page` and only fetches the next page when requested.
+The existing `GET /api/v1/projects` response remains available to API clients.
+Apply migration `0015_list_indexes` as part of the normal release workflow.
+
+API responses expose application response time through `Server-Timing`.
+Server logs record slow requests and 5xx responses by route template.
+`SLOW_REQUEST_MS` sets the slow-request threshold and defaults to 500 ms.
+Use these timings alongside database and connection-pool metrics during
+a load test. AI runs still wait for providers in the request. Moving those
+runs to a durable worker queue requires a job status API and retry semantics
+that preserve the existing review and execution history.
+
 ## Documentation
 
-- `docs/architecture.md` — business, technical, engineering and sequence views
+- [Architecture](docs/architecture.md) covers the product, technical design and sequence diagrams.
+- [Frontend conventions and publishing](docs/frontend.md) covers shared components, accessibility checks, search metadata and optional analytics.
 
 ## Licence
 

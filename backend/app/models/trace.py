@@ -16,19 +16,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-TEST_CASE_TYPES = ("unit", "integration", "acceptance", "other")
-TEST_CASE_STATUSES = ("draft", "active", "passing", "failing", "retired")
-TRACE_RELATIONS = (
-    "implements",
-    "verifies",
-    "derives",
-    "depends_on",
-    "refines",
-    "conflicts_with",
-)
-TRACE_PROVENANCES = ("human", "ai", "rule", "imported")
-TRACE_STATUSES = ("confirmed", "suggested", "suspect")
-
 
 class TestCase(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     """A check that proves a requirement."""

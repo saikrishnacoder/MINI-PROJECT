@@ -23,6 +23,18 @@ export const PROJECT_SECTIONS = [
     description: 'Versioned requirements with provenance and validation status.',
   },
   {
+    slug: 'clarifications',
+    label: 'Clarifications',
+    title: 'Clarifications',
+    description: 'Track open questions and record the answers that unblock scope.',
+  },
+  {
+    slug: 'audit',
+    label: 'Audit',
+    title: 'Audit',
+    description: 'Requirement quality findings and missing NFR recommendations.',
+  },
+  {
     slug: 'baselines',
     label: 'Baselines',
     title: 'Baselines',

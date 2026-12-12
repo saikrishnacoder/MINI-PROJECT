@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import DataTable from '../components/DataTable.jsx'
@@ -26,13 +26,22 @@ function ReviewStatus({ version }) {
   )
 }
 
+function Provenance({ value }) {
+  return <StatusLabel variant="suggested">{value.replaceAll('_', ' ')}</StatusLabel>
+}
+
 function DraftForm({ draft, pending, onSubmit, onCancel }) {
   const version = draft?.current_version
   const [text, setText] = useState(version?.text ?? '')
   const [criterion, setCriterion] = useState(version?.acceptance_criterion ?? '')
   const [type, setType] = useState(draft?.type ?? 'functional')
   const [priority, setPriority] = useState(draft?.priority ?? 'medium')
-  const [rationale, setRationale] = useState(version?.rationale ?? '')
+  const [rationale, setRationale] = useState('')
+  const textField = useRef(null)
+
+  useEffect(() => {
+    textField.current?.focus()
+  }, [])
 
   function submit(event) {
     event.preventDefault()
@@ -47,10 +56,13 @@ function DraftForm({ draft, pending, onSubmit, onCancel }) {
   }
 
   return (
-    <form className="panel stack" onSubmit={submit}>
-      <h2 className="panel-title">{draft ? `Edit ${draft.key}` : 'New requirement'}</h2>
+    <form className="panel stack" aria-labelledby="requirement-form-title" onSubmit={submit}>
+      <h2 id="requirement-form-title" className="panel-title">
+        {draft ? `Edit ${draft.key}` : 'New requirement'}
+      </h2>
       <FormField id="requirement-text" label="Requirement text">
         <textarea
+          ref={textField}
           className="field-control"
           required
           maxLength={4000}
@@ -98,19 +110,25 @@ function DraftForm({ draft, pending, onSubmit, onCancel }) {
           rows={2}
         />
       </FormField>
-      <FormField id="requirement-rationale" label="Rationale" optional>
+      <FormField id="requirement-rationale" label="Rationale" optional={!draft}>
         <textarea
           className="field-control"
+          required={Boolean(draft)}
+          maxLength={4000}
           value={rationale}
           onChange={(event) => setRationale(event.target.value)}
           rows={2}
         />
       </FormField>
       <div className="form-actions">
-        <button type="submit" className="button button--primary" disabled={pending || !text.trim()}>
+        <button
+          type="submit"
+          className="button button--primary"
+          disabled={pending || !text.trim() || Boolean(draft && !rationale.trim())}
+        >
           {draft ? 'Save new version' : 'Create draft'}
         </button>
-        <button type="button" className="button" onClick={onCancel}>
+        <button type="button" className="button" disabled={pending} onClick={onCancel}>
           Cancel
         </button>
       </div>
@@ -118,20 +136,35 @@ function DraftForm({ draft, pending, onSubmit, onCancel }) {
   )
 }
 
-function RequirementHistory({ requirement, versions, onReview, canReview, pending }) {
+function RequirementHistory({
+  requirement,
+  versions,
+  clarifications,
+  onEdit,
+  onReview,
+  canReview,
+  pending,
+}) {
   const [note, setNote] = useState('')
   const latest = requirement.current_version
+  const retired = requirement.current_status === 'superseded'
+  const byVersionId = new Map(versions.data?.map((version) => [version.id, version]))
 
   return (
     <section className="panel stack" aria-label={`${requirement.key} details`}>
       <h2>{requirement.key}</h2>
       <p className="workspace-text">{latest.text}</p>
+      {onEdit && (
+        <button type="button" className="button" disabled={pending} onClick={onEdit}>
+          Edit {requirement.key}
+        </button>
+      )}
       <dl className="facts">
         <div className="fact">
           <dt>Current version</dt>
           <dd>
             v{latest.version_number}{' '}
-            {requirement.current_status === 'superseded' ? (
+            {retired ? (
               <StatusLabel variant="draft">Retired</StatusLabel>
             ) : (
               <ReviewStatus version={latest} />
@@ -140,7 +173,9 @@ function RequirementHistory({ requirement, versions, onReview, canReview, pendin
         </div>
         <div className="fact">
           <dt>Provenance</dt>
-          <dd>{latest.provenance.replaceAll('_', ' ')}</dd>
+          <dd>
+            <Provenance value={latest.provenance} />
+          </dd>
         </div>
         <div className="fact">
           <dt>Acceptance criterion</dt>
@@ -155,22 +190,29 @@ function RequirementHistory({ requirement, versions, onReview, canReview, pendin
           </div>
         )}
       </dl>
-      {canReview && latest.validation_status === 'unvalidated' && (
+      {!retired && latest.validation_status === 'unvalidated' && (
         <div className="stack">
-          <FormField id="requirement-review-note" label="Review note" optional>
-            <input
-              className="field-control"
-              value={note}
-              maxLength={4000}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </FormField>
+          {canReview ? (
+            <FormField id="requirement-review-note" label="Review note" optional>
+              <input
+                className="field-control"
+                value={note}
+                maxLength={4000}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </FormField>
+          ) : (
+            <p className="note">An approver or owner can review this draft.</p>
+          )}
           <div className="form-actions">
             <button
               type="button"
               className="button button--primary"
               disabled={
-                pending || latest.provenance === 'open_question' || !latest.acceptance_criterion
+                !canReview ||
+                pending ||
+                latest.provenance === 'open_question' ||
+                !latest.acceptance_criterion
               }
               onClick={() => onReview('confirmed', note)}
             >
@@ -179,7 +221,7 @@ function RequirementHistory({ requirement, versions, onReview, canReview, pendin
             <button
               type="button"
               className="button button--danger"
-              disabled={pending}
+              disabled={!canReview || pending}
               onClick={() => onReview('rejected', note)}
             >
               Reject v{latest.version_number}
@@ -195,7 +237,7 @@ function RequirementHistory({ requirement, versions, onReview, canReview, pendin
         </p>
       )}
       {versions.data?.toReversed().map((version) => {
-        const reviewed = versions.data.find((item) => item.id === version.reviewed_version_id)
+        const reviewed = byVersionId.get(version.reviewed_version_id)
         return (
           <details key={version.id} className="workspace-version">
             <summary>
@@ -213,6 +255,11 @@ function RequirementHistory({ requirement, versions, onReview, canReview, pendin
                 Acceptance criterion · {version.acceptance_criterion}
               </p>
             )}
+            {version.rationale && <p className="workspace-text">Rationale · {version.rationale}</p>}
+            <p className="note workspace-text">
+              <Provenance value={version.provenance} />
+              {version.source && ` · ${version.source}`}
+            </p>
             {version.review_note && (
               <p className="workspace-text">Review note · {version.review_note}</p>
             )}
@@ -222,6 +269,32 @@ function RequirementHistory({ requirement, versions, onReview, canReview, pendin
           </details>
         )
       })}
+      <h3 className="panel-title">Linked clarifications</h3>
+      {clarifications.isPending && <p role="status">Loading clarifications…</p>}
+      {clarifications.isError && <p role="alert">{clarifications.error.message}</p>}
+      {clarifications.data?.length === 0 && <p className="note">No linked questions.</p>}
+      {clarifications.data?.length > 0 && (
+        <ul className="requirement-questions">
+          {clarifications.data.map((question) => (
+            <li key={question.id}>
+              <p className="workspace-text">{question.question}</p>
+              <StatusLabel variant={question.status === 'resolved' ? 'approved' : 'draft'}>
+                {question.status === 'resolved' ? 'Resolved' : 'Open'}
+              </StatusLabel>
+              {question.blocking && question.status === 'open' && (
+                <>
+                  {' '}
+                  <StatusLabel variant="danger">Blocking</StatusLabel>
+                </>
+              )}
+              {question.answer && <p className="workspace-text">{question.answer}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link to={`../clarifications?requirement_id=${requirement.id}`}>
+        View linked clarifications
+      </Link>
     </section>
   )
 }
@@ -234,7 +307,8 @@ export default function RequirementsPage() {
   const path = `/projects/${projectId}/requirements`
   const queryClient = useQueryClient()
   const detailAnchor = useRef(null)
-  const [selectedId, setSelectedId] = useState(null)
+  const [search, setSearch] = useSearchParams()
+  const selectedId = search.get('requirement_id')
   const [draft, setDraft] = useState(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -243,12 +317,22 @@ export default function RequirementsPage() {
     queryKey: ['requirements', projectId],
     queryFn: () => api.get(path),
   })
+  const selected = requirements.data?.find((item) => item.id === selectedId)
+  const selectedRequirementId = selected?.id
   const versions = useQuery({
     queryKey: ['requirement-versions', projectId, selectedId],
     queryFn: () => api.get(`${path}/${selectedId}/versions`),
-    enabled: Boolean(selectedId),
+    enabled: Boolean(selected),
   })
-  const selected = requirements.data?.find((item) => item.id === selectedId)
+  const clarifications = useQuery({
+    queryKey: ['clarifications', projectId, selectedId],
+    queryFn: () => api.get(`/projects/${projectId}/clarifications?requirement_id=${selectedId}`),
+    enabled: Boolean(selected),
+  })
+
+  useEffect(() => {
+    if (selectedRequirementId) detailAnchor.current?.focus()
+  }, [selectedRequirementId])
 
   async function refresh(id) {
     await Promise.all([
@@ -267,10 +351,9 @@ export default function RequirementsPage() {
     },
     onSuccess: async (result) => {
       setDraft(null)
-      setSelectedId(result.id)
+      if (result.id !== selectedId) setSearch({ requirement_id: result.id })
       setNotice(`Saved ${result.key} v${result.current_version.version_number}.`)
       await refresh(result.id)
-      detailAnchor.current?.focus()
     },
     onError: async (failure) => {
       setError(failure.message)
@@ -298,17 +381,61 @@ export default function RequirementsPage() {
   })
   const busy = save.isPending || review.isPending
   const columns = [
-    { key: 'key', header: 'ID', render: (item) => <code>{item.key}</code> },
+    {
+      key: 'key',
+      header: 'ID',
+      render: (item) => (
+        <button
+          type="button"
+          className="button button--quiet requirement-key"
+          aria-label={`View ${item.key} history`}
+          aria-pressed={selectedId === item.id}
+          disabled={busy}
+          onClick={() => {
+            if (selectedId !== item.id) setSearch({ requirement_id: item.id })
+            setDraft(null)
+            setError('')
+            if (selectedId === item.id) detailAnchor.current?.focus()
+          }}
+        >
+          <code>{item.key}</code>
+        </button>
+      ),
+    },
     {
       key: 'text',
       header: 'Requirement',
       sortValue: (item) => item.current_version.text,
       render: (item) => <span className="workspace-text">{item.current_version.text}</span>,
     },
+    { key: 'type', header: 'Type', render: (item) => TYPES[item.type] },
     { key: 'priority', header: 'Priority' },
     {
+      key: 'provenance',
+      header: 'Provenance',
+      sortValue: (item) => item.current_version.provenance,
+      render: (item) => <Provenance value={item.current_version.provenance} />,
+    },
+    {
+      key: 'quality',
+      header: 'Quality',
+      sortValue: (item) => item.rule_quality_score ?? item.current_version.quality_score ?? -1,
+      render: (item) => {
+        const score = item.rule_quality_score ?? item.current_version.quality_score
+        return score == null ? (
+          <span aria-label="Quality score unavailable">—</span>
+        ) : (
+          <span className="mono" title="Quality score out of 100">
+            {score}
+          </span>
+        )
+      },
+    },
+    {
       key: 'current_status',
-      header: 'Review',
+      header: 'Validation',
+      sortValue: (item) =>
+        item.current_status === 'superseded' ? 'retired' : item.current_version.validation_status,
       render: (item) => (
         <>
           {item.current_status === 'superseded' ? (
@@ -318,27 +445,6 @@ export default function RequirementsPage() {
           )}{' '}
           <span className="note">v{item.current_version.version_number}</span>
         </>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Actions',
-      sortable: false,
-      render: (item) => (
-        <button
-          type="button"
-          className="button button--quiet"
-          aria-label={`View ${item.key} history`}
-          disabled={busy}
-          onClick={() => {
-            setSelectedId(item.id)
-            setDraft(null)
-            setError('')
-            detailAnchor.current?.focus()
-          }}
-        >
-          View history
-        </button>
       ),
     },
   ]
@@ -364,18 +470,16 @@ export default function RequirementsPage() {
           )
         }
       />
-      <div ref={detailAnchor} tabIndex={-1}>
-        {notice && (
-          <p className="inline-message" role="status">
-            {notice}
-          </p>
-        )}
-        {error && (
-          <p className="inline-message inline-message--error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
+      {notice && (
+        <p className="inline-message" role="status">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p className="inline-message inline-message--error" role="alert">
+          {error}
+        </p>
+      )}
       {draft && (
         <DraftForm
           key={draft.id ?? 'new'}
@@ -388,44 +492,48 @@ export default function RequirementsPage() {
           }}
         />
       )}
-      {requirements.isPending && <p role="status">Loading requirements…</p>}
-      {requirements.isError && <p role="alert">{requirements.error.message}</p>}
-      {requirements.data && (
-        <DataTable
-          caption="Project requirements"
-          columns={columns}
-          rows={requirements.data}
-          emptyText="No requirements yet. Create a draft or accept a candidate in Intake."
-        />
-      )}
-      {selected && (
-        <>
-          {canEdit && selected.current_status !== 'superseded' && (
-            <div className="form-actions">
-              <button
-                type="button"
-                className="button"
-                disabled={busy}
-                onClick={() => {
-                  setError('')
-                  setDraft(selected)
-                }}
-              >
-                Edit {selected.key}
-              </button>
+      <div className="with-panel">
+        <div className="section-stack">
+          {requirements.isPending && <p role="status">Loading requirements…</p>}
+          {requirements.isError && <p role="alert">{requirements.error.message}</p>}
+          {requirements.data && (
+            <div className="requirements-register">
+              <DataTable
+                caption="Project requirements"
+                columns={columns}
+                rows={requirements.data}
+                emptyText="No requirements yet. Create a draft or accept a candidate in Intake."
+              />
             </div>
           )}
-          <RequirementHistory
-            key={selected.current_version.id}
-            requirement={selected}
-            versions={versions}
-            canReview={canReview && selected.current_status !== 'superseded'}
-            pending={busy}
-            onReview={(decision, note) => review.mutate({ decision, note })}
-          />
-        </>
-      )}
-      <Link to="../baselines">Review baseline readiness</Link>
+          <Link to="../baselines">Review baseline readiness</Link>
+        </div>
+        <aside ref={detailAnchor} tabIndex={-1} aria-label="Requirement inspector">
+          {selected ? (
+            <RequirementHistory
+              key={selected.current_version.id}
+              requirement={selected}
+              versions={versions}
+              clarifications={clarifications}
+              canReview={canReview}
+              onEdit={
+                canEdit && selected.current_status !== 'superseded'
+                  ? () => {
+                      setError('')
+                      setDraft(selected)
+                    }
+                  : undefined
+              }
+              pending={busy}
+              onReview={(decision, note) => review.mutate({ decision, note })}
+            />
+          ) : (
+            <p className="panel note">
+              Select a requirement to inspect its history and review status.
+            </p>
+          )}
+        </aside>
+      </div>
     </div>
   )
 }

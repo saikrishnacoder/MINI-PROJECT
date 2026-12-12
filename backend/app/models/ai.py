@@ -14,15 +14,13 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
-
-REVIEWER_STATUSES = ("pending", "accepted", "rejected", "edited")
-SUGGESTION_STATUSES = ("pending", "accepted", "rejected", "superseded")
 
 
 class AIExecution(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
@@ -35,6 +33,7 @@ class AIExecution(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             name="reviewer_status",
         ),
         Index("ix_ai_executions_project_task", "project_id", "task"),
+        Index("ix_ai_executions_project_recent", "project_id", "created_at", "id"),
     )
 
     project_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -66,6 +65,7 @@ class AISuggestion(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         Index("ix_ai_suggestions_execution_id", "execution_id"),
         Index("ix_ai_suggestions_project_id", "project_id"),
         Index("ix_ai_suggestions_target", "target_table", "target_id"),
+        UniqueConstraint("project_id", "id", name="uq_ai_suggestions_project_id_id"),
     )
 
     execution_id: Mapped[uuid.UUID] = mapped_column(
