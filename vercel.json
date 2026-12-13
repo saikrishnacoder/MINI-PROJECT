@@ -7,7 +7,6 @@
       "installCommand": "npm ci",
       "outputDirectory": "dist",
       "rewrites": [
-        { "source": "/", "destination": "/index.html" },
         {
           "source": "/:page(product|ideas|privacy|start|login|register|trial|watch|projects)",
           "destination": "/:page/index.html"
@@ -25,6 +24,7 @@
     }
   },
   "rewrites": [
+    { "source": "/", "destination": { "service": "web", "path": "/index.html" } },
     { "source": "/api/v1/:path*", "destination": { "service": "api" } },
     { "source": "/:path*", "destination": { "service": "web" } }
   ],
