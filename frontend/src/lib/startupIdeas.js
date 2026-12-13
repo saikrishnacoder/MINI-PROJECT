@@ -1,5 +1,6 @@
 export const startupIdeas = [
   {
+    slug: 'food-rescue',
     title: 'Food rescue pickup coordinator',
     category: 'Community logistics',
     problem:
@@ -14,6 +15,7 @@ export const startupIdeas = [
     source: { name: 'Karrot', url: 'https://foodsaving.world/karrot' },
   },
   {
+    slug: 'neighborhood-requests',
     title: 'Neighborhood service requests',
     category: 'Civic tools',
     problem:
@@ -31,6 +33,7 @@ export const startupIdeas = [
     },
   },
   {
+    slug: 'appointment-waitlist',
     title: 'Cancellation and waitlist manager',
     category: 'Small business',
     problem:
@@ -48,6 +51,7 @@ export const startupIdeas = [
     },
   },
   {
+    slug: 'ai-draft-review',
     title: 'Team review inbox for AI drafts',
     category: 'Team productivity',
     problem:
