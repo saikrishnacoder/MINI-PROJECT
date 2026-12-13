@@ -8,7 +8,7 @@
       "outputDirectory": "dist",
       "rewrites": [
         {
-          "source": "/:page(product|ideas|start|login|register|trial|watch|projects)",
+          "source": "/:page(product|ideas|privacy|start|login|register|trial|watch|projects)",
           "destination": "/:page/index.html"
         },
         { "source": "/projects/:path+", "destination": "/app.html" }

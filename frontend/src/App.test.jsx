@@ -85,7 +85,7 @@ describe('App', () => {
 
     await user.type(screen.getByLabelText('Project name'), 'Project')
     await user.type(screen.getByLabelText('Project brief'), 'Members need to book rooms.')
-    await user.click(screen.getByRole('button', { name: /try the brief review/i }))
+    await user.click(screen.getByRole('button', { name: /draft my design/i }))
     await user.click(await screen.findByRole('button', { name: 'Continue with basic review' }))
     expect(await screen.findByText('Created with Tenor’s basic review.')).toBeVisible()
     expect(canonical()).toBeNull()
@@ -203,7 +203,7 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Project name'), 'Recording rooms')
     await user.click(screen.getByLabelText('Project brief'))
     await user.paste(brief)
-    await user.click(screen.getByRole('button', { name: 'Try the brief review' }))
+    await user.click(screen.getByRole('button', { name: 'Draft my design' }))
     expect(await screen.findByRole('heading', { name: 'Review your brief' })).toBeVisible()
     expect(screen.getByText('This design started with Gemini.')).toBeVisible()
     expect(screen.getByText(/clarify what “quickly”/i)).toBeVisible()
@@ -275,6 +275,16 @@ describe('App', () => {
     expect(window.sessionStorage.getItem('tenor.project-start.v1')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Extract candidates' }))
     expect(await screen.findByText(/0 candidates stored/)).toBeVisible()
+  })
+
+  it('explains Gemini processing and links to privacy before submission', async () => {
+    const user = userEvent.setup()
+    renderApp(['/start'])
+    const button = await screen.findByRole('button', { name: 'Draft my design' })
+    expect(button).toHaveAccessibleDescription(/Google’s Gemini.*Human reviewers.*confidential/)
+    await user.click(screen.getByRole('link', { name: 'Privacy' }))
+    expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeVisible()
+    expect(screen.getByText('How to request deletion')).toBeVisible()
   })
 
   it.each([
