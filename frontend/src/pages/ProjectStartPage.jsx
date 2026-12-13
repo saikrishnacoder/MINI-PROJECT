@@ -9,23 +9,45 @@ import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import {
   projectBriefLimit,
+  projectStartPath,
   projectTrialPath,
   readProjectDraft,
   saveProjectDraft,
 } from '../lib/projectStart.js'
+import { ideaDraft, startupIdeas } from '../lib/startupIdeas.js'
 import '../styles/project-start.css'
 import '../styles/welcome.css'
 
 export default function ProjectStartPage() {
+  const { search, state } = useLocation()
+  const slug = new URLSearchParams(search).get('idea')
+  const preset = startupIdeas.find((item) => item.slug === slug)
+  const idea = preset ? { ...ideaDraft(preset), ideaSlug: slug } : null
+  return (
+    <StartForm
+      key={slug === null ? 'plain' : `idea:${slug}`}
+      idea={slug === null ? state?.idea : idea}
+      unknownIdea={slug !== null && !preset}
+    />
+  )
+}
+
+function StartForm({ idea, unknownIdea }) {
   const navigate = useNavigate()
-  const { state } = useLocation()
-  const idea = state?.idea
+  const [saved] = useState(readProjectDraft)
+  const resume = idea?.ideaSlug && saved?.ideaSlug === idea.ideaSlug
   const [draft, setDraft] = useState(() => {
-    const saved = readProjectDraft()
-    return saved?.title || saved?.brief ? saved : (idea ?? { title: '', brief: '' })
+    if (unknownIdea) return { title: '', brief: '' }
+    if (idea && !resume) return idea
+    return saved ?? { title: '', brief: '' }
   })
-  const [ideaDecided, setIdeaDecided] = useState(
-    () => idea?.title === draft.title && idea?.brief === draft.brief,
+  const [ideaDecided, setIdeaDecided] = useState(false)
+  const needsChoice = Boolean(
+    idea &&
+    !resume &&
+    !ideaDecided &&
+    (saved?.title || saved?.brief) &&
+    (idea.title !== saved.title || idea.brief !== saved.brief),
   )
   const [errors, setErrors] = useState({})
   const signedIn = Boolean(getSessionEmail())
@@ -48,7 +70,7 @@ export default function ProjectStartPage() {
 
   function submit(event) {
     event.preventDefault()
-    if (generate.isPending) return
+    if (generate.isPending || needsChoice) return
     const title = draft.title.trim()
     const brief = draft.brief.trim()
     const nextErrors = {}
@@ -118,10 +140,10 @@ export default function ProjectStartPage() {
           </ol>
         </section>
         <form className="project-start-form form" onSubmit={submit} noValidate>
-          {idea && !ideaDecided && (idea.title !== draft.title || idea.brief !== draft.brief) && (
+          {needsChoice && (
             <div className="inline-message project-start-choice">
               <p>
-                Your current brief is open. Use <strong>{idea.title}</strong> instead?
+                Use <strong>{idea.title}</strong> instead of your saved brief?
               </p>
               <div className="form-actions">
                 <Button
@@ -138,7 +160,15 @@ export default function ProjectStartPage() {
                 >
                   Use selected idea
                 </Button>
-                <Button type="button" variant="ghost" onClick={() => setIdeaDecided(true)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setDraft(saved)
+                    setIdeaDecided(true)
+                    navigate(projectStartPath, { replace: true })
+                  }}
+                >
                   Keep current brief
                 </Button>
               </div>
@@ -150,7 +180,7 @@ export default function ProjectStartPage() {
               value={draft.title}
               onChange={(event) => update('title', event.target.value)}
               maxLength={200}
-              disabled={generate.isPending}
+              disabled={generate.isPending || needsChoice}
               required
             />
           </FormField>
@@ -166,7 +196,7 @@ export default function ProjectStartPage() {
               onChange={(event) => update('brief', event.target.value)}
               rows={9}
               maxLength={projectBriefLimit}
-              disabled={generate.isPending}
+              disabled={generate.isPending || needsChoice}
               required
             />
           </FormField>
@@ -188,7 +218,7 @@ export default function ProjectStartPage() {
               </Button>
             </div>
           )}
-          <Button type="submit" disabled={generate.isPending}>
+          <Button type="submit" disabled={generate.isPending || needsChoice}>
             {generate.isPending ? 'Generating design…' : 'Try the brief review'}
             <ArrowRight size={17} aria-hidden="true" />
           </Button>

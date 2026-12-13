@@ -277,6 +277,29 @@ describe('App', () => {
     expect(await screen.findByText(/0 candidates stored/)).toBeVisible()
   })
 
+  it.each([
+    ['food-rescue', 'Food rescue pickup coordinator', 'Stores must publish'],
+    ['neighborhood-requests', 'Neighborhood service requests', 'Residents must be able'],
+    ['appointment-waitlist', 'Cancellation and waitlist manager', 'Customers must be able'],
+    ['ai-draft-review', 'Team review inbox for AI drafts', 'Staff must be able'],
+  ])('opens %s from the link alone', async (slug, title, brief) => {
+    const library = renderApp(['/ideas'])
+    const link = await screen.findByRole('link', { name: `Use idea: ${title}` })
+    const href = link.getAttribute('href')
+    expect(href).toBe(`/start?idea=${slug}`)
+    library.unmount()
+    renderApp([href])
+    expect(await screen.findByLabelText('Project name')).toHaveValue(title)
+    expect(screen.getByLabelText('Project brief').value).toContain(brief)
+  })
+
+  it('leaves an unknown idea blank even with a saved brief', async () => {
+    saveProjectDraft({ title: 'Saved', brief: 'Existing work' })
+    renderApp(['/start?idea=constructor'])
+    expect(await screen.findByLabelText('Project name')).toHaveValue('')
+    expect(screen.getByLabelText('Project brief')).toHaveValue('')
+  })
+
   it('opens a sourced idea as a brief without silently replacing current work', async () => {
     const user = userEvent.setup()
     saveProjectDraft({ title: 'My existing project', brief: 'Keep this draft.' })
@@ -290,7 +313,8 @@ describe('App', () => {
     await user.click(card.getByText('View workflow and first pilot'))
     expect(card.getByText(/Volunteers must be able to claim/)).toBeVisible()
     await user.click(card.getByRole('link', { name: /Use idea/ }))
-    expect(screen.getByLabelText('Project name')).toHaveValue('My existing project')
+    expect(screen.getByLabelText('Project name')).toHaveValue('Food rescue pickup coordinator')
+    expect(screen.getByLabelText('Project name')).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Use selected idea' }))
     expect(screen.getByLabelText('Project name')).toHaveValue('Food rescue pickup coordinator')
     expect(screen.getByLabelText('Project brief').value).toContain(
