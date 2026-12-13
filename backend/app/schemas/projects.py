@@ -1,8 +1,10 @@
 """Request and response schemas for projects."""
 
+import json
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -36,11 +38,28 @@ class ProjectTrialDesign(BaseModel):
     workflow: list[TrialWorkflowStep] = Field(max_length=6)
 
 
+BRIEF_RULES = json.loads(Path(__file__).with_name("brief.json").read_text(encoding="utf-8"))
+
+
+def trial_input_error(error: dict) -> str:
+    """Translate validation failures without returning the submitted text."""
+    rule = BRIEF_RULES.get(error["loc"][-1]) if error.get("loc") else None
+    if rule and error["type"] in {"missing", "string_too_short", "string_type"}:
+        return rule["short"]
+    if rule and error["type"] == "string_too_long":
+        return rule["long"]
+    return "Send a project name and brief as JSON."
+
+
 class TrialDesignRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    title: str = Field(min_length=1, max_length=200)
-    brief: str = Field(min_length=1, max_length=20_000)
+    title: str = Field(
+        min_length=BRIEF_RULES["title"]["min"], max_length=BRIEF_RULES["title"]["max"]
+    )
+    brief: str = Field(
+        min_length=BRIEF_RULES["brief"]["min"], max_length=BRIEF_RULES["brief"]["max"]
+    )
 
 
 class ProjectCreateRequest(BaseModel):

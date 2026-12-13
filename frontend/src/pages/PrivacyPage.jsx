@@ -53,6 +53,12 @@ export default function PrivacyPage() {
           access saved work according to their roles. Account and project records have no automatic
           expiry.
         </p>
+        <h2>Request limits</h2>
+        <p>
+          To limit design requests, Tenor sends Upstash a coded identifier derived from your IP
+          address, along with a random request ID. The counter stores request times and expires one
+          minute after the last accepted request. It does not contain your name or brief.
+        </p>
         <h2>Service logs</h2>
         <p>
           Vercel processes request details such as IP address, time and route. If analytics are

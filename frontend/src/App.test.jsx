@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -84,7 +84,8 @@ describe('App', () => {
     expect(canonical()).toHaveAttribute('href', 'https://tenor.example/')
 
     await user.type(screen.getByLabelText('Project name'), 'Project')
-    await user.type(screen.getByLabelText('Project brief'), 'Members need to book rooms.')
+    await user.click(screen.getByLabelText('Project brief'))
+    await user.paste('Members need to book available recording rooms.')
     await user.click(screen.getByRole('button', { name: /draft my design/i }))
     await user.click(await screen.findByRole('button', { name: 'Continue with basic review' }))
     expect(await screen.findByText('Created with Tenor’s basic review.')).toBeVisible()
@@ -105,6 +106,98 @@ describe('App', () => {
   it('redirects an empty trial to project setup', async () => {
     renderApp(['/trial'])
     expect(await screen.findByRole('heading', { name: 'Start a project' })).toBeVisible()
+  })
+
+  it.each([
+    [2, 39],
+    [81, 5001],
+  ])(
+    'rejects a %i-character name and %i-character brief after trimming',
+    async (nameLength, briefLength) => {
+      const user = userEvent.setup()
+      const fetchApi = vi.fn()
+      vi.stubGlobal('fetch', fetchApi)
+      renderApp(['/start'])
+      const name = screen.getByLabelText('Project name')
+      const brief = screen.getByLabelText('Project brief')
+      const titleText = `  ${'a'.repeat(nameLength)}  `
+      const briefText = `  ${'b'.repeat(briefLength)}  `
+      fireEvent.change(name, { target: { value: titleText } })
+      fireEvent.change(brief, { target: { value: briefText } })
+      await user.click(screen.getByRole('button', { name: 'Draft my design' }))
+      expect(screen.getAllByRole('alert')).toHaveLength(2)
+      expect(name).toBeInvalid()
+      expect(brief).toBeInvalid()
+      expect(name).toHaveValue(titleText)
+      expect(brief).toHaveValue(briefText)
+      expect(fetchApi).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    [3, 40],
+    [80, 5000],
+  ])(
+    'accepts a %i-character name and %i-character brief and rejects a malformed result',
+    async (nameLength, briefLength) => {
+      const user = userEvent.setup()
+      const fetchApi = vi.fn().mockResolvedValue(Response.json({}))
+      vi.stubGlobal('fetch', fetchApi)
+      const title = 'a'.repeat(nameLength)
+      const brief = 'b'.repeat(briefLength)
+      saveProjectDraft({ title: ` ${title} `, brief: ` ${brief} ` })
+      renderApp(['/start'])
+      await user.click(screen.getByRole('button', { name: 'Draft my design' }))
+      expect(await screen.findByRole('alert')).toBeVisible()
+      expect(fetchApi).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(fetchApi.mock.calls[0][1].body)).toEqual({ title, brief })
+      expect(screen.getByLabelText('Project name')).toHaveValue(` ${title} `)
+      expect(screen.getByLabelText('Project brief')).toHaveValue(` ${brief} `)
+      expect(screen.getByRole('button', { name: 'Draft my design' })).toBeEnabled()
+    },
+  )
+
+  it('submits once on double click and preserves the draft across rate limiting and retry', async () => {
+    const user = userEvent.setup()
+    let finish
+    const pending = new Promise((resolve) => {
+      finish = resolve
+    })
+    const fetchApi = vi
+      .fn()
+      .mockReturnValueOnce(pending)
+      .mockRejectedValueOnce(new TypeError('offline'))
+    vi.stubGlobal('fetch', fetchApi)
+    renderApp(['/start'])
+    const title = 'Recording rooms'
+    const brief = 'Members need to reserve recording rooms quickly.'
+    const nameField = screen.getByLabelText('Project name')
+    const briefField = screen.getByLabelText('Project brief')
+    const submit = screen.getByRole('button', { name: 'Draft my design' })
+    await user.type(nameField, title)
+    await user.click(briefField)
+    await user.paste(brief)
+    await user.dblClick(submit)
+    expect(submit).toBeDisabled()
+    expect(fetchApi).toHaveBeenCalledTimes(1)
+
+    finish(Response.json({ detail: 'Too many requests. Try again in a minute.' }, { status: 429 }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/too many requests/i)
+    expect(submit).toBeEnabled()
+    expect(nameField).toHaveValue(title)
+    expect(briefField).toHaveValue(brief)
+    await user.click(submit)
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).not.toHaveTextContent(/too many requests/i),
+    )
+    expect(fetchApi).toHaveBeenCalledTimes(2)
+    expect(submit).toBeEnabled()
+    expect(nameField).toHaveValue(title)
+    expect(briefField).toHaveValue(brief)
+    expect(JSON.parse(window.sessionStorage.getItem('tenor.project-start.v1'))).toMatchObject({
+      title,
+      brief,
+    })
   })
 
   it('tries a brief-derived workflow before authentication and saves the design and brief', async () => {

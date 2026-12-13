@@ -2,11 +2,18 @@
 
 import json
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from app.api.routes import trial
 from app.config import get_settings
 from app.main import create_app
+from app.schemas.projects import BRIEF_RULES, TrialDesignRequest
+
+PATH = "/api/v1/trial/design"
+HEADERS = {"X-Tenor-Request": "1"}
+VALID = {"title": "Book rooms", "brief": "Members need to reserve a recording room online."}
 
 
 def test_guest_trial_validates_sources_and_redacts_input(monkeypatch):
@@ -30,13 +37,15 @@ def test_guest_trial_validates_sources_and_redacts_input(monkeypatch):
         assert "owner@example.com" not in user
         assert "contact@example.com" not in user
         assert "[EMAIL]" in user
-        return json.dumps({
-            "version": 1,
-            "goal": "Let gardeners reserve packets.",
-            "users": ["Gardeners"],
-            "success_check": "A gardener can reserve an available packet.",
-            "workflow": [step],
-        })
+        return json.dumps(
+            {
+                "version": 1,
+                "goal": "Let gardeners reserve packets.",
+                "users": ["Gardeners"],
+                "success_check": "A gardener can reserve an available packet.",
+                "workflow": [step],
+            }
+        )
 
     monkeypatch.setattr(trial, "complete", generate)
     with TestClient(create_app()) as client:
@@ -54,3 +63,121 @@ def test_guest_trial_validates_sources_and_redacts_input(monkeypatch):
         response = client.post("/api/v1/trial/design", json=payload, headers=headers)
         assert response.status_code == 502
         assert step["source"] not in response.text
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        ("title", "  ab  ", "short"),
+        ("title", "x" * 81, "long"),
+        ("brief", " " * 50, "short"),
+        ("brief", "  " + "x" * 39, "short"),
+        ("brief", "x" * 5001, "long"),
+    ],
+)
+def test_rejects_bad_input_before_generation(monkeypatch, field, value, reason):
+    monkeypatch.setattr(trial, "complete", lambda *_: pytest.fail("Unexpected provider call"))
+    monkeypatch.setattr(get_settings(), "llm_provider", "gemini")
+    monkeypatch.setattr(get_settings(), "gemini_api_key", "synthetic")
+    with TestClient(create_app(), headers=HEADERS) as client:
+        response = client.post(PATH, json={**VALID, field: value})
+    assert response.status_code == 400
+    assert response.json() == {"detail": BRIEF_RULES[field][reason]}
+
+
+@pytest.mark.parametrize(("title", "brief"), [("a🌱b", "🌱" * 40), ("a" * 80, "b" * 5000)])
+def test_trial_limits_count_trimmed_characters(title, brief):
+    data = TrialDesignRequest(title=f" {title} ", brief=f" {brief}\n")
+    assert (data.title, data.brief) == (title, brief)
+
+
+def test_invalid_json_and_missing_fields_are_safe():
+    with TestClient(create_app(), headers=HEADERS) as client:
+        for content in ('{"title": "private"', "null", "{}", '{"brief": "private"}'):
+            response = client.post(
+                PATH, content=content, headers={"Content-Type": "application/json"}
+            )
+            assert response.status_code == 400
+            assert "private" not in response.text
+
+
+def test_trial_limits_roll_across_minute_boundaries(monkeypatch):
+    now = 59.5
+    monkeypatch.setattr("app.trial_limit.monotonic", lambda: now)
+    with TestClient(create_app(), headers=HEADERS) as client:
+        for _ in range(5):
+            assert client.post(PATH, json={}).status_code == 400
+        now = 60.5
+        response = client.post(PATH, json=VALID, headers={"X-Forwarded-For": "192.0.2.1"})
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == "59"
+        assert response.headers["cache-control"] == "no-store"
+        now = 119.5
+        assert client.post(PATH, json={}).status_code == 400
+
+
+def test_upstash_limit_shared_across_workers_without_sending_input(monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "vercel", True)
+    monkeypatch.setattr(settings, "upstash_redis_rest_url", "https://redis.example")
+    monkeypatch.setattr(settings, "upstash_redis_rest_token", "test-token")
+    peers = []
+
+    async def post(self, url, *, json, headers):
+        assert url == "https://redis.example"
+        assert headers == {"Authorization": "Bearer test-token"}
+        assert json[0] == "EVAL"
+        assert json[4:6] == [60, 5]
+        assert not any(value in str(json) for value in (*VALID.values(), "192.0.2."))
+        peers.append(json[3])
+        wait = 27 if peers.count(json[3]) > 5 else 0
+        return httpx.Response(200, json={"result": wait}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    peer = {"x-vercel-forwarded-for": "192.0.2.8"}
+    with (
+        TestClient(create_app(), headers=HEADERS) as first,
+        TestClient(create_app(), headers=HEADERS) as second,
+    ):
+        for client in [first, second, first, second, first]:
+            assert client.post(PATH, json=VALID, headers=peer).status_code == 503  # fake provider
+        response = second.post(PATH, json=VALID, headers=peer)
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == "27"
+        other = second.post(PATH, json={}, headers={"x-vercel-forwarded-for": "192.0.2.9"})
+        assert other.status_code == 400
+        assert peers[0] != peers[-1]
+
+
+def test_shared_limit_fails_closed_only_for_trial(monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "environment", "production")
+    monkeypatch.setattr(settings, "llm_provider", "gemini")
+    monkeypatch.setattr(settings, "gemini_api_key", "synthetic")
+    monkeypatch.setattr(trial, "complete", lambda *_: pytest.fail("Unexpected provider call"))
+
+    async def unavailable(*args, **kwargs):
+        raise httpx.ConnectTimeout("offline")
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", unavailable)
+    with TestClient(create_app(), headers=HEADERS) as client:
+        assert client.post(PATH, json=VALID).status_code == 503
+        monkeypatch.setattr(settings, "upstash_redis_rest_url", "https://redis.example")
+        monkeypatch.setattr(settings, "upstash_redis_rest_token", "test-token")
+        assert client.post(PATH, json=VALID).status_code == 503
+        assert client.get("/api/v1/health").status_code == 200
+
+
+def test_provider_failure_does_not_expose_inputs(monkeypatch, caplog):
+    monkeypatch.setattr(get_settings(), "llm_provider", "gemini")
+    monkeypatch.setattr(get_settings(), "gemini_api_key", "synthetic")
+
+    def fail(*_):
+        raise trial.AIProviderError(VALID["brief"])
+
+    monkeypatch.setattr(trial, "complete", fail)
+    with TestClient(create_app(), headers=HEADERS) as client:
+        response = client.post(PATH, json=VALID)
+    assert response.status_code == 502
+    assert "Your text is still here" in response.json()["detail"]
+    assert VALID["brief"] not in response.text + caplog.text
