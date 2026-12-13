@@ -1,3 +1,4 @@
+import PrivacyPage from '../pages/PrivacyPage.jsx'
 import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
@@ -114,6 +115,7 @@ export default function AppRoutes() {
       <Route path="/" element={<ProjectEntry />} />
       <Route path="/product" element={<HomePage />} />
       <Route path="/ideas" element={<IdeaLibraryPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/start" element={<ProjectStartPage />} />
       <Route path="/trial" element={<ProjectTrialPage />} />
       <Route

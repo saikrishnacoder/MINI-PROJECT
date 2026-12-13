@@ -14,6 +14,11 @@ export const publicPages = {
     description:
       'Explore practical startup ideas with example workflows, public references, and pilot plans. Turn an idea into an editable project brief.',
   },
+  '/privacy': {
+    title: 'Privacy | Tenor',
+    description:
+      'How Tenor handles project briefs, Gemini design drafts, saved projects and deletion requests.',
+  },
   '/start': {
     canonicalPath: '/',
   },

@@ -50,6 +50,7 @@ function StartForm({ idea, unknownIdea }) {
     (idea.title !== saved.title || idea.brief !== saved.brief),
   )
   const [errors, setErrors] = useState({})
+  const action = draft.design ? 'Open my design' : 'Draft my design'
   const signedIn = Boolean(getSessionEmail())
 
   const generate = useMutation({
@@ -126,15 +127,15 @@ function StartForm({ idea, unknownIdea }) {
             <li>
               <ListChecks aria-hidden="true" />
               <div>
-                <strong>Try the brief review</strong>
-                <p>Check the wording and add details for your first requirements.</p>
+                <strong>{action}</strong>
+                <p>Review the proposed users, workflow steps and success checks.</p>
               </div>
             </li>
             <li>
               <Layers aria-hidden="true" />
               <div>
                 <strong>Save your project</strong>
-                <p>Bring the reviewed brief into your workspace and continue with Intake.</p>
+                <p>Save the brief and design to your workspace after you sign in.</p>
               </div>
             </li>
           </ol>
@@ -200,9 +201,19 @@ function StartForm({ idea, unknownIdea }) {
               required
             />
           </FormField>
-          {!draft.design && (
-            <p className="note">Submitting sends your brief to Gemini to draft the design.</p>
-          )}
+          <p id="ai-note" className="note">
+            {draft.design ? (
+              'Open the design saved in this tab. Nothing will be sent to Gemini.'
+            ) : (
+              <>
+                “Draft my design” sends your project name and brief to Google’s Gemini to draft a
+                workflow with users and success checks. Google may use your input and the design to
+                improve its products. Human reviewers may read both.{' '}
+                <strong>Leave out personal, sensitive and confidential information.</strong>
+              </>
+            )}{' '}
+            <Link to="/privacy">Privacy</Link>
+          </p>
           {generate.isPending && <p role="status">Gemini is drafting your design…</p>}
           {generate.isError && (
             <div className="stack">
@@ -218,8 +229,12 @@ function StartForm({ idea, unknownIdea }) {
               </Button>
             </div>
           )}
-          <Button type="submit" disabled={generate.isPending || needsChoice}>
-            {generate.isPending ? 'Generating design…' : 'Try the brief review'}
+          <Button
+            type="submit"
+            aria-describedby="ai-note"
+            disabled={generate.isPending || needsChoice}
+          >
+            {generate.isPending ? 'Drafting your design…' : action}
             <ArrowRight size={17} aria-hidden="true" />
           </Button>
         </form>
