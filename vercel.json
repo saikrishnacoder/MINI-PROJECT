@@ -19,7 +19,7 @@
       "framework": "fastapi",
       "entrypoint": "app.main:app",
       "functions": {
-        "app/main.py": { "includeFiles": "app/ai/prompts/**" }
+        "app/main.py": { "includeFiles": "app/{ai/prompts/**,schemas/brief.json}" }
       }
     }
   },

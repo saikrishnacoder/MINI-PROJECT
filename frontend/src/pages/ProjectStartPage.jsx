@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, ClipboardList, Layers, ListChecks } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -7,8 +7,8 @@ import { api, getSessionEmail } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
+import { briefRules, briefSchema, designSchema } from '../lib/brief.js'
 import {
-  projectBriefLimit,
   projectStartPath,
   projectTrialPath,
   readProjectDraft,
@@ -53,12 +53,25 @@ function StartForm({ idea, unknownIdea }) {
   const action = draft.design ? 'Open my design' : 'Draft my design'
   const signedIn = Boolean(getSessionEmail())
 
+  const inFlight = useRef(false)
   const generate = useMutation({
-    mutationFn: ({ title, brief }) => api.post('/trial/design', { title, brief }, { auth: false }),
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input) => {
+      const result = await api.post('/trial/design', input, { auth: false })
+      const parsed = designSchema.safeParse(result)
+      if (!parsed.success)
+        throw new Error('The design could not be read. Your text is still here. Try again.')
+      return parsed.data
+    },
+    onSettled: () => {
+      inFlight.current = false
+    },
   })
 
   function update(field, value) {
     generate.reset()
+    if (errors[field]) setErrors({ ...errors, [field]: undefined })
     const next = { ...draft, [field]: value, design: undefined, designOrigin: undefined }
     setDraft(next)
     saveProjectDraft(next)
@@ -71,23 +84,24 @@ function StartForm({ idea, unknownIdea }) {
 
   function submit(event) {
     event.preventDefault()
-    if (generate.isPending || needsChoice) return
-    const title = draft.title.trim()
-    const brief = draft.brief.trim()
-    const nextErrors = {}
-    if (!title || title.length > 200)
-      nextErrors.title = 'Enter a project name of up to 200 characters.'
-    if (!brief || brief.length > projectBriefLimit)
-      nextErrors.brief = 'Enter a brief of up to 20,000 characters.'
-    setErrors(nextErrors)
-    if (Object.keys(nextErrors).length) return
-    const next = { ...draft, title, brief }
-    if (next.design) {
-      openTrial(next)
+    if (inFlight.current || generate.isPending || needsChoice) return
+    if (draft.design) {
+      openTrial(draft)
       return
     }
-    generate.mutate(next, {
-      onSuccess: (design) => openTrial({ ...next, design, designOrigin: 'gemini' }),
+    const parsed = briefSchema.safeParse(draft)
+    if (!parsed.success) {
+      const nextErrors = {}
+      for (const issue of parsed.error.issues) nextErrors[issue.path[0]] = issue.message
+      setErrors(nextErrors)
+      return
+    }
+    setErrors({})
+    // Lock synchronously, before React renders the disabled button.
+    inFlight.current = true
+    generate.mutate(parsed.data, {
+      onSuccess: (design) =>
+        openTrial({ ...draft, ...parsed.data, design, designOrigin: 'gemini' }),
     })
   }
 
@@ -175,12 +189,16 @@ function StartForm({ idea, unknownIdea }) {
               </div>
             </div>
           )}
-          <FormField id="start-title" label="Project name" error={errors.title}>
+          <FormField
+            id="start-title"
+            label="Project name"
+            error={errors.title}
+            hint={`${briefRules.title.min}–${briefRules.title.max} characters`}
+          >
             <input
               className="field-control"
               value={draft.title}
               onChange={(event) => update('title', event.target.value)}
-              maxLength={200}
               disabled={generate.isPending || needsChoice}
               required
             />
@@ -188,7 +206,7 @@ function StartForm({ idea, unknownIdea }) {
           <FormField
             id="start-brief"
             label="Project brief"
-            hint="Who will use it? What should they be able to do? Include any fixed requirements or constraints."
+            hint={`Who will use it and what should they be able to do? Use ${briefRules.brief.min}–${briefRules.brief.max} characters.`}
             error={errors.brief}
           >
             <textarea
@@ -196,7 +214,6 @@ function StartForm({ idea, unknownIdea }) {
               value={draft.brief}
               onChange={(event) => update('brief', event.target.value)}
               rows={9}
-              maxLength={projectBriefLimit}
               disabled={generate.isPending || needsChoice}
               required
             />
@@ -218,7 +235,9 @@ function StartForm({ idea, unknownIdea }) {
           {generate.isError && (
             <div className="stack">
               <p className="inline-message inline-message--error" role="alert">
-                {generate.error.message}
+                {generate.error.status === 0
+                  ? 'Check your connection and try again. Your text is still here.'
+                  : generate.error.message}
               </p>
               <Button
                 type="button"

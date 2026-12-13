@@ -10,8 +10,11 @@ from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.config import get_settings
+from app.schemas.projects import trial_input_error
+from app.trial_limit import TrialLimiter
 
 logger = logging.getLogger(__name__)
+TRIAL_PATH = "/api/v1/trial/design"
 
 
 def create_app() -> FastAPI:
@@ -22,6 +25,7 @@ def create_app() -> FastAPI:
     auth_paths = {f"/api/v1/auth/{name}" for name in ("login", "token", "session", "register")}
     attempts: dict[tuple[str, str], int] = {}
     window = -1
+    trial_limiter = TrialLimiter(settings)
 
     @application.middleware("http")
     async def protect_api(request: Request, call_next):
@@ -32,8 +36,20 @@ def create_app() -> FastAPI:
             bucket, limit = "auth", settings.auth_attempts_per_minute
         elif request.method == "POST" and path == "/api/v1/analytics/events":
             bucket, limit = "analytics", 120
-        elif request.method == "POST" and path == "/api/v1/trial/design":
-            bucket, limit = "trial_design", 5
+        elif request.method == "POST" and path == TRIAL_PATH:
+            wait = await trial_limiter.retry_after(request)
+            if wait is None:
+                return JSONResponse(
+                    {"detail": "Design generation is temporarily unavailable. Try again shortly."},
+                    status_code=503,
+                    headers={"Cache-Control": "no-store", "Retry-After": "60"},
+                )
+            if wait:
+                return JSONResponse(
+                    {"detail": "Too many requests. Try again in a minute."},
+                    status_code=429,
+                    headers={"Cache-Control": "no-store", "Retry-After": str(wait)},
+                )
         elif request.method == "POST" and path == "/api/v1/prototype-preview/feedback":
             bucket, limit = "prototype_feedback", 10
         elif request.method == "POST" and path == "/api/v1/prototype-preview/open":
@@ -88,7 +104,9 @@ def create_app() -> FastAPI:
         return response
 
     @application.exception_handler(RequestValidationError)
-    async def redact_validation_input(_request: Request, exc: RequestValidationError):
+    async def redact_validation_input(request: Request, exc: RequestValidationError):
+        if request.url.path.rstrip("/") == TRIAL_PATH:
+            return JSONResponse({"detail": trial_input_error(exc.errors()[0])}, status_code=400)
         # FastAPI's default 422 response echoes rejected fields, including passwords.
         details = [
             {key: error[key] for key in ("loc", "type", "msg") if key in error}

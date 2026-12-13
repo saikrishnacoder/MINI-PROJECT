@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     auth_attempts_per_minute: int = Field(default=30, gt=0)
     slow_request_ms: int = Field(default=500, gt=0)
     analytics_enabled: bool = False
+    vercel: bool = False
+    upstash_redis_rest_url: str = Field(default="", repr=False)
+    upstash_redis_rest_token: str = Field(default="", repr=False)
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
