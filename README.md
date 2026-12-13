@@ -49,8 +49,7 @@ baseline, reviewed architecture, and controlled changes to the approved scope.
 ```
 backend/    FastAPI application, migrations and tests
 frontend/   Vite React single-page application
-eval/       Evaluation dataset and scripts (empty for now)
-docs/       Architecture and design documents
+eval/       Synthetic benchmark briefs, gold labels, runner and results
 .github/    Continuous integration workflows
 ```
 
@@ -159,6 +158,7 @@ planning effort.
 | `make api` | Run the FastAPI app with reload on port 8000 |
 | `make web` | Run the Vite dev server on port 5173 |
 | `make test` | Run pytest and Vitest |
+| `make eval` | Validate the benchmark and run it against Tenor's services |
 | `make lint` | Run Ruff, ESLint and the Prettier format check |
 | `make format` | Apply Ruff and Prettier formatting |
 | `make migrate` | Apply Alembic migrations |
@@ -176,18 +176,59 @@ on `DATABASE_URL` before the run. The integration fixtures recreate the schema o
 `TEST_DATABASE_URL`, so use a separate database for it. With the default Compose
 setup, create it once with `docker compose exec db createdb -U tenor tenor_test`.
 
+## Evaluation
+
+The benchmark exercises Tenor's intake, audit, baseline, architecture, trace and
+change services. It runs three repetitions of 15 synthetic briefs by default.
+The briefs in `eval/briefs/` are runner inputs and pair with reference labels in
+`eval/gold/`. The labels are provisional and await independent review.
+
+Start local PostgreSQL first. The runner reads `backend/.env` or environment variables
+and uses a newly created database for each run. The local PostgreSQL role needs
+permission to create that database. The runner drops it when finished.
+
+Run `make eval` on Linux or macOS. On Windows, run these commands from the repository root.
+
+```powershell
+npm.cmd ci --prefix eval
+.\backend\.venv\Scripts\python.exe eval/dataset.py
+.\backend\.venv\Scripts\python.exe -X utf8 eval/run_eval.py
+```
+
+The default provider is `fake`. With a live provider configured, pass
+`--provider configured --output <directory>` to send the synthetic inputs to that provider.
+To benchmark GPT-OSS 20B through Groq, add `GROQ_API_KEY` to the backend environment and
+run `eval/run_eval.py --provider groq --repeats 1 --output eval/results/groq`.
+For Gemini, add `GEMINI_API_KEY` and run
+`eval/run_eval.py --provider gemini --repeats 1 --output eval/results/gemini`.
+These runs check connectivity and retry a short provider quota wait once per call.
+Use `--case salon-booking --repeats 1 --output <directory>` for a shorter run.
+After changing the label schema, run `eval/dataset.py --write-schema` with the backend
+Python interpreter. Use `eval/report.py` to summarize the saved observations.
+
+Read the [results summary](eval/results/summary.md), [raw CSV](eval/results/results.csv),
+or [per-case observations](eval/results/details.json). The benchmark scores intake
+source spans, labelled audit defects, architecture and test links, change impact,
+baseline integrity, Mermaid syntax, and repeatability. Live model quality, usability,
+and estimate calibration require separate measurements.
+
 ## Environment variables
 
 `backend/.env.example` lists the variables the application reads. Copy it to
 `backend/.env`; never commit the real file.
+
+Set `LLM_PROVIDER=groq` and `GROQ_API_KEY` in the backend environment to use GPT-OSS 20B.
+Set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` to use Gemini 3.1 Flash-Lite.
+Use `LLM_MODEL` to select a different Gemini model.
+Restart the API after changing its environment. Keep the key on the backend and in hosting secrets.
 
 For a production deployment, set `ENVIRONMENT=production`, use HTTPS, and
 generate a unique JWT signing secret. Serve `/api/v1` through the web origin
 or configure the exact trusted frontend origins in `CORS_ORIGINS`. The
 browser session uses an HttpOnly, SameSite=Strict cookie with a 30-minute
 default lifetime. Production sets the Secure flag. Keep provider credentials
-in backend secret storage. The frontend build exposes only the public
-`VITE_API_BASE_URL` and `VITE_ANALYTICS_ENABLED` settings.
+in backend secret storage. The frontend build exposes the public
+`VITE_API_BASE_URL`, `VITE_ANALYTICS_ENABLED`, and `VITE_SITE_URL` settings.
 
 The authentication rate limit counts requests per client IP and API worker.
 For a multi-worker deployment, enforce a shared limit at the reverse proxy
@@ -195,6 +236,22 @@ or gateway and only trust forwarding headers from that proxy. Keep
 PostgreSQL on a private network and provision a least-privilege runtime role,
 with a separate role for migrations. When real AI providers are enabled,
 project content used in a prompt is sent to the configured provider.
+
+Configure the frontend host to serve the SPA on valid deep links and return
+`X-Robots-Tag: noindex` on private and authentication routes. Run the frontend lint,
+tests and production build. Check keyboard navigation, narrow screens, reduced motion,
+and loading, empty, and error states.
+
+Set `VITE_SITE_URL` to Tenor's public HTTPS origin before running `npm run build`.
+The build renders the public pages into HTML and generates `robots.txt` and `sitemap.xml`.
+Builds without a public origin use `noindex` for every page and omit the sitemap.
+Serve the generated page directories first. Route nested `/projects/*` URLs to
+`app.html`, route `/api/*` to FastAPI, and serve `404.html` with HTTP 404 for unknown
+paths. Submit `/sitemap.xml` in Google Search Console after publishing the site.
+
+Analytics is off by default. To enable it, set `VITE_ANALYTICS_ENABLED=true` on
+the frontend build and `ANALYTICS_ENABLED=true` on the API. The API records
+homepage views and successful project creations in `tenor_engagement` log entries.
 
 ## Performance
 
@@ -215,10 +272,19 @@ a load test. AI runs still wait for providers in the request. Moving those
 runs to a durable worker queue requires a job status API and retry semantics
 that preserve the existing review and execution history.
 
-## Documentation
+## Code map
 
-- [Architecture](docs/architecture.md) covers the product, technical design and sequence diagrams.
-- [Frontend conventions and publishing](docs/frontend.md) covers shared components, accessibility checks, search metadata and optional analytics.
+FastAPI routes in `backend/app/api/routes/` check project membership and roles.
+Services in `backend/app/services/` handle requirement versions, baseline sealing,
+deterministic change impact, and releases. PostgreSQL triggers protect sealed records.
+The provider client in `backend/app/ai/client.py` handles model calls, and
+`backend/app/ai/runner.py` validates output before it reaches the review workflow.
+
+The React workspace uses shared form, dialog, and table components in
+`frontend/src/components/`, theme tokens in `frontend/src/styles/tokens.css`,
+and the API client in `frontend/src/api/client.js`. The project architecture
+map uses the reviewed revision for components and links and keeps layout positions
+in the browser. The homepage map can also be saved to an account.
 
 ## Licence
 

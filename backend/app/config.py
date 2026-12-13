@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     environment: str = "development"
 
     database_url: str = Field(min_length=1, repr=False)
+    database_schema: str | None = Field(default=None, pattern=r"^[a-z_][a-z0-9_]{0,62}$")
     test_database_url: str | None = Field(default=None, repr=False)
 
     jwt_secret: str = Field(min_length=1, repr=False)
@@ -32,9 +33,11 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
-    #: "fake", "openai" or "anthropic". Tests and CI run against "fake".
+    #: Tests and CI use "fake". Live providers include Gemini, Groq, OpenAI and Anthropic.
     llm_provider: str = "fake"
     llm_api_key: str = Field(default="", repr=False)
+    groq_api_key: str = Field(default="", repr=False)
+    gemini_api_key: str = Field(default="", repr=False)
     llm_model: str = ""
     llm_base_url: str = ""
     #: Wall-clock limit for one provider call, in seconds.

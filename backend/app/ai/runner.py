@@ -72,7 +72,7 @@ def _render(prompt: PromptTemplate, project: Any, context: Any) -> tuple[str, st
         )
     except TypeError:
         context_text = str(redacted)
-    user = prompt.render(project_title=project.title, context=context_text)
+    user = prompt.render(project_title=redact(project.title), context=context_text)
     return prompt.system, user
 
 
@@ -81,7 +81,7 @@ def _extract(raw: str, schema: type[BaseModel]) -> BaseModel:
 
 
 def _correction(user: str, error: BaseException) -> str:
-    detail = str(error).strip().replace("\n", " ")[:MAX_CORRECTION_CHARS]
+    detail = redact(str(error).strip().replace("\n", " "))[:MAX_CORRECTION_CHARS]
     return (
         f"{user}\n\n"
         "Your previous reply could not be used. Fix it and return JSON only.\n"

@@ -5,11 +5,12 @@ import FormField from './FormField.jsx'
 
 export default function PrototypePlayer({
   model,
-  scope,
-  components,
+  scope = [],
+  components = [],
   initialScreenId,
   onFlagIssue,
   onRetest,
+  showCoverage = true,
 }) {
   const [visits, setVisits] = useState(() => [
     { id: initialScreenId ?? model.start_screen_id, values: {} },
@@ -36,7 +37,7 @@ export default function PrototypePlayer({
   }
 
   return (
-    <div className="prototype-player">
+    <div className={showCoverage ? 'prototype-player' : undefined}>
       <section className="panel stack prototype-preview" aria-labelledby={`${instance}-screen`}>
         <div className="prototype-toolbar">
           <span>
@@ -60,7 +61,7 @@ export default function PrototypePlayer({
             </button>
             {onFlagIssue && (
               <button type="button" className="button" onClick={() => onFlagIssue(screen)}>
-                Flag issue
+                {showCoverage ? 'Flag issue' : 'Leave feedback'}
               </button>
             )}
             {onRetest && (
@@ -115,35 +116,37 @@ export default function PrototypePlayer({
         </form>
         <p className="note">Use sample inputs to test navigation and required fields.</p>
       </section>
-      <aside className="panel stack prototype-screen-coverage" aria-label="Screen coverage">
-        <h2>Screen coverage</h2>
-        {linkedRequirements.length === 0 && (
-          <p className="note">This screen has no requirement links.</p>
-        )}
-        {linkedRequirements.map((item) => (
-          <details key={item.version_id} className="prototype-requirement">
-            <summary>
-              <code>
-                {item.key} v{item.version_number}
-              </code>{' '}
-              {item.text}
-            </summary>
-            <p>
-              <strong>Acceptance criterion</strong> {item.acceptance_criterion}
-            </p>
-          </details>
-        ))}
-        {linkedComponents.length > 0 && (
-          <div>
-            <h3>Architecture components</h3>
-            <ul>
-              {linkedComponents.map((item) => (
-                <li key={item.id}>{item.name}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </aside>
+      {showCoverage && (
+        <aside className="panel stack prototype-screen-coverage" aria-label="Screen coverage">
+          <h2>Screen coverage</h2>
+          {linkedRequirements.length === 0 && (
+            <p className="note">This screen has no requirement links.</p>
+          )}
+          {linkedRequirements.map((item) => (
+            <details key={item.version_id} className="prototype-requirement">
+              <summary>
+                <code>
+                  {item.key} v{item.version_number}
+                </code>{' '}
+                {item.text}
+              </summary>
+              <p>
+                <strong>Acceptance criterion</strong> {item.acceptance_criterion}
+              </p>
+            </details>
+          ))}
+          {linkedComponents.length > 0 && (
+            <div>
+              <h3>Architecture components</h3>
+              <ul>
+                {linkedComponents.map((item) => (
+                  <li key={item.id}>{item.name}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </aside>
+      )}
     </div>
   )
 }

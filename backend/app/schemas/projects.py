@@ -36,6 +36,13 @@ class ProjectTrialDesign(BaseModel):
     workflow: list[TrialWorkflowStep] = Field(max_length=6)
 
 
+class TrialDesignRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
+    brief: str = Field(min_length=1, max_length=20_000)
+
+
 class ProjectCreateRequest(BaseModel):
     """Body of POST /projects."""
 

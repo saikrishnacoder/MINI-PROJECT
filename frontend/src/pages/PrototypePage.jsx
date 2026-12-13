@@ -10,7 +10,9 @@ import PrototypeEditor from '../components/PrototypeEditor.jsx'
 import PrototypeIssues, { PrototypeIssueForm } from '../components/PrototypeIssues.jsx'
 import PrototypePlayer from '../components/PrototypePlayer.jsx'
 import PrototypeRetest from '../components/PrototypeRetest.jsx'
+import PrototypeSharePanel from '../components/PrototypeSharePanel.jsx'
 import useArchitecture from '../hooks/useArchitecture.js'
+import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 import '../styles/prototype.css'
 
 function CoverageMatrix({ model, scope }) {
@@ -103,22 +105,29 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
     },
   })
   const save = useMutation({
-    mutationFn: (model) => api.put(path, { expected_revision: draft.revision, model }),
+    mutationFn: ({ model, expectedRevision }) =>
+      api.put(path, { expected_revision: expectedRevision, model }),
     onSuccess: (result) => {
       queryClient.setQueryData(key, result)
       setDraft(null)
       setEditing(false)
+    },
+    onError: (error, { expectedRevision }) => {
+      if (error.status === 409 && expectedRevision === 0 && !draft) void query.refetch()
     },
   })
   const report = useMutation({
     mutationFn: async (details) => {
       const version = draft
         ? await save.mutateAsync({
-            ...draft.model,
-            screens: draft.model.screens.map((screen) => ({
-              ...screen,
-              body: screen.body?.trim() || null,
-            })),
+            expectedRevision: draft.revision,
+            model: {
+              ...draft.model,
+              screens: draft.model.screens.map((screen) => ({
+                ...screen,
+                body: screen.body?.trim() || null,
+              })),
+            },
           })
         : query.data
       return api.post(`${path}/issues`, {
@@ -174,6 +183,16 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
               : 'Starting prototype derived from reviewed components and approved requirements'}
         </p>
         <div className="form-actions">
+          {canEdit && !query.data.revision && !draft && !flaggedScreen && !attempt && (
+            <button
+              type="button"
+              className="button button--primary"
+              disabled={save.isPending}
+              onClick={() => save.mutate({ model: query.data.model, expectedRevision: 0 })}
+            >
+              {save.isPending ? 'Saving prototype…' : 'Save starter prototype'}
+            </button>
+          )}
           {canEdit &&
             !flaggedScreen &&
             !attempt &&
@@ -187,7 +206,7 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
                 Try unsaved flow
               </button>
             ) : (
-              <button type="button" className="button" onClick={edit}>
+              <button type="button" className="button" disabled={save.isPending} onClick={edit}>
                 Edit prototype
               </button>
             ))}
@@ -241,7 +260,7 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
           selectedId={screenId}
           onSelect={setScreenId}
           onChange={(next) => setDraft((current) => ({ ...current, model: next }))}
-          onSave={(next) => save.mutate(next)}
+          onSave={(next) => save.mutate({ model: next, expectedRevision: draft.revision })}
           saving={save.isPending}
         />
       ) : (
@@ -281,6 +300,14 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
           onSubmit={(outcome, note) => retest.mutate({ outcome, note })}
           onCancel={() => setAttempt(null)}
           save={retest}
+        />
+      )}
+      {canEdit && query.data?.revision > 0 && (
+        <PrototypeSharePanel
+          path={`${path}/share`}
+          revision={query.data.revision}
+          hasUnsavedEdits={Boolean(draft)}
+          onConflict={() => query.refetch()}
         />
       )}
       <PrototypeIssues query={issues} canEdit={canEdit} reported={report.data} />
@@ -350,7 +377,7 @@ export default function PrototypePage() {
   const [params] = useSearchParams()
   const issueId = params.get('issue')
   const retestId = params.get('retest')
-  const { projectId, baseline, selected, revision, revisions } = workspace
+  const { projectId, baseline, selected, revision, revisions, setup } = workspace
   return (
     <div className="section-stack">
       <PageHeader
@@ -360,7 +387,11 @@ export default function PrototypePage() {
       {!retestId && <ArchitectureRevisionPicker workspace={workspace} />}
       {baseline && revisions.isSuccess && revisions.data.length === 0 && (
         <p>
-          <Link to={`../architecture?baseline=${baseline.id}`}>Review and save architecture</Link>{' '}
+          <Link
+            to={`../architecture${setup ? prototypeSetupSearch({ baseline: baseline.id }) : `?baseline=${baseline.id}`}`}
+          >
+            Review and save architecture
+          </Link>{' '}
           for this baseline to start a prototype.
         </p>
       )}

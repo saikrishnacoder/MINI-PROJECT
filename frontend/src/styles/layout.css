@@ -175,6 +175,14 @@
   gap: var(--space-4);
 }
 
+.prototype-setup-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
 .panel {
   border: 1px solid var(--border);
   border-radius: var(--radius);

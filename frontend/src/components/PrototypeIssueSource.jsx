@@ -7,7 +7,7 @@ export default function PrototypeIssueSource({ issue, scope }) {
   )
   return (
     <section className="panel stack" aria-label="Prototype issue source">
-      <h3>Prototype issue</h3>
+      <h3>{issue.guest_feedback ? 'Guest feedback' : 'Prototype issue'}</h3>
       <p>
         <strong>{issue.title}</strong>
       </p>

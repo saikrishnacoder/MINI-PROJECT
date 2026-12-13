@@ -101,6 +101,12 @@ export default function ProjectTrialPage() {
         <section className="project-start-intro" aria-labelledby="trial-heading">
           <h1 id="trial-heading">Review your brief</h1>
           <p>Explore a draft of your system, then try how people would use it.</p>
+          {draft.designOrigin === 'gemini' && (
+            <p className="note">This design started with Gemini.</p>
+          )}
+          {draft.designOrigin === 'basic' && (
+            <p className="note">Created with Tenor’s basic review.</p>
+          )}
           <section className="project-trial-brief" aria-label="Your brief">
             <h2>{draft.title}</h2>
             <p>{draft.brief}</p>

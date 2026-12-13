@@ -14,11 +14,13 @@ SECRET = "[SECRET]"
 
 _KEY_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bsk-(?:ant-)?[A-Za-z0-9_-]{16,}"),
+    re.compile(r"\bgsk_[A-Za-z0-9_-]{16,}"),
     re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}"),
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
     re.compile(r"\bAIza[0-9A-Za-z_-]{30,}"),
+    re.compile(r"\bAQ\.[0-9A-Za-z_-]{40,}"),
     re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
     re.compile(r"(?i)\b(?:api[_-]?key|secret|token|password)\b\s*[:=]\s*[\"']?[^\s\"',;]{6,}"),
 )

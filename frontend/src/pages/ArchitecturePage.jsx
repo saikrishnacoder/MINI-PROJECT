@@ -12,6 +12,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import TrialDesignViews from '../components/TrialDesignViews.jsx'
 import useArchitecture from '../hooks/useArchitecture.js'
 import { NODE_KINDS } from '../lib/architecture.js'
+import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 
 function MermaidSource({ projectId, path, revision }) {
   const [view, setView] = useState('technical')
@@ -64,7 +65,7 @@ function MermaidSource({ projectId, path, revision }) {
 
 export default function ArchitecturePage() {
   const workspace = useArchitecture()
-  const { baseline, latest, selected, revision, revisions, projectId, path } = workspace
+  const { baseline, latest, selected, revision, revisions, projectId, path, setup } = workspace
   const project = useOutletContext()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(null)
@@ -147,6 +148,11 @@ export default function ArchitecturePage() {
     { key: 'label', header: 'Connection' },
   ]
   const revisionQuery = current ? `?baseline=${baseline.id}&revision=${current.id}` : ''
+  const fromTrial = !latest && project.trial_design?.workflow.length > 0
+  const prototypeQuery =
+    current && setup
+      ? prototypeSetupSearch({ baseline: baseline.id, revision: current.id })
+      : revisionQuery
 
   return (
     <div className="section-stack">
@@ -165,17 +171,9 @@ export default function ArchitecturePage() {
       )}
       {canStart && !isEditing && (
         <div className="form-actions">
-          <button
-            className="button button--primary"
-            type="button"
-            disabled={trialDraft.isPending}
-            onClick={() => startEditing()}
-          >
-            {latest ? 'Draft next revision' : 'Draft first revision'}
-          </button>
-          {!latest && project.trial_design?.workflow.length > 0 && (
+          {fromTrial && (
             <button
-              className="button"
+              className={setup ? 'button button--primary' : 'button'}
               type="button"
               disabled={trialDraft.isPending}
               onClick={() => trialDraft.mutate(baseline.id)}
@@ -183,6 +181,14 @@ export default function ArchitecturePage() {
               {trialDraft.isPending ? 'Loading trial design…' : 'Draft architecture from trial'}
             </button>
           )}
+          <button
+            className={setup && fromTrial ? 'button' : 'button button--primary'}
+            type="button"
+            disabled={trialDraft.isPending}
+            onClick={() => startEditing()}
+          >
+            {latest ? 'Draft next revision' : 'Draft first revision'}
+          </button>
         </div>
       )}
       {trialDraft.isError && trialDraft.variables === baseline?.id && !isEditing && (
@@ -221,9 +227,14 @@ export default function ArchitecturePage() {
               Reviewed model hash · <code>{current.hash}</code>
             </p>
             <div className="form-actions">
+              <Link
+                className={setup ? 'button button--primary' : undefined}
+                to={`../prototype${prototypeQuery}`}
+              >
+                {setup ? 'Continue to prototype' : 'Open prototype'}
+              </Link>
               <Link to={`../trace-links${revisionQuery}`}>View trace matrix</Link>
               <Link to={`../tests${revisionQuery}`}>View planned tests</Link>
-              <Link to={`../prototype${revisionQuery}`}>Open prototype</Link>
               <Link to={`../estimates?baseline=${baseline.id}`}>Estimate this baseline</Link>
             </div>
           </section>

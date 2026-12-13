@@ -106,6 +106,50 @@ class PrototypeIssueSummary(BaseModel):
     component_ids: list[uuid.UUID]
     created_at: datetime
     change_id: uuid.UUID | None
+    guest_feedback: bool = False
+
+
+class CreatePrototypeShare(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prototype_revision: int = Field(ge=1)
+
+
+class PrototypeShareSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    prototype_revision: int
+    expires_at: datetime
+
+
+class OpenPrototypeShare(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: uuid.UUID
+
+
+class GuestPrototypeFeedback(OpenPrototypeShare):
+    screen_id: uuid.UUID
+    title: Label
+    description: Detail
+
+
+class SharedPrototypeScreen(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: Label
+    body: Detail | None
+    inputs: list[PrototypeInput]
+    actions: list[PrototypeAction]
+
+
+class SharedPrototype(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    start_screen_id: uuid.UUID
+    screens: list[SharedPrototypeScreen]
 
 
 class RecordPrototypeRetest(BaseModel):

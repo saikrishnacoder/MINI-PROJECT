@@ -19,6 +19,7 @@ from app.api.routes import (
     prototypes,
     releases,
     requirements,
+    trial,
     work_plan,
 )
 
@@ -27,12 +28,14 @@ api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(account_map.router)
 api_router.include_router(analytics.router)
+api_router.include_router(trial.router)
 api_router.include_router(projects.router)
 api_router.include_router(requirements.router)
 api_router.include_router(clarifications.router)
 api_router.include_router(baselines.router)
 api_router.include_router(architecture.router)
 api_router.include_router(prototypes.router)
+api_router.include_router(prototypes.guest_router)
 api_router.include_router(estimates.router)
 api_router.include_router(audit.router)
 api_router.include_router(changes.router)

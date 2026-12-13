@@ -1,13 +1,23 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, NavLink, Outlet, useMatch, useNavigate, useParams } from 'react-router-dom'
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useMatch,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
 import PageState from '../components/PageState.jsx'
+import PrototypeSetupSteps from '../components/PrototypeSetupSteps.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
+import { inPrototypeSetup } from '../lib/prototypeSetup.js'
 
 const amountFormat = new Intl.NumberFormat('en-IN', {
   minimumFractionDigits: 2,
@@ -20,7 +30,9 @@ const amountFormat = new Intl.NumberFormat('en-IN', {
  * @returns {import('react').ReactElement}
  */
 export default function ProjectLayout() {
-  const hasInspector = useMatch('/projects/:projectId/requirements')
+  const section = useMatch('/projects/:projectId/:section')?.params.section
+  const hasInspector = section === 'requirements'
+  const [search] = useSearchParams()
   const { projectId } = useParams()
   const navigate = useNavigate()
 
@@ -96,7 +108,15 @@ export default function ProjectLayout() {
           </main>
         ) : (
           <div className={hasInspector ? 'page' : 'page with-panel'}>
-            <main id="main-content" tabIndex={-1}>
+            <main className="section-stack" id="main-content" tabIndex={-1}>
+              {project.trial_design?.workflow.length > 0 && inPrototypeSetup(search) && (
+                <PrototypeSetupSteps
+                  projectId={projectId}
+                  section={section}
+                  baseline={search.get('baseline')}
+                  revision={search.get('revision')}
+                />
+              )}
               <Outlet key={project.id} context={project} />
             </main>
 

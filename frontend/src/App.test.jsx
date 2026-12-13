@@ -33,7 +33,10 @@ describe('App', () => {
     clearSession()
   })
 
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
 
   it('shows the sign-in page at /login', () => {
     renderApp(['/login'])
@@ -49,6 +52,7 @@ describe('App', () => {
 
   it('offers keyboard access to the main content and recovery from missing routes', async () => {
     const user = userEvent.setup()
+    vi.stubEnv('VITE_SITE_URL', 'https://tenor.example')
     renderApp(['/missing'])
 
     await user.tab()
@@ -57,10 +61,37 @@ describe('App', () => {
     expect(screen.getByRole('main')).toHaveFocus()
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Go home' }))
-    expect(document.title).toBe('Tenor | Requirements and change impact')
+    expect(document.title).toBe('Software Requirements & Change Impact | Tenor')
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
       'content',
       'index, follow',
+    )
+    expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://tenor.example/',
+    )
+  })
+
+  it('uses the homepage canonical for the duplicate start URL and clears it on a private page', async () => {
+    vi.stubEnv('VITE_SITE_URL', 'https://tenor.example')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ detail: 'Gemini is busy.' }, { status: 429 })),
+    )
+    const user = userEvent.setup()
+    renderApp(['/start?ref=example'])
+    const canonical = () => document.querySelector('link[rel="canonical"]')
+    expect(canonical()).toHaveAttribute('href', 'https://tenor.example/')
+
+    await user.type(screen.getByLabelText('Project name'), 'Project')
+    await user.type(screen.getByLabelText('Project brief'), 'Members need to book rooms.')
+    await user.click(screen.getByRole('button', { name: /try the brief review/i }))
+    await user.click(await screen.findByRole('button', { name: 'Continue with basic review' }))
+    expect(await screen.findByText('Created with Tenor’s basic review.')).toBeVisible()
+    expect(canonical()).toBeNull()
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'noindex, follow',
     )
   })
 
@@ -85,6 +116,38 @@ describe('App', () => {
     let attempts = 0
     const fetchApi = vi.fn(async (url, options) => {
       if (url.endsWith('/analytics/events')) return new Response(null, { status: 204 })
+      if (url.endsWith('/trial/design')) {
+        expect(options.credentials).toBe('omit')
+        expect(JSON.parse(options.body)).toEqual({ title: 'Recording rooms', brief })
+        return Response.json({
+          version: 1,
+          goal: 'Let members request recording rooms for staff approval.',
+          users: ['Members', 'Staff'],
+          success_check: 'Staff can decide on a reservation request.',
+          workflow: [
+            {
+              actor: 'Members',
+              action: 'request a recording room',
+              source: 'Members need to reserve recording rooms quickly.',
+              kind: 'booking',
+              component: 'Recording room availability',
+              record: 'Room reservation',
+              rule: 'Check availability before accepting a request.',
+              acceptance_check: 'A request reaches the staff queue.',
+            },
+            {
+              actor: 'Staff',
+              action: 'approve a reservation request',
+              source: 'Staff must approve requests.',
+              kind: 'approval',
+              component: 'Review queue',
+              record: 'Review decision',
+              rule: 'Record the staff decision.',
+              acceptance_check: 'The approved request shows as confirmed.',
+            },
+          ],
+        })
+      }
       if (url.endsWith('/auth/register')) return Response.json({}, { status: 201 })
       if (url.endsWith('/auth/session') && options.method === 'POST') {
         return Response.json({ email: 'planner@example.com' })
@@ -124,6 +187,7 @@ describe('App', () => {
       }
       if (url.endsWith('/projects/recording-rooms')) return Response.json(savedProject)
       if (url.endsWith('/requirements/from-trial')) return Response.json({ created_count: 2 })
+      if (url.endsWith('/projects/recording-rooms/requirements')) return Response.json([])
       if (url.endsWith('/projects/recording-rooms/suggestions')) return Response.json([])
       if (url.endsWith('/projects/recording-rooms/intake')) {
         expect(JSON.parse(options.body)).toEqual({ text: reviewed })
@@ -140,19 +204,28 @@ describe('App', () => {
     await user.click(screen.getByLabelText('Project brief'))
     await user.paste(brief)
     await user.click(screen.getByRole('button', { name: 'Try the brief review' }))
-    expect(screen.getByRole('heading', { name: 'Review your brief' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Review your brief' })).toBeVisible()
+    expect(screen.getByText('This design started with Gemini.')).toBeVisible()
     expect(screen.getByText(/clarify what “quickly”/i)).toBeVisible()
     await user.click(screen.getByLabelText(/How will you know it works/))
     await user.paste(scopeNote)
-    expect(screen.getByRole('region', { name: 'System overview' })).toHaveTextContent(scopeNote)
+    expect(screen.getByRole('region', { name: 'System overview' })).toHaveTextContent(
+      'Staff can decide on a reservation request.',
+    )
     await user.click(screen.getByRole('button', { name: 'Technical overview' }))
-    expect(screen.getByRole('heading', { name: 'Availability and scheduling' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Recording room availability' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Review queue' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Edit design and workflow' }))
+    const success = screen.getByLabelText(/^Project success check/)
+    await user.clear(success)
+    await user.click(success)
+    await user.paste(scopeNote)
     const edit = within(screen.getByRole('group', { name: 'Workflow step 1' }))
     await user.clear(edit.getByLabelText('Component name'))
     await user.type(edit.getByLabelText('Component name'), 'Room scheduler')
-    await user.click(edit.getByLabelText(/Acceptance check/))
+    const acceptance = edit.getByLabelText(/Acceptance check/)
+    await user.clear(acceptance)
+    await user.click(acceptance)
     await user.paste('A free room can be requested.')
     await user.click(screen.getByRole('button', { name: 'Apply design edits' }))
     await user.click(screen.getByRole('button', { name: 'Technical overview' }))
@@ -168,7 +241,9 @@ describe('App', () => {
     await user.selectOptions(screen.getByLabelText('Review decision'), 'Approve')
     await user.click(screen.getByRole('button', { name: 'Record decision' }))
     expect(screen.getByRole('status')).toHaveTextContent('Review recorded')
-    expect(fetchApi.mock.calls.filter(([url]) => !url.endsWith('/analytics/events'))).toEqual([])
+    expect(
+      fetchApi.mock.calls.map(([url]) => url).filter((url) => !url.endsWith('/analytics/events')),
+    ).toEqual(['/api/v1/trial/design'])
     await user.click(screen.getByRole('button', { name: 'Sign in to save project' }))
     await user.click(screen.getByRole('link', { name: 'Create one' }))
     await user.type(screen.getByLabelText('Email'), 'planner@example.com')
@@ -182,8 +257,16 @@ describe('App', () => {
     expect(screen.getByLabelText(/How will you know it works/)).toHaveValue(scopeNote)
     await user.click(screen.getByRole('button', { name: 'Create project and open design' }))
     expect(await screen.findByRole('heading', { name: 'Draft project design' })).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Draft requirements from design' }))
-    expect(await screen.findByText('Created 2 draft requirements.')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Start or resume prototype setup' }))
+    expect(await screen.findByRole('heading', { name: 'Requirements', exact: true })).toBeVisible()
+    expect(screen.getByRole('navigation', { name: 'Prototype setup' })).toHaveTextContent(
+      'Review requirements',
+    )
+    expect(
+      await screen.findByRole('link', { name: 'Continue to baseline review' }),
+    ).toHaveAttribute('href', '/projects/recording-rooms/baselines?setup=prototype')
+    await user.click(screen.getByRole('link', { name: 'Overview', exact: true }))
+    await screen.findByRole('heading', { name: 'Draft project design' })
     await user.click(screen.getByRole('button', { name: 'Technical overview' }))
     expect(screen.getByRole('heading', { name: 'Review queue' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Room scheduler' })).toBeVisible()

@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, ClipboardList, Layers, ListChecks } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
-import { getSessionEmail } from '../api/client.js'
+import { api, getSessionEmail } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
@@ -29,14 +30,25 @@ export default function ProjectStartPage() {
   const [errors, setErrors] = useState({})
   const signedIn = Boolean(getSessionEmail())
 
+  const generate = useMutation({
+    mutationFn: ({ title, brief }) => api.post('/trial/design', { title, brief }, { auth: false }),
+  })
+
   function update(field, value) {
-    const next = { ...draft, [field]: value }
+    generate.reset()
+    const next = { ...draft, [field]: value, design: undefined, designOrigin: undefined }
     setDraft(next)
     saveProjectDraft(next)
   }
 
+  function openTrial(next) {
+    saveProjectDraft(next)
+    navigate(projectTrialPath)
+  }
+
   function submit(event) {
     event.preventDefault()
+    if (generate.isPending) return
     const title = draft.title.trim()
     const brief = draft.brief.trim()
     const nextErrors = {}
@@ -46,8 +58,14 @@ export default function ProjectStartPage() {
       nextErrors.brief = 'Enter a brief of up to 20,000 characters.'
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
-    saveProjectDraft({ ...draft, title, brief })
-    navigate(projectTrialPath)
+    const next = { ...draft, title, brief }
+    if (next.design) {
+      openTrial(next)
+      return
+    }
+    generate.mutate(next, {
+      onSuccess: (design) => openTrial({ ...next, design, designOrigin: 'gemini' }),
+    })
   }
 
   return (
@@ -109,7 +127,9 @@ export default function ProjectStartPage() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={generate.isPending}
                   onClick={() => {
+                    generate.reset()
                     setDraft(idea)
                     saveProjectDraft(idea)
                     setIdeaDecided(true)
@@ -130,6 +150,7 @@ export default function ProjectStartPage() {
               value={draft.title}
               onChange={(event) => update('title', event.target.value)}
               maxLength={200}
+              disabled={generate.isPending}
               required
             />
           </FormField>
@@ -145,11 +166,30 @@ export default function ProjectStartPage() {
               onChange={(event) => update('brief', event.target.value)}
               rows={9}
               maxLength={projectBriefLimit}
+              disabled={generate.isPending}
               required
             />
           </FormField>
-          <Button type="submit">
-            Try the brief review
+          {!draft.design && (
+            <p className="note">Submitting sends your brief to Gemini to draft the design.</p>
+          )}
+          {generate.isPending && <p role="status">Gemini is drafting your design…</p>}
+          {generate.isError && (
+            <div className="stack">
+              <p className="inline-message inline-message--error" role="alert">
+                {generate.error.message}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => openTrial({ ...draft, designOrigin: 'basic' })}
+              >
+                Continue with basic review
+              </Button>
+            </div>
+          )}
+          <Button type="submit" disabled={generate.isPending}>
+            {generate.isPending ? 'Generating design…' : 'Try the brief review'}
             <ArrowRight size={17} aria-hidden="true" />
           </Button>
         </form>
