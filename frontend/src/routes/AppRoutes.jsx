@@ -6,6 +6,7 @@ import { api, getSessionEmail, saveSession } from '../api/client.js'
 import PageState from '../components/PageState.jsx'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import HomePage from '../pages/HomePage.jsx'
+import IdeaLibraryPage from '../pages/IdeaLibraryPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import ProjectSectionPage from '../pages/ProjectSectionPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
@@ -16,9 +17,9 @@ const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.
 const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
 const EstimatesPage = lazy(() => import('../pages/EstimatesPage.jsx'))
 const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'))
-const IdeaLibraryPage = lazy(() => import('../pages/IdeaLibraryPage.jsx'))
 const ProjectIdeasPage = lazy(() => import('../pages/ProjectIdeasPage.jsx'))
 const ProjectLayout = lazy(() => import('../pages/ProjectLayout.jsx'))
+const SharedPrototypePage = lazy(() => import('../pages/SharedPrototypePage.jsx'))
 const WatchPage = lazy(() => import('../pages/WatchPage.jsx'))
 
 const WORKSPACE_PAGES = {
@@ -112,16 +113,17 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/" element={<ProjectEntry />} />
       <Route path="/product" element={<HomePage />} />
+      <Route path="/ideas" element={<IdeaLibraryPage />} />
+      <Route path="/start" element={<ProjectStartPage />} />
+      <Route path="/trial" element={<ProjectTrialPage />} />
       <Route
-        path="/ideas"
+        path="/shared-prototype"
         element={
           <Suspense fallback={<PendingPage />}>
-            <IdeaLibraryPage />
+            <SharedPrototypePage />
           </Suspense>
         }
       />
-      <Route path="/start" element={<ProjectStartPage />} />
-      <Route path="/trial" element={<ProjectTrialPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route

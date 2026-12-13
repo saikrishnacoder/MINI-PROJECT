@@ -1,0 +1,3132 @@
+{
+  "metadata": {
+    "briefs": 15,
+    "repeats": 1,
+    "provider": "gemini",
+    "model": "gemini-3.1-flash-lite",
+    "dataset_sha256": "7246640c8b995622a91ee20bb8c090313cabc6ff92b10ffebef23a88c589c7fd"
+  },
+  "results": [
+    {
+      "case": "clinic-referrals",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 2,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": [
+              "trace who opened a referral",
+              "when the scheduling team received it"
+            ]
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 6,
+        "candidates": 7,
+        "candidates_with_source": 7,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Referral routing logic for unassigned departments\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"Which staff role should handle referrals with no department?\",\"text\":\"Which staff role should handle referrals with no department?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Coordinator must be able to record a referral request.\",\"text\":\"The system shall allow a Coordinator to record a referral request.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Reviewer must be able to select the receiving department.\",\"text\":\"The system shall allow a Reviewer to select the receiving department for a referral.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Scheduler must be able to confirm the first consultation slot.\",\"text\":\"The system shall allow a Scheduler to confirm the first consultation slot for a referral.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"trace who opened a referral\",\"text\":\"The system shall record the identity of the user who opened a referral.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"when the scheduling team received it\",\"text\":\"The system shall record the timestamp when the scheduling team received a referral.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Referral records must support an export filtered by date range.\",\"text\":\"The system shall provide an export function for referral records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 2,
+            "fp": 8,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "nfr_coverage"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 2,
+            "fp": 8,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "nfr_coverage"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 2,
+        "signature": [
+          "1:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Coordinator must be able to record a referral request and the manager must approve the record.\",\"severity\":\"medium\",\"suggestion\":\"Specify the interface or mechanism used to record the request and the mechanism for the manager to provide approval.\",\"type\":\"testability\"}",
+          "1:{\"confidence\":0.8,\"ears_rewrite\":\"When a Coordinator records a referral request, the system shall store the request; when the Manager approves the record, the system shall update the record status to Approved.\",\"evidence\":\"Coordinator must be able to record a referral request and the manager must approve the record.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific system actions for 'record' and 'approve' to clarify the workflow and state transitions.\",\"type\":\"ambiguity\"}",
+          "1:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"Coordinator must be able to record a referral request and the manager must approve the record.\",\"severity\":\"medium\",\"suggestion\":\"Define the exception handling for when a manager rejects a record or if the record is incomplete.\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":0.9,\"ears_rewrite\":null,\"evidence\":\"Coordinator must be able to record a referral request and the manager must approve the record.\",\"severity\":\"low\",\"suggestion\":\"Split this requirement into two separate requirements: one for the Coordinator recording the request and one for the Manager approving the record.\",\"type\":\"atomicity\"}",
+          "2:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Reviewer must be able to select the receiving department\",\"severity\":\"low\",\"suggestion\":\"Define the performance or usability requirements for the selection process, such as the maximum time allowed to load department lists.\",\"type\":\"nfr_coverage\"}",
+          "2:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Reviewer must be able to select the receiving department when the status is TBD.\",\"severity\":\"low\",\"suggestion\":\"Specify the system response after the department is selected (e.g., does the status update automatically?).\",\"type\":\"completeness\"}",
+          "2:{\"confidence\":0.8,\"ears_rewrite\":\"When the status is TBD, the system shall allow the Reviewer to select the receiving department.\",\"evidence\":\"Reviewer must be able to select the receiving department\",\"severity\":\"medium\",\"suggestion\":\"Define the specific interface or mechanism by which the Reviewer selects the department to ensure clarity.\",\"type\":\"ambiguity\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Scheduler must be able to confirm the first consultation slot.\",\"severity\":\"medium\",\"suggestion\":\"Specify the trigger for this action and the required system response (e.g., status update, notification to the receiving department).\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"confirm the first consultation slot.\",\"severity\":\"medium\",\"suggestion\":\"Define what constitutes the 'first' consultation slot (e.g., earliest chronological date/time) and specify the system behavior if no slots are available.\",\"type\":\"ambiguity\"}",
+          "3:{\"confidence\":0.9,\"ears_rewrite\":\"When the Scheduler selects a consultation slot, the system shall confirm the slot.\",\"evidence\":\"Scheduler must be able to confirm\",\"severity\":\"low\",\"suggestion\":\"Replace 'must be able to' with 'shall' to define a clear functional requirement. Rewrite: 'When the Scheduler selects a consultation slot, the system shall mark the slot as confirmed.'\",\"type\":\"testability\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to track the history of changes made to a referral, such as who approved a record or when a department was selected.\",\"provenance\":\"recommendation\",\"suggestion\":\"Specify the need for an audit log that records the timestamp and user identity for critical actions like referral approval and department routing.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for access control or authorization logic to ensure that only authorized Coordinators, Managers, and Schedulers can perform their respective actions.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define the specific roles and permissions required for each functional action to prevent unauthorized access to referral records.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "council-permits",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 4,
+        "candidates": 5,
+        "candidates_with_source": 5,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"The workflow for handling permit refusals and appeals.\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"When can an applicant appeal a room refusal?\",\"text\":\"What is the process or mechanism for an applicant to appeal a room refusal?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Applicant must be able to submit a room use permit request.\",\"text\":\"The system shall allow applicants to submit a room use permit request.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Clerk must be able to record the availability decision.\",\"text\":\"The system shall allow clerks to record the availability decision for a permit request.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Applicant must be able to acknowledge the permit decision.\",\"text\":\"The system shall allow applicants to acknowledge the permit decision.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Permit records can support an export filtered by date range.\",\"text\":\"The system shall provide an export function for permit records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "negatives": 25,
+            "missed": [
+              [
+                1,
+                "consistency"
+              ],
+              [
+                2,
+                "consistency"
+              ]
+            ],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 2,
+            "fp": 4,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ],
+              [
+                3,
+                "nfr_coverage"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 2,
+            "fp": 4,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ],
+              [
+                3,
+                "nfr_coverage"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 1,
+        "signature": [
+          "1:{\"confidence\":0.8,\"ears_rewrite\":\"When the applicant submits a room use permit request from any location, the system shall record the request.\",\"evidence\":\"Applicant must be able to submit a room use permit request from any location.\",\"severity\":\"medium\",\"suggestion\":\"Specify the system response or state change that occurs upon successful submission.\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Applicant must be able to submit a room use permit request from any location.\",\"severity\":\"critical\",\"suggestion\":\"Resolve the conflict between REQ-001 (any location) and REQ-002 (main office only).\",\"type\":\"consistency\"}",
+          "2:{\"confidence\":1.0,\"ears_rewrite\":\"When an applicant submits a room use permit request, the system shall restrict submission to the main office.\",\"evidence\":\"Applicant must only be allowed to submit a room use permit request from the main office.\",\"severity\":\"critical\",\"suggestion\":\"Resolve the conflict between REQ-001 (any location) and REQ-002 (main office only).\",\"type\":\"consistency\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Applicant must be able to acknowledge the permit decision.\",\"severity\":\"low\",\"suggestion\":\"Specify the time limit or deadline for the applicant to acknowledge the decision to ensure system usability and process flow.\",\"type\":\"nfr_coverage\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"Applicant must be able to acknowledge the permit decision.\",\"severity\":\"medium\",\"suggestion\":\"Define the system response or state change that occurs once the applicant acknowledges the decision. Use EARS: 'When the applicant acknowledges the permit decision, the system shall record the acknowledgement timestamp.'\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.9,\"ears_rewrite\":null,\"evidence\":\"Applicant must be able to acknowledge the permit decision.\",\"severity\":\"critical\",\"suggestion\":\"The requirement conflicts with REQ-001 and REQ-002 regarding the location constraints for applicant actions. Clarify if acknowledgement is subject to the same location restrictions as submission.\",\"type\":\"consistency\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The requirements contain a direct contradiction regarding location-based access control (REQ-001 vs REQ-002), creating an ambiguity in the authorization policy.\",\"provenance\":\"recommendation\",\"suggestion\":\"Clarify whether the system must enforce location-based restrictions (e.g., IP filtering or geofencing) or if remote submission is permitted, and define the mechanism for verifying the applicant's location.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-002"
+              ],
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "course-enrollment",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 4,
+        "candidates": 6,
+        "candidates_with_source": 6,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Automated offer expiration logic\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"When should an unanswered offer expire?\",\"text\":\"Define the expiration period for an unanswered workshop offer.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Coordinator must be able to allocate an available workshop place.\",\"text\":\"The system shall allow a coordinator to allocate an available workshop place.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Learner must be able to apply for a workshop place.\",\"text\":\"The system shall allow a learner to apply for a workshop place.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Learner must be able to confirm the allocated place.\",\"text\":\"The system shall allow a learner to confirm an allocated place.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"derived\",\"source_quote\":\"Coordinators want to know which applicants are enrolled, which remain on a waiting list, and who received a place.\",\"text\":\"The system shall track the status of applicants as enrolled, waiting list, or placed.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Enrollment records must support an export filtered by date range.\",\"text\":\"The system shall provide an export of enrollment records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 2,
+            "fp": 4,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "testability"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "nfr_coverage"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 2,
+            "fp": 4,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "testability"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "nfr_coverage"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 3,
+        "signature": [
+          "1:{\"confidence\":0.9,\"ears_rewrite\":\"When the learner submits an application, the system shall record the application with a unique reference code.\",\"evidence\":\"Learner must be able to apply for a workshop place.\",\"severity\":\"medium\",\"suggestion\":\"Define the system response to the application action. Rewrite using EARS: When the learner submits an application, the system shall record the application with a unique reference code.\",\"type\":\"testability\"}",
+          "1:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Learner must be able to apply for a workshop place.\",\"severity\":\"low\",\"suggestion\":\"Remove REQ-001 as it is semantically identical to REQ-002.\",\"type\":\"duplication\"}",
+          "2:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Learner must be able to apply for a workshop place.\",\"severity\":\"low\",\"suggestion\":\"Remove this requirement as it is semantically identical to REQ-001.\",\"type\":\"duplication\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Learner must be able to confirm the allocated place.\",\"severity\":\"low\",\"suggestion\":\"Define the time constraint for confirmation (e.g., 'within 48 hours of notification') to ensure the system can effectively manage the attendance roster.\",\"type\":\"nfr_coverage\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"confirm the allocated place\",\"severity\":\"medium\",\"suggestion\":\"Define the specific action or interface mechanism required for a learner to 'confirm' a place. Consider using EARS syntax: 'When the learner receives a workshop allocation, the system shall allow the learner to confirm the place.'\",\"type\":\"ambiguity\"}",
+          "3:{\"confidence\":0.9,\"ears_rewrite\":null,\"evidence\":\"Learner must be able to confirm the allocated place.\",\"severity\":\"medium\",\"suggestion\":\"Specify the system response or state change that occurs after the learner confirms the place. The current text lacks the system's obligation.\",\"type\":\"completeness\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to track the history of application status changes or confirmation actions.\",\"provenance\":\"recommendation\",\"suggestion\":\"Determine if a log of application and confirmation events is required for accountability and troubleshooting purposes.\"}",
+          "nfr:{\"category\":\"privacy\",\"gap\":\"The scope does not specify how personal data associated with workshop applications and attendance rosters is protected or restricted.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define access control requirements to ensure that learner information is only visible to authorized personnel.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for verifying the identity of the learner applying for or confirming a workshop place.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define how the system authenticates the learner to ensure that only authorized individuals can apply for or confirm specific workshop placements.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-002"
+              ],
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "delivery-slots",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 4,
+        "candidates": 5,
+        "candidates_with_source": 5,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Conflict resolution logic for vehicle scheduling\",\"priority\":\"high\",\"provenance\":\"open_question\",\"source_quote\":\"What happens if two vehicles are assigned to the same delivery window?\",\"text\":\"How should the system handle conflicts when two vehicles are assigned to the same delivery window?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Customer must be able to choose an available delivery window.\",\"text\":\"The system shall allow customers to select an available delivery window.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Dispatcher must be able to attach the reservation to a vehicle route.\",\"text\":\"The system shall allow dispatchers to associate a delivery reservation with a specific vehicle route.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Driver must be able to record successful delivery against the reservation.\",\"text\":\"The system shall allow drivers to record the delivery status against a reservation.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Delivery records can support an export filtered by date range.\",\"text\":\"The system shall provide an export function for delivery records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 1,
+            "fp": 11,
+            "fn": 1,
+            "negatives": 25,
+            "missed": [
+              [
+                2,
+                "completeness"
+              ]
+            ],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "provenance"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "consistency"
+              ],
+              [
+                2,
+                "nfr_coverage"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ],
+              [
+                3,
+                "nfr_coverage"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 2,
+            "fp": 11,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "provenance"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "consistency"
+              ],
+              [
+                2,
+                "nfr_coverage"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ],
+              [
+                3,
+                "nfr_coverage"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 2,
+        "signature": [
+          "1:{\"confidence\":0.5,\"ears_rewrite\":null,\"evidence\":\"manager must approve the record\",\"severity\":\"low\",\"suggestion\":\"Clarify if the manager's approval is a mandatory business process for all deliveries or conditional based on specific criteria.\",\"type\":\"provenance\"}",
+          "1:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Customer must be able to choose an available delivery window\",\"severity\":\"low\",\"suggestion\":\"Specify the system response or state change that occurs after the customer chooses the window.\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"manager must approve the record\",\"severity\":\"medium\",\"suggestion\":\"Define the mechanism or interface through which the manager approves the record to allow for objective verification.\",\"type\":\"testability\"}",
+          "1:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"available delivery window\",\"severity\":\"medium\",\"suggestion\":\"Define the criteria or source for what constitutes an 'available' delivery window to ensure consistent system behavior.\",\"type\":\"ambiguity\"}",
+          "1:{\"confidence\":0.9,\"ears_rewrite\":\"When the customer chooses an available delivery window, the system shall record the selection. When the manager reviews the record, the system shall allow the manager to approve the record.\",\"evidence\":\"Customer must be able to choose an available delivery window and the manager must approve the record.\",\"severity\":\"medium\",\"suggestion\":\"Split into two requirements: one for the customer choosing the window and one for the manager approving the record.\",\"type\":\"atomicity\"}",
+          "2:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Dispatcher must be able to attach the reservation to a vehicle route\",\"severity\":\"low\",\"suggestion\":\"Clarify the performance requirement for the attachment operation (e.g., latency) and the concurrency constraints if multiple dispatchers access the same route.\",\"type\":\"nfr_coverage\"}",
+          "2:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Dispatcher must be able to attach the reservation to a vehicle route\",\"severity\":\"medium\",\"suggestion\":\"Clarify the relationship between this requirement and REQ-001, which requires manager approval for the delivery window. It is unclear if the dispatcher can attach a reservation before or after the manager's approval.\",\"type\":\"consistency\"}",
+          "2:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"when the status is TBD.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific system state or status value represented by 'TBD' to ensure consistent interpretation.\",\"type\":\"ambiguity\"}",
+          "3:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"record successful delivery\",\"severity\":\"low\",\"suggestion\":\"Define the latency requirements for the system to process and persist the delivery record once the driver submits it.\",\"type\":\"nfr_coverage\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Driver must be able to record successful delivery against the reservation.\",\"severity\":\"medium\",\"suggestion\":\"Specify the system response or state change that occurs after the driver records the delivery, and define the required behavior if the reservation is not in a valid state for delivery.\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.75,\"ears_rewrite\":null,\"evidence\":\"record successful delivery against the reservation.\",\"severity\":\"medium\",\"suggestion\":\"Clarify if the reservation status must be updated to a specific state (e.g., 'Delivered') and how this interacts with REQ-002, which requires a 'TBD' status for route attachment.\",\"type\":\"consistency\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"record successful delivery\",\"severity\":\"medium\",\"suggestion\":\"Define the specific data fields or state changes that constitute a 'successful delivery' to ensure consistent implementation.\",\"type\":\"ambiguity\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to track the history of changes to reservation statuses or route assignments.\",\"provenance\":\"recommendation\",\"suggestion\":\"Specify that the system must maintain an immutable log of status transitions, including the identity of the user who performed the action and the timestamp of the change.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for authorization controls to ensure only designated roles (Driver, Dispatcher, Manager) can perform their respective actions.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define access control requirements specifying that the system must verify user roles before allowing reservation updates, route assignments, or delivery confirmations.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "equipment-loans",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 4,
+        "candidates": 5,
+        "candidates_with_source": 5,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"The workflow for processing damaged equipment returns.\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"How should staff handle damage reported at return?\",\"text\":\"How should staff handle damage reported at return?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Attendant must be able to record the item at collection.\",\"text\":\"The system shall allow attendants to record the collection of an item.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Attendant must be able to record the item at return.\",\"text\":\"The system shall allow attendants to record the return of an item.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Borrower must be able to reserve an available piece of equipment.\",\"text\":\"The system shall allow borrowers to reserve available equipment.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Equipment records can support an export filtered by date range.\",\"text\":\"The system shall provide an export of equipment records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 0,
+            "fp": 7,
+            "fn": 1,
+            "negatives": 26,
+            "missed": [
+              [
+                2,
+                "testability"
+              ]
+            ],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                2,
+                "duplication"
+              ],
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 1,
+            "fp": 7,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                2,
+                "duplication"
+              ],
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 2,
+        "signature": [
+          "1:{\"confidence\":0.6,\"ears_rewrite\":\"When the borrower attempts to reserve an available piece of equipment, the system shall create a reservation record.\",\"evidence\":\"Borrower must be able to reserve an available piece of equipment.\",\"severity\":\"low\",\"suggestion\":\"Specify the system behavior when the borrower attempts to reserve an item that is not available.\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Borrower must be able to reserve\",\"severity\":\"medium\",\"suggestion\":\"Define the specific system response or confirmation mechanism that indicates a successful reservation.\",\"type\":\"testability\"}",
+          "1:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"available piece of equipment\",\"severity\":\"medium\",\"suggestion\":\"Define the criteria for 'available' (e.g., not currently reserved, not under maintenance) to ensure consistent system behavior.\",\"type\":\"ambiguity\"}",
+          "2:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Attendant must be able to record the item at collection.\",\"severity\":\"low\",\"suggestion\":\"The requirement is semantically redundant with REQ-003 ('Attendant must be able to record the item at return.'). Clarify if 'collection' and 'return' refer to distinct system workflows or if they should be consolidated into a single requirement regarding item status updates.\",\"type\":\"duplication\"}",
+          "2:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"record the item at collection.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific data fields or system state changes required when an attendant records an item at collection to ensure consistent implementation.\",\"type\":\"ambiguity\"}",
+          "2:{\"confidence\":0.9,\"ears_rewrite\":\"When an item is collected, the system shall allow the attendant to record the item status.\",\"evidence\":\"Attendant must be able to record the item at collection.\",\"severity\":\"medium\",\"suggestion\":\"Specify the trigger (e.g., 'When an item is collected') and the system response (e.g., 'the system shall update the item status to Checked Out').\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":\"When the attendant records the item at return, the system shall update the item availability.\",\"evidence\":\"Attendant must be able to record the item at return.\",\"severity\":\"low\",\"suggestion\":\"Specify the system response or state change that occurs when the attendant records the item, or link this to the acceptance criterion.\",\"type\":\"completeness\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to maintain a history of item status changes, which is necessary for accountability and troubleshooting.\",\"provenance\":\"recommendation\",\"suggestion\":\"Specify the requirement to log the timestamp and user identity for every collection and return event.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for access control or authentication to ensure only authorized attendants can record collection and return actions.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define the authentication mechanism required for attendants to access the recording interface.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "field-maintenance",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 4,
+        "candidates": 5,
+        "candidates_with_source": 5,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Defining service level agreements and automated notification triggers for urgent maintenance requests.\",\"priority\":\"high\",\"provenance\":\"open_question\",\"source_quote\":\"What is the escalation window for an urgent repair?\",\"text\":\"What is the escalation window for an urgent repair?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Dispatcher must be able to assign the request to a technician.\",\"text\":\"The system shall allow a dispatcher to assign a maintenance request to a technician.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Technician must be able to record the on-site resolution.\",\"text\":\"The system shall allow a technician to record the on-site resolution of a maintenance request.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Tenant must be able to report a maintenance problem.\",\"text\":\"The system shall allow a tenant to report a maintenance problem.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Maintenance records can support an export filtered by date range.\",\"text\":\"The system shall provide an export function for maintenance records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 1,
+            "fp": 6,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "nfr_coverage"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                2,
+                "testability"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 1,
+            "fp": 6,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "nfr_coverage"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                2,
+                "testability"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 2,
+        "signature": [
+          "1:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Tenant must be able to report a maintenance problem quickly.\",\"severity\":\"low\",\"suggestion\":\"Define the Usability or Performance NFRs related to the reporting workflow.\",\"type\":\"nfr_coverage\"}",
+          "1:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"Tenant must be able to report a maintenance problem\",\"severity\":\"medium\",\"suggestion\":\"Specify the required data fields for the maintenance problem report (e.g., description, category, urgency) to ensure the system can process the request.\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":0.9,\"ears_rewrite\":null,\"evidence\":\"quickly\",\"severity\":\"medium\",\"suggestion\":\"Define a specific performance metric or time threshold for the submission process to replace the subjective term 'quickly'.\",\"type\":\"ambiguity\"}",
+          "2:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Dispatcher must be able to assign the request to a technician.\",\"severity\":\"low\",\"suggestion\":\"Specify the required system response or state change that occurs once the assignment is completed (e.g., notification to the technician or update of the request status).\",\"type\":\"completeness\"}",
+          "2:{\"confidence\":0.8,\"ears_rewrite\":\"When the dispatcher selects a request, the system shall allow the dispatcher to assign the request to a technician.\",\"evidence\":\"Dispatcher must be able to assign the request to a technician.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific system mechanism or interface through which the assignment is performed to ensure the action is observable and verifiable.\",\"type\":\"testability\"}",
+          "3:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Technician must be able to record the on-site resolution.\",\"severity\":\"low\",\"suggestion\":\"Specify the system response when the resolution is recorded (e.g., update the request status to 'Resolved').\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":\"When the technician completes the on-site work, the system shall allow the technician to record the resolution.\",\"evidence\":\"Technician must be able to record the on-site resolution.\",\"severity\":\"medium\",\"suggestion\":\"Define what constitutes a 'resolution' (e.g., text description, status code, or photo).\",\"type\":\"ambiguity\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to track the history of request status changes, such as who assigned a request or when the status was updated to 'resolved'.\",\"provenance\":\"recommendation\",\"suggestion\":\"Specify requirements for logging state transitions and user actions for maintenance requests.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for access control, specifically ensuring that technicians can only view requests assigned to them and tenants can only view their own reported issues.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define authorization rules to ensure data isolation between different users and roles.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "food-pantry",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": [
+              "staff need a simple way to match each package to a collection slot without sending personal details to volunteers."
+            ]
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 5,
+        "candidates": 6,
+        "candidates_with_source": 6,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Automated inventory management logic\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"When should an uncollected package return to stock?\",\"text\":\"Define the business rule for when an uncollected package should be returned to stock.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Staff need a simple way to match each package to a collection slot without sending personal details to volunteers.\",\"text\":\"The system shall prevent personal details of households from being sent to volunteers.\",\"type\":\"non_functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Attendant must be able to mark the package as collected.\",\"text\":\"The system shall allow an attendant to mark a package as collected.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Coordinator must be able to register a household collection request.\",\"text\":\"The system shall allow a coordinator to register a household collection request.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Volunteer must be able to reserve a package for the collection slot.\",\"text\":\"The system shall allow a volunteer to reserve a package for a collection slot.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Pantry records can support an export filtered by date range.\",\"text\":\"The system shall provide an export of pantry records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 2,
+            "fp": 1,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 2,
+            "fp": 1,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 3,
+        "signature": [
+          "1:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Coordinator must be able to register a household collection request.\",\"severity\":\"low\",\"suggestion\":\"Remove REQ-001 as it is semantically identical to REQ-002.\",\"type\":\"duplication\"}",
+          "2:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Coordinator must be able to register a household collection request.\",\"severity\":\"low\",\"suggestion\":\"Remove this requirement as it is identical to REQ-001.\",\"type\":\"duplication\"}",
+          "3:{\"confidence\":0.9,\"ears_rewrite\":\"When the Attendant marks the package as collected, the system shall update the collection reference to show a completed pickup.\",\"evidence\":\"Attendant must be able to mark the package as collected.\",\"severity\":\"medium\",\"suggestion\":\"Specify the trigger for this action (e.g., 'When the Attendant scans the package label') and the system response (e.g., 'the system shall update the status to Collected').\",\"type\":\"completeness\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to log the history of collection requests or status changes, which is necessary for accountability and dispute resolution.\",\"provenance\":\"recommendation\",\"suggestion\":\"Specify the need for an immutable audit log that records who performed the registration or collection and when the action occurred.\"}",
+          "nfr:{\"category\":\"availability\",\"gap\":\"The scope does not define the expected system uptime or handling of concurrent requests, which is critical for a service involving physical collection coordination.\",\"provenance\":\"recommendation\",\"suggestion\":\"Determine the required service availability levels and how the system should handle simultaneous requests from multiple coordinators.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for authentication or authorization to ensure only authorized coordinators and attendants can perform registration and collection actions.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define the access control requirements for the coordinator and attendant roles to prevent unauthorized collection requests or status updates.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "lab-samples",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 2,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": [
+              "the first release uses one workspace",
+              "the system records coursework samples and excludes patient data and clinical interpretations."
+            ]
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 6,
+        "candidates": 7,
+        "candidates_with_source": 7,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Data retention policy and automated cleanup logic\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"How long should the lab keep an unclaimed sample?\",\"text\":\"Define the retention period for unclaimed samples.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"The system records coursework samples and excludes patient data and clinical interpretations.\",\"text\":\"The system shall exclude patient data and clinical interpretations.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Student must be able to register a practice sample.\",\"text\":\"Students shall be able to register a practice sample.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Technician must be able to assign the sample to a storage position.\",\"text\":\"Technicians shall be able to assign a sample to a storage position.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Technician must be able to record the sample retrieval.\",\"text\":\"Technicians shall be able to record the retrieval of a sample.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Sample records must support an export filtered by date range.\",\"text\":\"The system shall support exporting sample records filtered by a date range.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"The first release uses one workspace\",\"text\":\"The system shall support a single workspace for the pilot release.\",\"type\":\"constraint\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 1,
+            "fp": 6,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "consistency"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 1,
+            "fp": 6,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "consistency"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 2,
+        "signature": [
+          "1:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Student must be able to register a practice sample.\",\"severity\":\"medium\",\"suggestion\":\"Clarify if the 'Student' is authorized to perform the same actions as the 'Technician' defined in REQ-002 and REQ-003, or if these roles are distinct.\",\"type\":\"consistency\"}",
+          "1:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Student must be able to register a practice sample.\",\"severity\":\"low\",\"suggestion\":\"Specify the system response or state change that occurs upon successful registration.\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":0.8,\"ears_rewrite\":\"When the student initiates a registration, the system shall record the practice sample details.\",\"evidence\":\"Student must be able to register a practice sample.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific actions and data fields required for 'register' to ensure consistent implementation.\",\"type\":\"ambiguity\"}",
+          "2:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Technician must be able to assign the sample to a storage position.\",\"severity\":\"low\",\"suggestion\":\"Specify the trigger for this action and the required system response if the storage position is already occupied or invalid.\",\"type\":\"completeness\"}",
+          "2:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Technician must be able to assign the sample to a storage position.\",\"severity\":\"medium\",\"suggestion\":\"Define the success criteria for the assignment (e.g., system confirmation message or database update) to allow for objective verification.\",\"type\":\"testability\"}",
+          "2:{\"confidence\":0.8,\"ears_rewrite\":\"When the technician assigns a sample, the system shall record the assigned storage position.\",\"evidence\":\"assign the sample to a storage position.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific storage position parameters or system constraints for assignment to ensure clarity.\",\"type\":\"ambiguity\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":\"When the technician records a sample retrieval, the system shall update the sample history with the retrieval time.\",\"evidence\":\"Technician must be able to record the sample retrieval.\",\"severity\":\"medium\",\"suggestion\":\"Specify the system response or state change that occurs upon recording the retrieval, such as updating the sample status or timestamping the record.\",\"type\":\"completeness\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"The scope lacks requirements for tracking the identity of the technician or student performing actions such as sample registration, assignment, or retrieval.\",\"provenance\":\"recommendation\",\"suggestion\":\"Should the system capture and store the user ID and timestamp for every state change performed on a sample to ensure accountability?\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope does not define authorization levels or access controls to distinguish between the actions permitted for a student versus a technician.\",\"provenance\":\"recommendation\",\"suggestion\":\"Should the system implement role-based access control (RBAC) to restrict sample assignment and retrieval functions to authorized technician roles only?\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-002"
+              ],
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "library-holds",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 4,
+        "candidates": 5,
+        "candidates_with_source": 5,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"The hold expiration logic and automated notification workflow.\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"How many days should a collected copy remain available for pickup?\",\"text\":\"Define the number of days a collected copy remains available for pickup.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Borrower must be able to confirm collection of the allocated copy.\",\"text\":\"The system shall allow a borrower to confirm collection of an allocated copy.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Borrower must be able to place a hold for a title.\",\"text\":\"The system shall allow a borrower to place a hold for a title.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Librarian must be able to allocate a returned copy to a hold.\",\"text\":\"The system shall allow a librarian to allocate a returned copy to a hold.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Circulation records can support an export filtered by date range.\",\"text\":\"The system shall support exporting circulation records filtered by a date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 1,
+            "fp": 4,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "nfr_coverage"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 1,
+            "fp": 4,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "ambiguity"
+              ],
+              [
+                1,
+                "nfr_coverage"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 2,
+        "signature": [
+          "1:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Borrower must be able to place a hold for a title.\",\"severity\":\"low\",\"suggestion\":\"Define the performance requirement for the hold placement process (e.g., response time) to ensure usability.\",\"type\":\"nfr_coverage\"}",
+          "1:{\"confidence\":0.8,\"ears_rewrite\":\"When the Borrower selects a title, the system shall allow the Borrower to place a hold.\",\"evidence\":\"Borrower must be able to place a hold for a title.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific system state or interface elements that constitute 'placing a hold' to ensure consistent implementation.\",\"type\":\"ambiguity\"}",
+          "2:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Librarian must be able to allocate a returned copy to a hold.\",\"severity\":\"low\",\"suggestion\":\"Specify the system response if no holds exist for the returned copy or if the allocation fails.\",\"type\":\"completeness\"}",
+          "2:{\"confidence\":0.8,\"ears_rewrite\":\"When a copy is returned, the system shall allow the Librarian to assign the copy to an existing hold.\",\"evidence\":\"Librarian must be able to allocate a returned copy to a hold.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific system action or interface mechanism that constitutes 'allocate' to ensure the requirement is verifiable.\",\"type\":\"testability\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":\"When the borrower confirms collection of the allocated copy, the system shall record the collection.\",\"evidence\":\"Borrower must be able to confirm collection of the allocated copy.\",\"severity\":\"medium\",\"suggestion\":\"Specify the mechanism or interface through which the borrower confirms collection to allow for objective verification.\",\"type\":\"testability\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to track the lifecycle of a hold or the identity of the user performing the allocation or collection confirmation.\",\"provenance\":\"recommendation\",\"suggestion\":\"Specify if the system must maintain an immutable log of hold status changes and the associated user IDs for accountability.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for authorization and access control regarding who can place, manage, or confirm holds.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define which user roles (e.g., Borrower, Librarian) are authorized to perform specific hold-related actions to prevent unauthorized access.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-002"
+              ],
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "salon-booking",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 4,
+        "candidates": 6,
+        "candidates_with_source": 6,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Implementation of no-show fee logic\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"When will the clinic-style no-show fee apply?\",\"text\":\"Define the business rules for when a no-show fee is applied to a customer.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Customer must be able to choose a free appointment.\",\"text\":\"The system shall allow customers to select available appointment slots.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"derived\",\"source_quote\":\"During a busy afternoon two staff members may try to reserve the same slot.\",\"text\":\"The system shall prevent double-booking of appointment slots by multiple staff members.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Customer must be able to receive the appointment confirmation.\",\"text\":\"The system shall send appointment confirmations to customers.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Receptionist must be able to record the deposit for the appointment.\",\"text\":\"The system shall allow receptionists to record deposits for appointments.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Booking records must support an export filtered by date range.\",\"text\":\"The system shall provide an export function for booking records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 1,
+            "fp": 6,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "nfr_coverage"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 1,
+            "fp": 6,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "nfr_coverage"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 3,
+        "signature": [
+          "1:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Customer must be able to choose a free appointment quickly.\",\"severity\":\"low\",\"suggestion\":\"The requirement lacks the system response to the choice. Define what happens after the choice is made (e.g., confirmation, database update).\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"Customer must be able to choose a free appointment quickly.\",\"severity\":\"medium\",\"suggestion\":\"Specify the system response or state change required when the customer chooses an appointment. Consider rewriting to: 'When the customer selects a free appointment, the system shall update the appointment status to booked within [X] seconds.'\",\"type\":\"testability\"}",
+          "1:{\"confidence\":0.9,\"ears_rewrite\":null,\"evidence\":\"quickly\",\"severity\":\"medium\",\"suggestion\":\"Define the specific performance metric or time threshold for 'quickly' to ensure testability.\",\"type\":\"ambiguity\"}",
+          "2:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Receptionist must be able to record the deposit for the appointment.\",\"severity\":\"low\",\"suggestion\":\"Define the data integrity or security requirements for recording financial deposits, as this is a sensitive transaction.\",\"type\":\"nfr_coverage\"}",
+          "2:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"Receptionist must be able to record the deposit for the appointment.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific system interface or mechanism the Receptionist uses to record the deposit. Use EARS: 'When the Receptionist records a deposit, the system shall store the deposit amount associated with the appointment.'\",\"type\":\"ambiguity\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Customer must be able to receive the appointment confirmation.\",\"severity\":\"medium\",\"suggestion\":\"Specify the trigger event for the confirmation (e.g., after the deposit is recorded) and the expected timeframe for delivery.\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":\"When an appointment is booked, the system shall send an appointment confirmation to the customer.\",\"evidence\":\"Customer must be able to receive the appointment confirmation.\",\"severity\":\"medium\",\"suggestion\":\"Define the delivery mechanism (e.g., email, SMS, or in-app notification) to clarify how the customer receives the confirmation.\",\"type\":\"ambiguity\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"The scope does not specify the need to log changes to appointment statuses or deposit records.\",\"provenance\":\"recommendation\",\"suggestion\":\"Identify if an immutable audit log is required to track who recorded a deposit and when a booking status was modified.\"}",
+          "nfr:{\"category\":\"privacy\",\"gap\":\"There is no specification regarding the handling or retention of customer personal information collected during booking.\",\"provenance\":\"recommendation\",\"suggestion\":\"Determine if a data minimization policy or explicit consent mechanism is required for the appointment booking flow.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for protecting customer data during the booking and confirmation process.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define requirements for data encryption in transit and at rest for customer appointment details.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-002"
+              ],
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "shop-returns",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": [
+              "staff need a consistent reference between the original order and the parcel label."
+            ]
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 5,
+        "candidates": 6,
+        "candidates_with_source": 6,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Defining the business logic for refund eligibility based on product condition.\",\"priority\":\"high\",\"provenance\":\"open_question\",\"source_quote\":\"What condition qualifies an opened product for a refund?\",\"text\":\"What condition qualifies an opened product for a refund?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Customer must be able to start a return for an order item.\",\"text\":\"The system shall allow customers to initiate a return for a specific order item.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Inspector must be able to record the condition of the returned item.\",\"text\":\"The system shall allow inspectors to record the condition of a returned item.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Support agent must be able to send the return decision to the customer.\",\"text\":\"The system shall allow support agents to send return decisions to customers.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Staff need a consistent reference between the original order and the parcel label.\",\"text\":\"The system shall maintain a consistent reference between the original order and the parcel label.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Return records can support an export filtered by date range.\",\"text\":\"The system shall provide an export function for return records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "negatives": 25,
+            "missed": [
+              [
+                1,
+                "consistency"
+              ],
+              [
+                2,
+                "consistency"
+              ]
+            ],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 2,
+            "fp": 7,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "nfr_coverage"
+              ],
+              [
+                2,
+                "testability"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 2,
+            "fp": 7,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "nfr_coverage"
+              ],
+              [
+                2,
+                "testability"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 2,
+        "signature": [
+          "1:{\"confidence\":0.8,\"ears_rewrite\":\"When the customer initiates a return for an order item, the system shall link a return reference to the selected order item.\",\"evidence\":\"Customer must be able to start a return for an order item from any location.\",\"severity\":\"medium\",\"suggestion\":\"Specify the system response or trigger for the return initiation process. Use EARS: When the customer initiates a return for an order item, the system shall link a return reference to the selected order item.\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Customer must be able to start a return for an order item from any location.\",\"severity\":\"critical\",\"suggestion\":\"Resolve the conflict between REQ-001 (any location) and REQ-002 (main office only).\",\"type\":\"consistency\"}",
+          "2:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Customer must only be allowed to start a return for an order item from the main office.\",\"severity\":\"low\",\"suggestion\":\"Clarify the security or access control requirements associated with restricting return initiation to a specific location.\",\"type\":\"nfr_coverage\"}",
+          "2:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"Customer must only be allowed to start a return\",\"severity\":\"medium\",\"suggestion\":\"Specify the system behavior when a customer attempts to start a return from a location other than the main office (e.g., display an error message).\",\"type\":\"testability\"}",
+          "2:{\"confidence\":0.9,\"ears_rewrite\":null,\"evidence\":\"main office\",\"severity\":\"medium\",\"suggestion\":\"Define 'main office' with a specific identifier, network range, or geographic coordinate to remove ambiguity.\",\"type\":\"ambiguity\"}",
+          "2:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Customer must only be allowed to start a return for an order item from the main office.\",\"severity\":\"critical\",\"suggestion\":\"Resolve the conflict with REQ-001, which states returns can be started from any location. Define the intended business rule for return initiation locations.\",\"type\":\"consistency\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"must be able to\",\"severity\":\"low\",\"suggestion\":\"Replace 'must be able to' with a specific functional action to ensure the requirement is verifiable.\",\"type\":\"testability\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":\"When a return decision is finalized, the system shall enable the support agent to send the decision and return ID to the customer via email.\",\"evidence\":\"Support agent must be able to send the return decision to the customer.\",\"severity\":\"medium\",\"suggestion\":\"Specify the communication channel (e.g., email, SMS, portal notification) and the trigger for this action.\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.9,\"ears_rewrite\":null,\"evidence\":\"Support agent must be able to send the return decision to the customer.\",\"severity\":\"critical\",\"suggestion\":\"The requirement relies on a 'return decision' which is currently blocked by the contradiction between REQ-001 and REQ-002 regarding where a return can be initiated. Resolve the conflict between REQ-001 and REQ-002 before defining the support agent's workflow.\",\"type\":\"consistency\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to log the initiation of a return or the issuance of a return decision, which is necessary for tracking the lifecycle of a return request.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define requirements for logging the timestamp, user identity, and action taken for both return initiation and support agent decision-making.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The requirements contain a direct contradiction regarding access control (REQ-001 allows returns from 'any location' while REQ-002 restricts them to the 'main office'), creating an ambiguity in authorization logic.\",\"provenance\":\"recommendation\",\"suggestion\":\"Clarify the intended geographic or network-based access policy for initiating returns and define the authentication mechanism required to enforce this restriction.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-002"
+              ],
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "stock-requests",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": [
+              "supervisors need to tell a reserved unit from one that has already left the warehouse."
+            ]
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 5,
+        "candidates": 6,
+        "candidates_with_source": 6,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Reservation override logic and access control\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"Who can override a reservation when stock is short?\",\"text\":\"Who is authorized to override a reservation when stock is insufficient?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Dispatcher must be able to close the fulfilled request.\",\"text\":\"The system shall allow dispatchers to close fulfilled requests.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Picker must be able to create a stock request.\",\"text\":\"The system shall allow pickers to create a stock request.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Supervisor must be able to reserve available units.\",\"text\":\"The system shall allow supervisors to reserve available units.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Supervisors need to tell a reserved unit from one that has already left the warehouse.\",\"text\":\"The system shall distinguish between reserved units and units that have left the warehouse.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Stock movements can support an export filtered by date range.\",\"text\":\"The system shall provide an export function for stock movements filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 2,
+            "fp": 3,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "duplication"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 2,
+            "fp": 3,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "duplication"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 2,
+        "signature": [
+          "1:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Picker must be able to create a stock request.\",\"severity\":\"low\",\"suggestion\":\"Remove this requirement as it is semantically identical to REQ-002.\",\"type\":\"duplication\"}",
+          "2:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Picker must be able to create a stock request.\",\"severity\":\"medium\",\"suggestion\":\"Remove this requirement as it is semantically identical to REQ-001.\",\"type\":\"duplication\"}",
+          "3:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Dispatcher must be able to close the fulfilled request.\",\"severity\":\"low\",\"suggestion\":\"The requirement REQ-003 is semantically linked to the creation of a dispatch reference mentioned in the acceptance criterion; ensure the scope of 'closing' does not overlap with existing request management logic.\",\"type\":\"duplication\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Dispatcher must be able to close the fulfilled request.\",\"severity\":\"medium\",\"suggestion\":\"Specify the system response if the Dispatcher attempts to close a request that has not yet been fulfilled.\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":\"When the Dispatcher closes a fulfilled request, the system shall create a dispatch reference.\",\"evidence\":\"close the fulfilled request.\",\"severity\":\"medium\",\"suggestion\":\"Define the specific system state or action that constitutes 'closing' a request and clarify the criteria for a request to be considered 'fulfilled'.\",\"type\":\"ambiguity\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to log actions taken on stock requests, which is necessary for tracking inventory movement and accountability.\",\"provenance\":\"recommendation\",\"suggestion\":\"Should the system maintain an immutable log of who created, modified, or closed a stock request and when these actions occurred?\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for user authentication and authorization to ensure only authorized pickers and dispatchers can perform their respective actions.\",\"provenance\":\"recommendation\",\"suggestion\":\"Should the system implement role-based access control (RBAC) to restrict the creation and closing of stock requests to specific user roles?\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "supplier-invoices",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": [
+              "invoice records reference those external identifiers."
+            ]
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 5,
+        "candidates": 6,
+        "candidates_with_source": 6,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Approval workflow logic for high-value invoices\",\"priority\":\"critical\",\"provenance\":\"open_question\",\"source_quote\":\"Whose approval is needed for invoices above the spending limit?\",\"text\":\"What is the spending limit and whose approval is required for invoices exceeding it?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Bookkeeper must be able to add the approved invoice to the export batch.\",\"text\":\"The system shall allow the bookkeeper to add an approved invoice to an export batch.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Bookkeeper must be able to register a supplier invoice.\",\"text\":\"The system shall allow the bookkeeper to register a supplier invoice.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Manager must be able to approve the invoice for export.\",\"text\":\"The system shall allow the manager to approve an invoice for export.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Invoice records can support an export filtered by date range.\",\"text\":\"The system shall support exporting invoice records filtered by a date range.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"invoice records reference those external identifiers.\",\"text\":\"Invoice records shall reference external purchase order identifiers.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 1,
+            "fp": 5,
+            "fn": 1,
+            "negatives": 25,
+            "missed": [
+              [
+                2,
+                "completeness"
+              ]
+            ],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "consistency"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 2,
+            "fp": 5,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "consistency"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ]
+            ]
+          }
+        },
+        "failures": [
+          {
+            "draft": 2,
+            "error": "AIProviderError"
+          }
+        ],
+        "nfr_suggestions": 2,
+        "signature": null
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-002"
+              ],
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "support-handovers",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 1,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": [
+              "supervisors want customer-facing contact to remain distinct from the team's internal handover notes."
+            ]
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 5,
+        "candidates": 6,
+        "candidates_with_source": 6,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Assignment logic for overlapping shifts\",\"priority\":\"high\",\"provenance\":\"open_question\",\"source_quote\":\"Who owns a handover when two shifts overlap?\",\"text\":\"Who owns a handover when two shifts overlap?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Agent must be able to assign the case to the next shift.\",\"text\":\"The system shall allow agents to assign a support case to the next shift.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"critical\",\"provenance\":\"explicit\",\"source_quote\":\"Agent must be able to open a support case.\",\"text\":\"The system shall allow agents to open a support case.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Supervisor must be able to record the agreed follow-up date.\",\"text\":\"The system shall allow supervisors to record an agreed follow-up date for a case.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Supervisors want customer-facing contact to remain distinct from the team's internal handover notes.\",\"text\":\"The system shall maintain a separation between customer-facing contact and internal handover notes.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Support records can support an export filtered by date range.\",\"text\":\"The system shall provide an export function for support records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 1,
+            "fp": 7,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 1,
+            "fp": 7,
+            "fn": 0,
+            "negatives": 26,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                1,
+                "testability"
+              ],
+              [
+                2,
+                "ambiguity"
+              ],
+              [
+                2,
+                "completeness"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 2,
+        "signature": [
+          "1:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"Agent must be able to open a support case\",\"severity\":\"medium\",\"suggestion\":\"Specify the required data fields or system state necessary to successfully open a support case.\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":0.9,\"ears_rewrite\":\"When the Agent initiates a support case, the system shall open the case within [X] seconds.\",\"evidence\":\"quickly\",\"severity\":\"medium\",\"suggestion\":\"Replace 'quickly' with an objective time-based threshold to ensure the requirement is verifiable.\",\"type\":\"testability\"}",
+          "1:{\"confidence\":0.9,\"ears_rewrite\":null,\"evidence\":\"quickly\",\"severity\":\"medium\",\"suggestion\":\"Define 'quickly' with a specific performance metric (e.g., 'within 2 seconds') or remove the subjective term.\",\"type\":\"ambiguity\"}",
+          "2:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Agent must be able to assign the case to the next shift.\",\"severity\":\"low\",\"suggestion\":\"Specify the system behavior if the assignment fails or if no next shift is currently defined in the system.\",\"type\":\"completeness\"}",
+          "2:{\"confidence\":0.8,\"ears_rewrite\":\"When the agent assigns a case, the system shall make the case and associated handover note visible to the next shift.\",\"evidence\":\"next shift\",\"severity\":\"medium\",\"suggestion\":\"Define the specific system mechanism or user group identifier for 'next shift' to ensure the system can programmatically identify the correct recipients.\",\"type\":\"ambiguity\"}",
+          "3:{\"confidence\":0.6,\"ears_rewrite\":null,\"evidence\":\"Supervisor must be able to record the agreed follow-up date.\",\"severity\":\"low\",\"suggestion\":\"Specify the trigger for this action and the system state required to perform the recording.\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Supervisor must be able to record\",\"severity\":\"medium\",\"suggestion\":\"Define the system response or confirmation message that indicates the record action was successful.\",\"type\":\"testability\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"agreed follow-up date\",\"severity\":\"medium\",\"suggestion\":\"Define the specific format and storage location for the follow-up date to ensure clarity.\",\"type\":\"ambiguity\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to track the history of case modifications, such as who reassigned a case or when a follow-up date was changed.\",\"provenance\":\"recommendation\",\"suggestion\":\"Determine if an immutable log of case lifecycle events (creation, reassignment, date updates) is required for operational accountability.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The scope lacks requirements for access control or authorization to ensure that only authorized agents or supervisors can view, create, or reassign support cases.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define the authorization model: Should any agent be able to view or reassign any case, or is access restricted by team, shift, or role?\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 2,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-002"
+              ],
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    },
+    {
+      "case": "venue-access",
+      "repeat": 1,
+      "intake": {
+        "metrics": {
+          "intake_explicit": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "intake_questions": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          }
+        },
+        "explicit_candidates": 4,
+        "candidates": 5,
+        "candidates_with_source": 5,
+        "unsupported_explicit_quotes": 0,
+        "staged_without_requirement_write": true,
+        "human_promotion_preserved_key": true,
+        "signature": [
+          "{\"blocks\":\"Access control logic for specific venue zones\",\"priority\":\"medium\",\"provenance\":\"open_question\",\"source_quote\":\"Which badge types allow entry to the rehearsal area?\",\"text\":\"Which badge types allow entry to the rehearsal area?\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Attendant must be able to record entry for a valid badge.\",\"text\":\"The system shall allow attendants to record entry for a valid badge.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Coordinator must be able to issue the venue badge.\",\"text\":\"The system shall allow coordinators to issue venue badges.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"high\",\"provenance\":\"explicit\",\"source_quote\":\"Visitor must be able to submit a visit registration.\",\"text\":\"The system shall allow visitors to submit a visit registration.\",\"type\":\"functional\"}",
+          "{\"blocks\":null,\"priority\":\"medium\",\"provenance\":\"explicit\",\"source_quote\":\"Visit records must support an export filtered by date range.\",\"text\":\"The system shall provide an export function for visit records filtered by date range.\",\"type\":\"functional\"}"
+        ]
+      },
+      "audit": {
+        "metrics": {
+          "rule_audit": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "negatives": 25,
+            "missed": [
+              [
+                1,
+                "consistency"
+              ],
+              [
+                2,
+                "consistency"
+              ]
+            ],
+            "extra": []
+          },
+          "ai_audit": {
+            "tp": 2,
+            "fp": 6,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                2,
+                "testability"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          },
+          "combined_audit": {
+            "tp": 2,
+            "fp": 6,
+            "fn": 0,
+            "negatives": 25,
+            "missed": [],
+            "extra": [
+              [
+                1,
+                "completeness"
+              ],
+              [
+                2,
+                "testability"
+              ],
+              [
+                3,
+                "ambiguity"
+              ],
+              [
+                3,
+                "completeness"
+              ],
+              [
+                3,
+                "consistency"
+              ],
+              [
+                3,
+                "testability"
+              ]
+            ]
+          }
+        },
+        "failures": [],
+        "nfr_suggestions": 3,
+        "signature": [
+          "1:{\"confidence\":0.8,\"ears_rewrite\":\"When the visitor submits a visit registration from any location, the system shall record the registration.\",\"evidence\":\"Visitor must be able to submit a visit registration from any location.\",\"severity\":\"medium\",\"suggestion\":\"Specify the system response when the registration is submitted, such as confirming receipt or providing a status.\",\"type\":\"completeness\"}",
+          "1:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Visitor must be able to submit a visit registration from any location.\",\"severity\":\"critical\",\"suggestion\":\"Resolve the conflict between REQ-001 and REQ-002 regarding the allowed location for visit registration.\",\"type\":\"consistency\"}",
+          "2:{\"confidence\":0.9,\"ears_rewrite\":\"When a visitor submits a visit registration, the system shall verify the submission originates from the main office.\",\"evidence\":\"main office\",\"severity\":\"medium\",\"suggestion\":\"Define the technical criteria for 'main office' (e.g., specific IP range, GPS coordinates, or network segment) to ensure the requirement is testable.\",\"type\":\"testability\"}",
+          "2:{\"confidence\":1.0,\"ears_rewrite\":null,\"evidence\":\"Visitor must only be allowed to submit a visit registration from the main office.\",\"severity\":\"critical\",\"suggestion\":\"Resolve the conflict between REQ-001 (any location) and REQ-002 (main office only).\",\"type\":\"consistency\"}",
+          "3:{\"confidence\":0.7,\"ears_rewrite\":null,\"evidence\":\"Attendant must be able to record entry for a valid badge.\",\"severity\":\"low\",\"suggestion\":\"Specify the system behavior when the badge is invalid or when the entry record fails to save.\",\"type\":\"completeness\"}",
+          "3:{\"confidence\":0.8,\"ears_rewrite\":null,\"evidence\":\"Attendant must be able to record entry\",\"severity\":\"critical\",\"suggestion\":\"Resolve the conflict between REQ-001 (any location) and REQ-002 (main office only) regarding where visit-related actions are permitted, as this impacts the scope of the Attendant's ability to record entry.\",\"type\":\"consistency\"}",
+          "3:{\"confidence\":0.85,\"ears_rewrite\":null,\"evidence\":\"Attendant must be able to record entry\",\"severity\":\"medium\",\"suggestion\":\"Specify the system response or confirmation mechanism that indicates the entry has been successfully recorded.\",\"type\":\"testability\"}",
+          "3:{\"confidence\":0.9,\"ears_rewrite\":null,\"evidence\":\"valid badge\",\"severity\":\"medium\",\"suggestion\":\"Define the criteria for a 'valid badge' (e.g., active status, assigned to a registered visitor, not expired).\",\"type\":\"ambiguity\"}",
+          "nfr:{\"category\":\"audit_trail\",\"gap\":\"There is no requirement to log registration or entry events for security auditing or incident investigation.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define the logging requirements for registration and entry events, including what metadata (e.g., timestamp, attendant ID) must be captured for audit purposes.\"}",
+          "nfr:{\"category\":\"privacy\",\"gap\":\"The scope requires the creation of visitor records and badges but lacks requirements for data minimization or the handling of personally identifiable information (PII).\",\"provenance\":\"recommendation\",\"suggestion\":\"Specify the data fields required for a badge and define the lifecycle or deletion policy for visitor records after the visit concludes.\"}",
+          "nfr:{\"category\":\"security\",\"gap\":\"The requirements contain a direct contradiction regarding location-based access (REQ-001 vs REQ-002), and there is no specification for how the system validates the visitor's location.\",\"provenance\":\"recommendation\",\"suggestion\":\"Define the technical mechanism for location verification (e.g., IP whitelisting, GPS, or network segment) and resolve the conflict between remote and office-only registration.\"}"
+        ]
+      },
+      "workflow": {
+        "metrics": {
+          "reviewed_keys": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "negatives": null,
+            "missed": [],
+            "extra": []
+          },
+          "components": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              "Records export"
+            ],
+            "extra": []
+          },
+          "component_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Records export"
+              ]
+            ],
+            "extra": []
+          },
+          "test_trace": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "REQ-004",
+                "Verify REQ-004"
+              ]
+            ],
+            "extra": []
+          },
+          "change_impact": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 1,
+            "negatives": null,
+            "missed": [
+              [
+                "test",
+                "Verify REQ-003"
+              ]
+            ],
+            "extra": []
+          }
+        },
+        "justified_components": 3,
+        "total_components": 3,
+        "verified_baselines": 2,
+        "prior_baseline_preserved": true,
+        "change_applied": true,
+        "mermaid": {
+          "business": {
+            "parsed": true,
+            "nonempty": false
+          },
+          "technical": {
+            "parsed": true,
+            "nonempty": true
+          }
+        }
+      }
+    }
+  ]
+}

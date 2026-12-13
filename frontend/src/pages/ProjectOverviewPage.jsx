@@ -1,18 +1,24 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
 import TrialDesignViews from '../components/TrialDesignViews.jsx'
+import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 
 export default function ProjectOverviewPage() {
   const project = useOutletContext()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const reviewPath = `../requirements${prototypeSetupSearch()}`
+  const hasWorkflow = project.trial_design?.workflow.length > 0
   const requirements = useMutation({
     mutationFn: () => api.post(`/projects/${project.id}/requirements/from-trial`, {}),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['requirements', project.id] })
-      void queryClient.invalidateQueries({ queryKey: ['baseline-candidate', project.id] })
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['requirements', project.id] }),
+        queryClient.invalidateQueries({ queryKey: ['baseline-candidate', project.id] }),
+      ])
     },
   })
 
@@ -22,17 +28,17 @@ export default function ProjectOverviewPage() {
         title="Overview"
         description="Review your brief and use it to start requirements intake."
         actions={
-          <Link className="button button--primary" to="../intake">
+          <Link className={hasWorkflow ? 'button' : 'button button--primary'} to="../intake">
             Open Intake
           </Link>
         }
       />
-      {project.trial_design?.workflow.length > 0 && (
+      {hasWorkflow && (
         <section className="panel stack" aria-labelledby="draft-from-trial">
-          <h2 id="draft-from-trial">Use this design</h2>
+          <h2 id="draft-from-trial">Build a prototype from your design</h2>
           <p>
-            Draft one requirement per workflow step. Once you review and seal those requirements,
-            use the design to start an architecture revision.
+            Draft requirements from your saved workflow, review the architecture, then test and save
+            a clickable prototype.
           </p>
           <div className="form-actions">
             {project.role !== 'viewer' && (
@@ -40,27 +46,21 @@ export default function ProjectOverviewPage() {
                 className="button button--primary"
                 type="button"
                 disabled={requirements.isPending}
-                onClick={() => requirements.mutate()}
+                onClick={() =>
+                  requirements.mutate(undefined, { onSuccess: () => navigate(reviewPath) })
+                }
               >
                 {requirements.isPending
                   ? 'Drafting requirements…'
-                  : 'Draft requirements from design'}
+                  : 'Start or resume prototype setup'}
               </button>
             )}
-            <Link className="button" to="../requirements">
-              Open Requirements
-            </Link>
-            <Link className="button" to="../architecture">
-              Open Architecture
-            </Link>
+            {project.role === 'viewer' && (
+              <Link className="button" to={reviewPath}>
+                Open prototype setup
+              </Link>
+            )}
           </div>
-          {requirements.isSuccess && (
-            <p role="status">
-              {requirements.data.created_count > 0
-                ? `Created ${requirements.data.created_count} draft requirements.`
-                : 'The workflow steps already have draft or reviewed requirements.'}
-            </p>
-          )}
           {requirements.isError && (
             <p className="field-error" role="alert">
               {requirements.error.message}

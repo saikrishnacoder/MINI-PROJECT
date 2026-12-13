@@ -5,19 +5,24 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_project_role
+from app.api.deps import require_browser_header, require_project_role
 from app.db import get_session
 from app.models.users import ProjectMember
 from app.schemas.prototypes import (
+    CreatePrototypeShare,
+    GuestPrototypeFeedback,
+    OpenPrototypeShare,
     PrototypeIssueDetail,
     PrototypeIssueState,
     PrototypeIssueSummary,
     PrototypeResponse,
+    PrototypeShareSummary,
     RecordPrototypeRetest,
     ReportPrototypeIssue,
     SavePrototype,
+    SharedPrototype,
 )
-from app.services import prototype_issues
+from app.services import prototype_issues, prototype_shares
 from app.services.architecture import ArchitectureConflict
 from app.services.prototypes import (
     InvalidPrototypeTrace,
@@ -27,8 +32,80 @@ from app.services.prototypes import (
 )
 
 router = APIRouter(prefix="/projects/{project_id}/prototypes", tags=["prototypes"])
+guest_router = APIRouter(
+    prefix="/prototype-preview",
+    tags=["prototype preview"],
+    dependencies=[Depends(require_browser_header)],
+)
 viewer = require_project_role(minimum_role="viewer")
 editor = require_project_role(minimum_role="editor")
+
+
+@guest_router.post("/open")
+def open_preview(
+    payload: OpenPrototypeShare, session: Session = Depends(get_session)
+) -> SharedPrototype:
+    try:
+        return prototype_shares.open_snapshot(session, payload.token)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+
+
+@guest_router.post("/feedback", status_code=204)
+def submit_feedback(
+    payload: GuestPrototypeFeedback, session: Session = Depends(get_session)
+) -> None:
+    try:
+        prototype_shares.leave_feedback(session, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    except InvalidPrototypeTrace as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+@router.get("/{architecture_revision_id}/share")
+def read_share(
+    project_id: uuid.UUID,
+    architecture_revision_id: uuid.UUID,
+    _member: ProjectMember = Depends(editor),
+    session: Session = Depends(get_session),
+) -> PrototypeShareSummary | None:
+    try:
+        return prototype_shares.active_share(session, project_id, architecture_revision_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/{architecture_revision_id}/share", status_code=201)
+def share_saved_prototype(
+    project_id: uuid.UUID,
+    architecture_revision_id: uuid.UUID,
+    payload: CreatePrototypeShare,
+    _member: ProjectMember = Depends(editor),
+    session: Session = Depends(get_session),
+) -> PrototypeShareSummary:
+    try:
+        return prototype_shares.create_share(
+            session, project_id, architecture_revision_id, payload.prototype_revision
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (ArchitectureConflict, PrototypeConflict) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.delete("/{architecture_revision_id}/share/{share_id}", status_code=204)
+def revoke_share(
+    project_id: uuid.UUID,
+    architecture_revision_id: uuid.UUID,
+    share_id: uuid.UUID,
+    _member: ProjectMember = Depends(editor),
+    session: Session = Depends(get_session),
+) -> None:
+    try:
+        prototype_shares.revoke_share(session, project_id, architecture_revision_id, share_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/issues/{issue_id}")

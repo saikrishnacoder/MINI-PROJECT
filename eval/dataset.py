@@ -10,12 +10,26 @@ from pydantic import BaseModel, ConfigDict, Field
 ROOT = Path(__file__).resolve().parent
 SCHEMA = ROOT / "gold.schema.json"
 CRITERIA = (
-    "ambiguity", "atomicity", "testability", "completeness", "consistency",
-    "duplication", "nfr_coverage", "feasibility_signal", "provenance",
+    "ambiguity",
+    "atomicity",
+    "testability",
+    "completeness",
+    "consistency",
+    "duplication",
+    "nfr_coverage",
+    "feasibility_signal",
+    "provenance",
 )
 Criterion = Literal[
-    "ambiguity", "atomicity", "testability", "completeness", "consistency",
-    "duplication", "nfr_coverage", "feasibility_signal", "provenance",
+    "ambiguity",
+    "atomicity",
+    "testability",
+    "completeness",
+    "consistency",
+    "duplication",
+    "nfr_coverage",
+    "feasibility_signal",
+    "provenance",
 ]
 
 
@@ -97,7 +111,9 @@ def load_cases() -> list[tuple[str, str, Gold]]:
     briefs = {path.stem: path for path in (ROOT / "briefs").glob("*.md")}
     labels = {path.stem: path for path in (ROOT / "gold").glob("*.json")}
     if not briefs or briefs.keys() != labels.keys():
-        raise ValueError("Each benchmark brief must have exactly one matching gold file.")
+        raise ValueError(
+            "Each benchmark brief must have exactly one matching gold file."
+        )
     cases = []
     for name, brief in sorted(briefs.items()):
         text = brief.read_text(encoding="utf-8")
@@ -115,7 +131,9 @@ def _validate_case(brief: str, case: Gold) -> None:
     if not 150 <= len(brief.split()) <= 400:
         raise ValueError("A brief must be between 150 and 400 words.")
     intake_spans = case.intake.explicit + case.intake.open_questions
-    fixture_spans = [step.source for step in case.reviewed.workflow] + [case.reviewed.extra.text]
+    fixture_spans = [step.source for step in case.reviewed.workflow] + [
+        case.reviewed.extra.text
+    ]
     if any(not span or span not in brief for span in intake_spans + fixture_spans):
         raise ValueError("A quoted source span does not occur in the brief.")
     if len({normalized(quote) for quote in intake_spans}) != len(intake_spans):
@@ -126,17 +144,23 @@ def _validate_case(brief: str, case: Gold) -> None:
         or item.span not in case.audit.drafts[item.requirement - 1].text
         for item in case.audit.defects
     ):
-        raise ValueError("A defect repeats a label or cites the wrong draft or text span.")
+        raise ValueError(
+            "A defect repeats a label or cites the wrong draft or text span."
+        )
     known_keys = {f"REQ-{i:03d}" for i in range(1, len(case.reviewed.workflow) + 2)}
     gold = case.gold
-    if set(gold.requirement_keys) != known_keys or gold.change.requirement not in known_keys:
-        raise ValueError("Reference requirement keys do not match the reviewed fixture.")
+    if (
+        set(gold.requirement_keys) != known_keys
+        or gold.change.requirement not in known_keys
+    ):
+        raise ValueError(
+            "Reference requirement keys do not match the reviewed fixture."
+        )
     if any(key not in known_keys for key, _ in gold.component_links + gold.test_links):
         raise ValueError("A trace label names an unknown requirement.")
-    if (
-        set(gold.change.expected_components) - set(gold.components)
-        or set(gold.change.expected_tests) - {name for _, name in gold.test_links}
-    ):
+    if set(gold.change.expected_components) - set(gold.components) or set(
+        gold.change.expected_tests
+    ) - {name for _, name in gold.test_links}:
         raise ValueError("An impact label names an unknown reference artifact.")
 
 

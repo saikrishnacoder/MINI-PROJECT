@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import FormField from './FormField.jsx'
+import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 
 export default function ArchitectureRevisionPicker({ workspace }) {
   const { baselines, baseline, revisions, selected, selectBaseline, selectRevision } = workspace
@@ -9,7 +10,10 @@ export default function ArchitectureRevisionPicker({ workspace }) {
   if (!baselines.data.length)
     return (
       <p>
-        <Link to="../baselines">Seal a baseline</Link> to begin.
+        <Link to={`../baselines${workspace.setup ? prototypeSetupSearch() : ''}`}>
+          Seal a baseline
+        </Link>{' '}
+        to begin.
       </p>
     )
 

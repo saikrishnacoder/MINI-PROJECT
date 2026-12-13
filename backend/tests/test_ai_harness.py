@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai import client as provider_client
-from app.ai.client import AIProviderError, complete, strip_fences
+from app.ai.client import AIProviderError, AIProviderRateLimit, complete, strip_fences
 from app.ai.fake_client import FakeClient
 from app.ai.prompts import PromptError, list_prompts, load_prompt
 from app.ai.redact import EMAIL, PHONE, SECRET, redact, redact_obj
@@ -117,6 +117,79 @@ def test_unknown_prompt_task_raises() -> None:
 
 def test_strip_fences_removes_markdown_wrapping() -> None:
     assert strip_fences('```json\n{"a": 1}\n```') == '{"a": 1}'
+
+
+def test_groq_uses_gpt_oss_json_over_the_existing_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = get_settings_with(provider="groq", key="", model="ignored")
+    settings.groq_api_key = "benchmark-placeholder"
+    monkeypatch.setattr(provider_client, "get_settings", lambda: settings)
+
+    def respond(url, *, headers, json, timeout):
+        assert url == "https://api.groq.com/openai/v1/chat/completions"
+        assert headers["Authorization"] == "Bearer benchmark-placeholder"
+        assert json["model"] == "openai/gpt-oss-20b"
+        assert json["response_format"] == {"type": "json_object"}
+        assert json["include_reasoning"] is False
+        assert json["messages"][1]["content"] == "Synthetic test"
+        assert timeout == 2
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"choices": [{"message": {"content": VALID}}]},
+        )
+
+    monkeypatch.setattr(provider_client.httpx, "post", respond)
+    client = provider_client.get_client("smoke_test")
+    assert client.model == "openai/gpt-oss-20b"
+    assert client.complete("Return JSON", "Synthetic test", 0, 2) == VALID
+
+
+def test_groq_rate_limit_retains_retry_after(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = get_settings_with(provider="groq", key="", model="")
+    settings.groq_api_key = "benchmark-placeholder"
+    monkeypatch.setattr(provider_client, "get_settings", lambda: settings)
+
+    def limited(url, **_):
+        return httpx.Response(429, request=httpx.Request("POST", url), headers={"retry-after": "7"})
+
+    monkeypatch.setattr(provider_client.httpx, "post", limited)
+    with pytest.raises(AIProviderRateLimit) as error:
+        complete("Return JSON", "Synthetic test")
+    assert error.value.retry_after == 7
+
+
+def test_groq_key_is_required_and_redacted(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = get_settings_with(provider="groq", key="unrelated-provider-key", model="")
+    settings.groq_api_key = ""
+    monkeypatch.setattr(provider_client, "get_settings", lambda: settings)
+    with pytest.raises(AIProviderError, match="GROQ_API_KEY"):
+        complete("Return JSON", "Synthetic test")
+    assert redact("Use gsk_" + "a" * 32) == f"Use {SECRET}"
+
+
+def test_gemini_uses_dedicated_key_and_json_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = get_settings_with(provider="gemini", key="unrelated-key", model="")
+    settings.gemini_api_key = "synthetic-gemini-key"
+    settings.llm_base_url = "https://unrelated.example"
+    monkeypatch.setattr(provider_client, "get_settings", lambda: settings)
+
+    def respond(url, *, headers, json, timeout):
+        assert url == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+        assert headers["Authorization"] == "Bearer synthetic-gemini-key"
+        assert json["model"] == "gemini-3.1-flash-lite"
+        assert json["response_format"] == {"type": "json_object"}
+        assert "include_reasoning" not in json
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"choices": [{"message": {"content": VALID}}]},
+        )
+
+    monkeypatch.setattr(provider_client.httpx, "post", respond)
+    client = provider_client.get_client("smoke_test")
+    assert client.model == "gemini-3.1-flash-lite"
+    assert client.complete("Return JSON", "Synthetic test", 0, 2) == VALID
+    assert redact("Use AQ." + "a" * 50) == f"Use {SECRET}"
 
 
 def test_fake_provider_needs_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -279,6 +352,7 @@ def test_redaction_is_applied_before_the_provider_call(
     db_session: Session, project: Project
 ) -> None:
     fake = FakeClient(task="smoke_test")
+    project.title = "Project for private-owner@example.org"
     run_task(
         "smoke_test",
         project,
@@ -293,6 +367,8 @@ def test_redaction_is_applied_before_the_provider_call(
     )
     sent = str(fake.calls[0]["user"])
     assert "ada@example.com" not in sent
+    assert "private-owner@example.org" not in sent
+    assert "Project for [EMAIL]" in sent
     assert "7700 900123" not in sent
     assert SAMPLE_TOKEN not in sent
     assert "[EMAIL]" in sent

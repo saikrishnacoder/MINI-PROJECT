@@ -15,6 +15,10 @@ from app.ai import fake_client
 from app.config import Settings, get_settings
 
 OPENAI_BASE = "https://api.openai.com/v1"
+GROQ_BASE = "https://api.groq.com/openai/v1"
+GROQ_MODEL = "openai/gpt-oss-20b"
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
+GEMINI_MODEL = "gemini-3.1-flash-lite"
 ANTHROPIC_BASE = "https://api.anthropic.com"
 ANTHROPIC_VERSION = "2023-06-01"
 _JSON_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
@@ -22,6 +26,12 @@ _JSON_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
 class AIProviderError(RuntimeError):
     """The provider could not be configured or reached."""
+
+
+class AIProviderRateLimit(AIProviderError):
+    def __init__(self, retry_after: int, provider: str):
+        self.retry_after = retry_after
+        super().__init__(f"{provider} rate limit reached. Try again in {retry_after} seconds.")
 
 
 def _retryable(exc: BaseException) -> bool:
@@ -67,27 +77,69 @@ def _post(url: str, *, headers: dict[str, str], payload: dict[str, Any], timeout
 def _call_openai(
     settings: Settings, system: str, user: str, temperature: float, timeout: float
 ) -> str:
-    base = settings.llm_base_url.rstrip("/") if settings.llm_base_url else OPENAI_BASE
-    data = _post(
-        f"{base}/chat/completions",
-        headers={
-            "Authorization": f"Bearer {_require_key(settings)}",
-            "Content-Type": "application/json",
-        },
-        payload={
-            "model": _require_model(settings),
-            "temperature": temperature,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-        },
-        timeout=timeout,
-    )
+    provider = settings.llm_provider
+    if provider == "groq":
+        label = "Groq"
+        base = GROQ_BASE
+        key = settings.groq_api_key.strip()
+    elif provider == "gemini":
+        label = "Gemini"
+        base = GEMINI_BASE
+        key = settings.gemini_api_key.strip()
+    else:
+        label = "OpenAI"
+        base = settings.llm_base_url.rstrip("/") or OPENAI_BASE
+        key = _require_key(settings)
+    if not key:
+        raise AIProviderError(f"Set {provider.upper()}_API_KEY in Tenor's backend environment.")
+    payload = {
+        "model": _require_model(settings) if provider == "openai" else model_name(settings),
+        "temperature": temperature,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+    }
+    if provider in {"gemini", "groq"}:
+        payload.update(
+            response_format={"type": "json_object"},
+            reasoning_effort="minimal" if provider == "gemini" else "low",
+        )
+    if provider == "groq":
+        payload["include_reasoning"] = False
     try:
-        return data["choices"][0]["message"]["content"]
+        data = _post(
+            f"{base}/chat/completions",
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            payload=payload,
+            timeout=timeout,
+        )
+    except httpx.HTTPStatusError as exc:
+        if provider == "openai":
+            raise
+        status = exc.response.status_code
+        if status == 429:
+            try:
+                retry_after = max(1, int(exc.response.headers.get("retry-after", "60")))
+            except ValueError:
+                retry_after = 60
+            raise AIProviderRateLimit(retry_after, label) from None
+        if status in {401, 403}:
+            raise AIProviderError(
+                f"{label} refused access. Check the backend API key and model access."
+            ) from None
+        raise AIProviderError(f"{label} returned HTTP {status}.") from None
+    except httpx.RequestError:
+        if provider == "openai":
+            raise
+        raise AIProviderError(f"Tenor could not reach {label}.") from None
+    try:
+        content = data["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as exc:
         raise AIProviderError("Provider response did not contain a message.") from exc
+    if not isinstance(content, str) or not content.strip():
+        raise AIProviderError("Provider response did not contain text.")
+    return content
 
 
 def _call_anthropic(
@@ -128,12 +180,13 @@ def complete(
 
     if settings.llm_provider == "fake":
         return fake_client.complete(system, user, temperature, limit)
-    if settings.llm_provider == "openai":
+    if settings.llm_provider in {"openai", "groq", "gemini"}:
         return _call_openai(settings, system, user, temperature, limit)
     if settings.llm_provider == "anthropic":
         return _call_anthropic(settings, system, user, temperature, limit)
     raise AIProviderError(
-        f"Unknown LLM_PROVIDER '{settings.llm_provider}'. Use fake, openai or anthropic."
+        f"Unknown LLM_PROVIDER '{settings.llm_provider}'. "
+        "Use fake, gemini, groq, openai or anthropic."
     )
 
 
@@ -142,6 +195,10 @@ def model_name(settings: Settings | None = None) -> str:
     resolved = settings or get_settings()
     if resolved.llm_provider == "fake":
         return "fake"
+    if resolved.llm_provider == "groq":
+        return GROQ_MODEL
+    if resolved.llm_provider == "gemini":
+        return resolved.llm_model.strip() or GEMINI_MODEL
     return resolved.llm_model or f"{resolved.llm_provider}:unset"
 
 

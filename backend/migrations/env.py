@@ -3,9 +3,10 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import create_engine, pool
 
 from app.config import get_settings
+from app.db import postgres_url
 from app.models.base import Base
 
 config = context.config
@@ -13,40 +14,44 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-config.set_main_option(
-    "sqlalchemy.url",
-    config.attributes.get("database_url") or get_settings().database_url,
-)
+settings = get_settings()
+url = postgres_url(config.attributes.get("database_url") or settings.database_url)
+options = {"version_table_schema": settings.database_schema} if settings.database_schema else {}
 target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
     """Run migrations without a database connection."""
-    url = config.get_main_option("sqlalchemy.url")
     context.configure(
         url=url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        **options,
     )
 
     with context.begin_transaction():
+        select_schema()
         context.run_migrations()
 
 
 def run_migrations_online() -> None:
     """Run migrations against a live database connection."""
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    connectable = create_engine(url, poolclass=pool.NullPool)
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(connection=connection, target_metadata=target_metadata, **options)
 
         with context.begin_transaction():
+            select_schema()
             context.run_migrations()
+
+
+def select_schema() -> None:
+    if settings.database_schema:
+        # Settings restrict the value to a Postgres identifier.
+        context.execute(f'CREATE SCHEMA IF NOT EXISTS "{settings.database_schema}"')
+        context.execute(f'SET LOCAL search_path TO "{settings.database_schema}"')
 
 
 if context.is_offline_mode():

@@ -4,6 +4,7 @@ const pendingKey = 'tenor.account-map.pending.v1'
 
 export const homeMap = '/product#homepage-map'
 export const saveMapSignIn = `/login?returnTo=${saveIntent}`
+export const openMapSignIn = `/login?returnTo=${openIntent}`
 
 function intent(search) {
   return new URLSearchParams(search).get('returnTo')

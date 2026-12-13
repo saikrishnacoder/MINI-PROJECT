@@ -11,6 +11,7 @@ export function PrototypeIssueForm({
   error,
   onSubmit,
   onCancel,
+  guest = false,
 }) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -18,15 +19,19 @@ export function PrototypeIssueForm({
   return (
     <form
       className="panel stack"
-      aria-label="Flag prototype issue"
+      aria-label={guest ? 'Leave screen feedback' : 'Flag prototype issue'}
       onSubmit={(event) => {
         event.preventDefault()
         if (!disabled) onSubmit({ title: title.trim(), description: description.trim() })
       }}
     >
-      <h2>Flag an issue on {screen.title}</h2>
-      <p className="note">The report captures this screen and its linked requirements.</p>
-      <FormField id="prototype-issue-title" label="Issue title">
+      <h2>
+        {guest ? 'Feedback on' : 'Flag an issue on'} {screen.title}
+      </h2>
+      {guest || (
+        <p className="note">The report captures this screen and its linked requirements.</p>
+      )}
+      <FormField id="prototype-issue-title" label={guest ? 'Feedback title' : 'Issue title'}>
         <input
           className="field-control"
           required
@@ -37,8 +42,12 @@ export function PrototypeIssueForm({
       </FormField>
       <FormField
         id="prototype-issue-description"
-        label="What went wrong?"
-        hint="Describe the steps you took, what happened, and what you expected."
+        label={guest ? 'Your feedback' : 'What went wrong?'}
+        hint={
+          guest
+            ? 'Tell the team what worked, what was unclear, or what you expected.'
+            : 'Describe the steps you took, what happened, and what you expected.'
+        }
       >
         <textarea
           className="field-control"
@@ -56,14 +65,18 @@ export function PrototypeIssueForm({
       )}
       <div className="form-actions">
         <button className="button button--primary" disabled={disabled} type="submit">
-          {savingIssue
-            ? 'Flagging…'
-            : savingPrototype
-              ? 'Save prototype and flag issue'
-              : 'Save issue'}
+          {guest
+            ? savingIssue
+              ? 'Sending…'
+              : 'Send feedback'
+            : savingIssue
+              ? 'Flagging…'
+              : savingPrototype
+                ? 'Save prototype and flag issue'
+                : 'Save issue'}
         </button>
         <button className="button" type="button" disabled={savingIssue} onClick={onCancel}>
-          Cancel issue
+          {guest ? 'Cancel feedback' : 'Cancel issue'}
         </button>
       </div>
     </form>
@@ -73,7 +86,19 @@ export function PrototypeIssueForm({
 export default function PrototypeIssues({ query, canEdit, reported }) {
   return (
     <section className="panel stack" aria-labelledby="prototype-issues-heading">
-      <h2 id="prototype-issues-heading">Flagged issues</h2>
+      <div className="form-actions">
+        <h2 id="prototype-issues-heading">Issues and guest feedback</h2>
+        {query.isSuccess && (
+          <button
+            type="button"
+            className="button"
+            disabled={query.isFetching}
+            onClick={() => query.refetch()}
+          >
+            Refresh feedback
+          </button>
+        )}
+      </div>
       {reported && (
         <p role="status">
           Issue saved.{' '}
@@ -90,13 +115,14 @@ export default function PrototypeIssues({ query, canEdit, reported }) {
         </p>
       )}
       {query.isSuccess && query.data.length === 0 && (
-        <p className="note">Flag issues as you test the flow.</p>
+        <p className="note">Screen issues and feedback from shared links appear here.</p>
       )}
       {query.data?.map((issue) => (
         <article className="panel stack" key={issue.id}>
           <h3>{issue.title}</h3>
           <p className="workspace-text">{issue.description}</p>
           <p className="note">
+            {issue.guest_feedback && 'Guest feedback · '}
             {issue.latest_retest?.outcome === 'passed' ? 'Resolved' : 'Open'}
           </p>
           <div className="form-actions">
@@ -119,7 +145,9 @@ export default function PrototypeIssues({ query, canEdit, reported }) {
                 className="button"
                 to={`?baseline=${issue.result_baseline_id}&retest=${issue.id}`}
               >
-                {issue.latest_retest?.outcome === 'passed' ? 'View retest result' : 'Retest affected flow'}
+                {issue.latest_retest?.outcome === 'passed'
+                  ? 'View retest result'
+                  : 'Retest affected flow'}
               </Link>
             )}
           </div>

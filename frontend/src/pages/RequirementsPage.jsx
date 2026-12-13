@@ -7,6 +7,7 @@ import DataTable from '../components/DataTable.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
+import { inPrototypeSetup, prototypeSetupSearch } from '../lib/prototypeSetup.js'
 
 const TYPES = {
   functional: 'Functional',
@@ -309,6 +310,7 @@ export default function RequirementsPage() {
   const detailAnchor = useRef(null)
   const [search, setSearch] = useSearchParams()
   const selectedId = search.get('requirement_id')
+  const setup = inPrototypeSetup(search)
   const [draft, setDraft] = useState(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -318,6 +320,11 @@ export default function RequirementsPage() {
     queryFn: () => api.get(path),
   })
   const selected = requirements.data?.find((item) => item.id === selectedId)
+  const active = requirements.data?.filter((item) => item.current_status !== 'superseded')
+  const pending = active?.filter(
+    ({ current_version: version }) =>
+      version.validation_status !== 'confirmed' || !version.acceptance_criterion,
+  )
   const selectedRequirementId = selected?.id
   const versions = useQuery({
     queryKey: ['requirement-versions', projectId, selectedId],
@@ -333,6 +340,10 @@ export default function RequirementsPage() {
   useEffect(() => {
     if (selectedRequirementId) detailAnchor.current?.focus()
   }, [selectedRequirementId])
+
+  function selectRequirement(id) {
+    setSearch(setup ? { setup: 'prototype', requirement_id: id } : { requirement_id: id })
+  }
 
   async function refresh(id) {
     await Promise.all([
@@ -351,7 +362,7 @@ export default function RequirementsPage() {
     },
     onSuccess: async (result) => {
       setDraft(null)
-      if (result.id !== selectedId) setSearch({ requirement_id: result.id })
+      if (result.id !== selectedId) selectRequirement(result.id)
       setNotice(`Saved ${result.key} v${result.current_version.version_number}.`)
       await refresh(result.id)
     },
@@ -392,7 +403,7 @@ export default function RequirementsPage() {
           aria-pressed={selectedId === item.id}
           disabled={busy}
           onClick={() => {
-            if (selectedId !== item.id) setSearch({ requirement_id: item.id })
+            if (selectedId !== item.id) selectRequirement(item.id)
             setDraft(null)
             setError('')
             if (selectedId === item.id) detailAnchor.current?.focus()
@@ -470,6 +481,37 @@ export default function RequirementsPage() {
           )
         }
       />
+      {setup && active && (
+        <section className="panel stack" aria-label="Requirements review progress">
+          <p>
+            {active.length - pending.length} of {active.length} active requirements confirmed with
+            acceptance criteria. Open each draft to check its wording and acceptance criterion
+            before confirming it.
+          </p>
+          <div className="form-actions">
+            {pending.length > 0 && (
+              <button
+                type="button"
+                className="button button--primary"
+                disabled={busy || Boolean(draft)}
+                onClick={() => {
+                  const next = pending.find((item) => item.id !== selectedId) ?? pending[0]
+                  if (next.id === selectedId) detailAnchor.current?.focus()
+                  else selectRequirement(next.id)
+                }}
+              >
+                Review next requirement
+              </button>
+            )}
+            <Link
+              className={pending.length === 0 ? 'button button--primary' : 'button'}
+              to={`../baselines${prototypeSetupSearch()}`}
+            >
+              Continue to baseline review
+            </Link>
+          </div>
+        </section>
+      )}
       {notice && (
         <p className="inline-message" role="status">
           {notice}
@@ -506,7 +548,7 @@ export default function RequirementsPage() {
               />
             </div>
           )}
-          <Link to="../baselines">Review baseline readiness</Link>
+          {!setup && <Link to="../baselines">Review baseline readiness</Link>}
         </div>
         <aside ref={detailAnchor} tabIndex={-1} aria-label="Requirement inspector">
           {selected ? (

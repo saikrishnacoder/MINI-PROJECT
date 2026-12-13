@@ -44,6 +44,7 @@ def _detail(
         component_ids=screen.component_ids,
         created_at=issue.created_at,
         change_id=change_id,
+        guest_feedback=issue.share_id is not None,
         result_baseline_id=result_baseline_id,
         latest_retest=PrototypeRetestSummary.model_validate(retest) if retest else None,
         model=model,
@@ -117,20 +118,40 @@ def report_issue(
         raise PrototypeConflict(
             "The prototype changed. Open the latest version before flagging this screen."
         )
-    if not any(screen.id == payload.screen_id for screen in prototype.model.screens):
+    issue = capture_issue(
+        session, revision_id, prototype.revision, prototype.model,
+        payload.screen_id, payload.title, payload.description, actor_id=actor_id,
+    )
+    return summarize(_detail(issue, prototype.baseline_id, None))
+
+
+def capture_issue(
+    session: Session,
+    revision_id: uuid.UUID,
+    prototype_revision: int,
+    model: PrototypeModel,
+    screen_id: uuid.UUID,
+    title: str,
+    description: str,
+    *,
+    actor_id: uuid.UUID | None = None,
+    share_id: uuid.UUID | None = None,
+) -> PrototypeIssue:
+    if not any(screen.id == screen_id for screen in model.screens):
         raise InvalidPrototypeTrace("The flagged screen is not in this prototype revision.")
     issue = PrototypeIssue(
         architecture_revision_id=revision_id,
-        prototype_revision=prototype.revision,
-        screen_id=payload.screen_id,
-        title=payload.title,
-        description=payload.description,
-        model=prototype.model.model_dump(mode="json"),
+        prototype_revision=prototype_revision,
+        screen_id=screen_id,
+        title=title,
+        description=description,
+        model=model.model_dump(mode="json"),
         reported_by_id=actor_id,
+        share_id=share_id,
     )
     session.add(issue)
     session.flush()
-    return summarize(_detail(issue, prototype.baseline_id, None))
+    return issue
 
 
 def record_retest(

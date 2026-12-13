@@ -1,8 +1,8 @@
 import { lazy, Suspense, useCallback, useRef, useState } from 'react'
 import { Box, CloudUpload, Link2, Move, Plus, Scan, Save, Trash2 } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
-import { readPendingMap } from '../lib/accountMap.js'
+import { openMapSignIn, readPendingMap } from '../lib/accountMap.js'
 import { boundMapPosition, defaultNodePosition } from '../lib/architecture.js'
 import { loadGuestMap, saveGuestMap } from '../lib/guestMap.js'
 import { useAccountMap } from '../lib/useAccountMap.js'
@@ -193,6 +193,11 @@ export default function HomepageMap({ onAccountStatus }) {
           <Box size={17} aria-hidden="true" /> Architecture map
         </h2>
         <div className="homepage-map-actions">
+          {!account.signedIn && (
+            <Button asChild size="small" variant="ghost">
+              <Link to={openMapSignIn}>Open account map</Link>
+            </Button>
+          )}
           {!account.signedIn && (
             <Button onClick={save} size="small" variant="outline" title="Save in this browser">
               <Save size={15} aria-hidden="true" /> Save map

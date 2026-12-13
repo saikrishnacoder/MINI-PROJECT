@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -9,6 +9,7 @@ import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
 import { changeCode } from '../lib/changes.js'
+import { inPrototypeSetup, prototypeSetupSearch } from '../lib/prototypeSetup.js'
 
 const scopeColumns = [
   {
@@ -229,6 +230,8 @@ function BlockerList({ reasons }) {
 export default function BaselinesPage() {
   const { projectId } = useParams()
   const project = useOutletContext()
+  const [search] = useSearchParams()
+  const setup = inPrototypeSetup(search)
   const canSeal = ['owner', 'approver'].includes(project?.role)
   const path = `/projects/${projectId}/baselines`
   const queryClient = useQueryClient()
@@ -267,8 +270,10 @@ export default function BaselinesPage() {
   })
   const nextVersion = candidate.data?.next_version
   const reasons = candidate.data?.blocking_reasons ?? []
+  const reviewedScopeIsSealed = reasons.some(({ code }) => code === 'scope_unchanged')
   const refusal = seal.error?.payload?.detail?.reasons
   const dialogReasons = refusal ?? approval?.blocking_reasons ?? []
+  const latestSealed = list.data?.filter((item) => item.manifest && item.sealed_by_id).at(-1)
 
   function openApproval() {
     seal.reset()
@@ -288,11 +293,24 @@ export default function BaselinesPage() {
         title="Baselines"
         description="Inspect sealed scope and the approved changes between baselines."
       />
+      {setup && latestSealed && reviewedScopeIsSealed && (
+        <section className="panel stack" aria-label="Prototype baseline">
+          <p>Baseline B{latestSealed.version} is sealed and ready for architecture review.</p>
+          <div className="form-actions">
+            <Link
+              className="button button--primary"
+              to={`../architecture${prototypeSetupSearch({ baseline: latestSealed.id })}`}
+            >
+              Continue to architecture
+            </Link>
+          </div>
+        </section>
+      )}
       {list.isPending && <p role="status">Loading baselines…</p>}
       {list.isError && <p role="alert">{list.error.message}</p>}
       {list.isSuccess && candidate.isPending && <p role="status">Checking baseline readiness…</p>}
       {candidate.isError && <p role="alert">{candidate.error.message}</p>}
-      {candidate.data && (
+      {candidate.data && !(setup && reviewedScopeIsSealed && latestSealed) && (
         <section className="panel stack" aria-label={`B${nextVersion} candidate`}>
           <h2>B{nextVersion} candidate</h2>
           {reasons.length > 0 ? (
@@ -301,7 +319,9 @@ export default function BaselinesPage() {
               <BlockerList reasons={reasons} />
               <div className="form-actions">
                 {reasons.some((reason) => reason.requirement_key) && (
-                  <Link to="../requirements">Review requirements</Link>
+                  <Link to={`../requirements${setup ? prototypeSetupSearch() : ''}`}>
+                    Review requirements
+                  </Link>
                 )}
                 {reasons.some((reason) => reason.finding_id) && (
                   <Link to="../audit">Review audit findings</Link>

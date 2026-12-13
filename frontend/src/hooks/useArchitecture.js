@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
+import { inPrototypeSetup } from '../lib/prototypeSetup.js'
 
 export default function useArchitecture() {
   const { projectId } = useParams()
@@ -33,7 +34,11 @@ export default function useArchitecture() {
   })
 
   function selectRevision(revisionId, baselineId = baseline.id) {
-    setSelection({ baseline: baselineId, revision: revisionId })
+    setArchitectureSelection({ baseline: baselineId, revision: revisionId })
+  }
+
+  function setArchitectureSelection(next) {
+    setSelection(inPrototypeSetup(selection) ? { ...next, setup: 'prototype' } : next)
   }
 
   return {
@@ -46,6 +51,7 @@ export default function useArchitecture() {
     selected,
     revision,
     selectRevision,
-    selectBaseline: (id) => setSelection({ baseline: id }),
+    selectBaseline: (id) => setArchitectureSelection({ baseline: id }),
+    setup: inPrototypeSetup(selection),
   }
 }

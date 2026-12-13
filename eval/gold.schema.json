@@ -1,0 +1,345 @@
+{
+  "$defs": {
+    "AuditFixture": {
+      "additionalProperties": false,
+      "properties": {
+        "drafts": {
+          "items": {
+            "$ref": "#/$defs/Draft"
+          },
+          "minItems": 1,
+          "title": "Drafts",
+          "type": "array"
+        },
+        "defects": {
+          "items": {
+            "$ref": "#/$defs/Defect"
+          },
+          "minItems": 1,
+          "title": "Defects",
+          "type": "array"
+        }
+      },
+      "required": [
+        "drafts",
+        "defects"
+      ],
+      "title": "AuditFixture",
+      "type": "object"
+    },
+    "ChangeLabels": {
+      "additionalProperties": false,
+      "properties": {
+        "requirement": {
+          "title": "Requirement",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "criterion": {
+          "title": "Criterion",
+          "type": "string"
+        },
+        "expected_components": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Components",
+          "type": "array"
+        },
+        "expected_tests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Tests",
+          "type": "array"
+        }
+      },
+      "required": [
+        "requirement",
+        "text",
+        "criterion",
+        "expected_components",
+        "expected_tests"
+      ],
+      "title": "ChangeLabels",
+      "type": "object"
+    },
+    "Defect": {
+      "additionalProperties": false,
+      "properties": {
+        "requirement": {
+          "minimum": 1,
+          "title": "Requirement",
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "ambiguity",
+            "atomicity",
+            "testability",
+            "completeness",
+            "consistency",
+            "duplication",
+            "nfr_coverage",
+            "feasibility_signal",
+            "provenance"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "span": {
+          "minLength": 1,
+          "title": "Span",
+          "type": "string"
+        }
+      },
+      "required": [
+        "requirement",
+        "type",
+        "span"
+      ],
+      "title": "Defect",
+      "type": "object"
+    },
+    "Draft": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "criterion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Criterion"
+        }
+      },
+      "required": [
+        "text",
+        "criterion"
+      ],
+      "title": "Draft",
+      "type": "object"
+    },
+    "IntakeLabels": {
+      "additionalProperties": false,
+      "properties": {
+        "explicit": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Explicit",
+          "type": "array"
+        },
+        "open_questions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Open Questions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "explicit",
+        "open_questions"
+      ],
+      "title": "IntakeLabels",
+      "type": "object"
+    },
+    "ReferenceLabels": {
+      "additionalProperties": false,
+      "properties": {
+        "requirement_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Requirement Keys",
+          "type": "array"
+        },
+        "components": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "component_links": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Component Links",
+          "type": "array"
+        },
+        "test_links": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Test Links",
+          "type": "array"
+        },
+        "change": {
+          "$ref": "#/$defs/ChangeLabels"
+        }
+      },
+      "required": [
+        "requirement_keys",
+        "components",
+        "component_links",
+        "test_links",
+        "change"
+      ],
+      "title": "ReferenceLabels",
+      "type": "object"
+    },
+    "ReviewedFixture": {
+      "additionalProperties": false,
+      "properties": {
+        "workflow": {
+          "items": {
+            "$ref": "#/$defs/WorkflowStep"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Workflow",
+          "type": "array"
+        },
+        "extra": {
+          "$ref": "#/$defs/ReviewedRequirement"
+        }
+      },
+      "required": [
+        "workflow",
+        "extra"
+      ],
+      "title": "ReviewedFixture",
+      "type": "object"
+    },
+    "ReviewedRequirement": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "acceptance": {
+          "title": "Acceptance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "acceptance"
+      ],
+      "title": "ReviewedRequirement",
+      "type": "object"
+    },
+    "WorkflowStep": {
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "title": "Actor",
+          "type": "string"
+        },
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "kind": {
+          "const": "task",
+          "title": "Kind",
+          "type": "string"
+        },
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "record": {
+          "title": "Record",
+          "type": "string"
+        },
+        "rule": {
+          "title": "Rule",
+          "type": "string"
+        },
+        "acceptance_check": {
+          "title": "Acceptance Check",
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "action",
+        "source",
+        "kind",
+        "component",
+        "record",
+        "rule",
+        "acceptance_check"
+      ],
+      "title": "WorkflowStep",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "intake": {
+      "$ref": "#/$defs/IntakeLabels"
+    },
+    "audit": {
+      "$ref": "#/$defs/AuditFixture"
+    },
+    "reviewed": {
+      "$ref": "#/$defs/ReviewedFixture"
+    },
+    "gold": {
+      "$ref": "#/$defs/ReferenceLabels"
+    }
+  },
+  "required": [
+    "title",
+    "intake",
+    "audit",
+    "reviewed",
+    "gold"
+  ],
+  "title": "Gold",
+  "type": "object"
+}

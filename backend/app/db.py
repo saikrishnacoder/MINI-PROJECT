@@ -2,8 +2,10 @@
 
 from collections.abc import Generator
 
-from sqlalchemy import MetaData, create_engine
+from sqlalchemy import MetaData, create_engine, event, text
+from sqlalchemy.engine import URL, Connection, make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.config import get_settings
 
@@ -22,7 +24,34 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+def postgres_url(value: str) -> URL:
+    """Use the installed psycopg driver with standard provider connection URLs."""
+    url = make_url(value)
+    if url.drivername in {"postgres", "postgresql"}:
+        return url.set(drivername="postgresql+psycopg")
+    return url
+
+
+def set_local_schema(connection: Connection, schema: str) -> None:
+    name = connection.dialect.identifier_preparer.quote_identifier(schema)
+    connection.execute(text(f"SET LOCAL search_path TO {name}"))
+
+
+settings = get_settings()
+url = postgres_url(settings.database_url)
+if url.port == 6543 and (url.host or "").endswith((".supabase.com", ".supabase.co")):
+    # Supavisor owns the pool in transaction mode and does not support prepared statements.
+    engine = create_engine(url, poolclass=NullPool, connect_args={"prepare_threshold": None})
+else:
+    engine = create_engine(url, pool_pre_ping=True)
+
+if settings.database_schema:
+    schema = settings.database_schema
+
+    @event.listens_for(engine, "begin")
+    def select_application_schema(connection: Connection) -> None:
+        set_local_schema(connection, schema)
+
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 

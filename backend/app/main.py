@@ -32,6 +32,12 @@ def create_app() -> FastAPI:
             bucket, limit = "auth", settings.auth_attempts_per_minute
         elif request.method == "POST" and path == "/api/v1/analytics/events":
             bucket, limit = "analytics", 120
+        elif request.method == "POST" and path == "/api/v1/trial/design":
+            bucket, limit = "trial_design", 5
+        elif request.method == "POST" and path == "/api/v1/prototype-preview/feedback":
+            bucket, limit = "prototype_feedback", 10
+        elif request.method == "POST" and path == "/api/v1/prototype-preview/open":
+            bucket, limit = "prototype_preview", 60
         elif request.method == "PUT" and path == "/api/v1/account/map":
             bucket, limit = "account_map", 60
         if bucket is not None:

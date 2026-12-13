@@ -1,0 +1,111 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { cwd, env } from 'node:process'
+import { URL } from 'node:url'
+import { createServer, loadEnv } from 'vite'
+
+import { pageMetadata, privateTitles, publicPages, siteOrigin } from '../src/lib/seo.js'
+
+const directory = resolve('dist')
+const origin = siteOrigin(loadEnv('production', cwd(), 'VITE_SITE_URL').VITE_SITE_URL)
+const template = await readFile(resolve(directory, 'index.html'), 'utf8')
+const metadataBlock = /<!-- tenor:metadata -->[\s\S]*?<!-- \/tenor:metadata -->/
+const appRoot = '<div id="root"></div>'
+if (!metadataBlock.test(template) || !template.includes(appRoot)) {
+  throw new Error('The build template is missing its metadata markers or application root.')
+}
+
+function escape(value) {
+  return value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character],
+  )
+}
+
+function documentFor(path, content = '') {
+  const page = pageMetadata(path, origin)
+  const title = escape(page.title)
+  const description = escape(page.description)
+  const metadata = [
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}" />`,
+    `<meta name="robots" content="${page.robots}" />`,
+  ]
+  if (page.canonical) {
+    const canonical = escape(page.canonical)
+    metadata.push(
+      `<link rel="canonical" href="${canonical}" />`,
+      `<meta property="og:title" content="${title}" />`,
+      `<meta property="og:description" content="${description}" />`,
+      `<meta property="og:url" content="${canonical}" />`,
+    )
+  }
+  if (path === '/' && origin) {
+    const site = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Tenor',
+      url: page.canonical,
+    }).replaceAll('<', '\\u003c')
+    metadata.push(`<script id="tenor-site-data" type="application/ld+json">${site}</script>`)
+  }
+  return template
+    .replace(metadataBlock, () => metadata.join('\n    '))
+    .replace(appRoot, () => `<div id="root">${content}</div>`)
+}
+
+async function writePage(path, content) {
+  const target = resolve(directory, `.${path}`)
+  await mkdir(target, { recursive: true })
+  await writeFile(resolve(target, 'index.html'), documentFor(path, content))
+}
+
+env.NODE_ENV = 'production'
+const server = await createServer({
+  mode: 'production',
+  server: { middlewareMode: true, watch: null, ws: false },
+})
+try {
+  const { default: renderPublicPage } = await server.ssrLoadModule('/src/renderPublicPage.jsx')
+  for (const path of Object.keys(publicPages)) {
+    await writePage(path, renderPublicPage(path))
+  }
+} finally {
+  await server.close()
+}
+
+for (const path of Object.keys(privateTitles)) await writePage(path)
+await writeFile(resolve(directory, 'app.html'), documentFor('/projects'))
+await writeFile(
+  resolve(directory, '404.html'),
+  documentFor(
+    '/404',
+    '<main id="main-content" tabindex="-1"><h1>Page not found</h1><p><a href="/">Open Tenor</a></p></main>',
+  ),
+)
+
+const robots = ['User-agent: *', 'Allow: /']
+if (origin) {
+  const urls = Object.entries(publicPages)
+    .filter(([, page]) => !page.canonicalPath)
+    .map(([path]) => `  <url><loc>${escape(new URL(path, origin).href)}</loc></url>`)
+  await writeFile(
+    resolve(directory, 'sitemap.xml'),
+    [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...urls,
+      '</urlset>',
+      '',
+    ].join('\n'),
+  )
+  robots.push('', `Sitemap: ${origin}/sitemap.xml`)
+}
+await writeFile(resolve(directory, 'robots.txt'), `${robots.join('\n')}\n`)

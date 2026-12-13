@@ -1,0 +1,12 @@
+.github/
+MINI-PROJECT/
+eval/
+**/.env
+**/.env.*
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/node_modules/
+**/dist/
+backend/tests/
