@@ -7,9 +7,8 @@
       "installCommand": "npm ci",
       "outputDirectory": "dist",
       "rewrites": [
-        { "source": "/", "destination": "/index.html" },
         {
-          "source": "/:page(product|ideas|start|login|register|join|trial|shared-prototype|watch|projects)",
+          "source": "/:page(product|ideas|privacy|start|login|register|join|trial|shared-prototype|watch|projects)",
           "destination": "/:page/index.html"
         },
         { "source": "/projects/:path+", "destination": "/app.html" }
@@ -20,7 +19,7 @@
       "framework": "fastapi",
       "entrypoint": "app.main:app",
       "functions": {
-        "app/main.py": { "includeFiles": "app/ai/prompts/**" }
+        "app/main.py": { "includeFiles": "app/{ai/prompts/**,schemas/brief.json}" }
       }
     }
   },

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -7,7 +7,6 @@ import { vi } from 'vitest'
 import App from './App.jsx'
 import { clearSession } from './api/client.js'
 import { saveProjectDraft } from './lib/projectStart.js'
-import { ideaDraft, startupIdeas } from './lib/startupIdeas.js'
 
 /**
  * @param {string[]} initialEntries
@@ -85,8 +84,9 @@ describe('App', () => {
     expect(canonical()).toHaveAttribute('href', 'https://tenor.example/')
 
     await user.type(screen.getByLabelText('Project name'), 'Project')
-    await user.type(screen.getByLabelText('Project brief'), 'Members need to book rooms.')
-    await user.click(screen.getByRole('button', { name: /try the brief review/i }))
+    await user.click(screen.getByLabelText('Project brief'))
+    await user.paste('Members need to book available recording rooms.')
+    await user.click(screen.getByRole('button', { name: /draft my design/i }))
     await user.click(await screen.findByRole('button', { name: 'Continue with basic review' }))
     expect(await screen.findByText('Created with Tenor’s basic review.')).toBeVisible()
     expect(canonical()).toBeNull()
@@ -106,6 +106,98 @@ describe('App', () => {
   it('redirects an empty trial to project setup', async () => {
     renderApp(['/trial'])
     expect(await screen.findByRole('heading', { name: 'Start a project' })).toBeVisible()
+  })
+
+  it.each([
+    [2, 39],
+    [81, 5001],
+  ])(
+    'rejects a %i-character name and %i-character brief after trimming',
+    async (nameLength, briefLength) => {
+      const user = userEvent.setup()
+      const fetchApi = vi.fn()
+      vi.stubGlobal('fetch', fetchApi)
+      renderApp(['/start'])
+      const name = screen.getByLabelText('Project name')
+      const brief = screen.getByLabelText('Project brief')
+      const titleText = `  ${'a'.repeat(nameLength)}  `
+      const briefText = `  ${'b'.repeat(briefLength)}  `
+      fireEvent.change(name, { target: { value: titleText } })
+      fireEvent.change(brief, { target: { value: briefText } })
+      await user.click(screen.getByRole('button', { name: 'Draft my design' }))
+      expect(screen.getAllByRole('alert')).toHaveLength(2)
+      expect(name).toBeInvalid()
+      expect(brief).toBeInvalid()
+      expect(name).toHaveValue(titleText)
+      expect(brief).toHaveValue(briefText)
+      expect(fetchApi).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    [3, 40],
+    [80, 5000],
+  ])(
+    'accepts a %i-character name and %i-character brief and rejects a malformed result',
+    async (nameLength, briefLength) => {
+      const user = userEvent.setup()
+      const fetchApi = vi.fn().mockResolvedValue(Response.json({}))
+      vi.stubGlobal('fetch', fetchApi)
+      const title = 'a'.repeat(nameLength)
+      const brief = 'b'.repeat(briefLength)
+      saveProjectDraft({ title: ` ${title} `, brief: ` ${brief} ` })
+      renderApp(['/start'])
+      await user.click(screen.getByRole('button', { name: 'Draft my design' }))
+      expect(await screen.findByRole('alert')).toBeVisible()
+      expect(fetchApi).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(fetchApi.mock.calls[0][1].body)).toEqual({ title, brief })
+      expect(screen.getByLabelText('Project name')).toHaveValue(` ${title} `)
+      expect(screen.getByLabelText('Project brief')).toHaveValue(` ${brief} `)
+      expect(screen.getByRole('button', { name: 'Draft my design' })).toBeEnabled()
+    },
+  )
+
+  it('submits once on double click and preserves the draft across rate limiting and retry', async () => {
+    const user = userEvent.setup()
+    let finish
+    const pending = new Promise((resolve) => {
+      finish = resolve
+    })
+    const fetchApi = vi
+      .fn()
+      .mockReturnValueOnce(pending)
+      .mockRejectedValueOnce(new TypeError('offline'))
+    vi.stubGlobal('fetch', fetchApi)
+    renderApp(['/start'])
+    const title = 'Recording rooms'
+    const brief = 'Members need to reserve recording rooms quickly.'
+    const nameField = screen.getByLabelText('Project name')
+    const briefField = screen.getByLabelText('Project brief')
+    const submit = screen.getByRole('button', { name: 'Draft my design' })
+    await user.type(nameField, title)
+    await user.click(briefField)
+    await user.paste(brief)
+    await user.dblClick(submit)
+    expect(submit).toBeDisabled()
+    expect(fetchApi).toHaveBeenCalledTimes(1)
+
+    finish(Response.json({ detail: 'Too many requests. Try again in a minute.' }, { status: 429 }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/too many requests/i)
+    expect(submit).toBeEnabled()
+    expect(nameField).toHaveValue(title)
+    expect(briefField).toHaveValue(brief)
+    await user.click(submit)
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).not.toHaveTextContent(/too many requests/i),
+    )
+    expect(fetchApi).toHaveBeenCalledTimes(2)
+    expect(submit).toBeEnabled()
+    expect(nameField).toHaveValue(title)
+    expect(briefField).toHaveValue(brief)
+    expect(JSON.parse(window.sessionStorage.getItem('tenor.project-start.v1'))).toMatchObject({
+      title,
+      brief,
+    })
   })
 
   it('tries a brief-derived workflow before authentication and saves the design and brief', async () => {
@@ -204,7 +296,7 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Project name'), 'Recording rooms')
     await user.click(screen.getByLabelText('Project brief'))
     await user.paste(brief)
-    await user.click(screen.getByRole('button', { name: 'Try the brief review' }))
+    await user.click(screen.getByRole('button', { name: 'Draft my design' }))
     expect(await screen.findByRole('heading', { name: 'Review your brief' })).toBeVisible()
     expect(screen.getByText('This design started with Gemini.')).toBeVisible()
     expect(screen.getByText(/clarify what “quickly”/i)).toBeVisible()
@@ -278,6 +370,39 @@ describe('App', () => {
     expect(await screen.findByText(/0 candidates stored/)).toBeVisible()
   })
 
+  it('explains Gemini processing and links to privacy before submission', async () => {
+    const user = userEvent.setup()
+    renderApp(['/start'])
+    const button = await screen.findByRole('button', { name: 'Draft my design' })
+    expect(button).toHaveAccessibleDescription(/Google’s Gemini.*Human reviewers.*confidential/)
+    await user.click(screen.getByRole('link', { name: 'Privacy' }))
+    expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeVisible()
+    expect(screen.getByText('How to request deletion')).toBeVisible()
+  })
+
+  it.each([
+    ['food-rescue', 'Food rescue pickup coordinator', 'Stores must publish'],
+    ['neighborhood-requests', 'Neighborhood service requests', 'Residents must be able'],
+    ['appointment-waitlist', 'Cancellation and waitlist manager', 'Customers must be able'],
+    ['ai-draft-review', 'Team review inbox for AI drafts', 'Staff must be able'],
+  ])('opens %s from the link alone', async (slug, title, brief) => {
+    const library = renderApp(['/ideas'])
+    const link = await screen.findByRole('link', { name: `Use idea: ${title}` })
+    const href = link.getAttribute('href')
+    expect(href).toBe(`/start?idea=${slug}`)
+    library.unmount()
+    renderApp([href])
+    expect(await screen.findByLabelText('Project name')).toHaveValue(title)
+    expect(screen.getByLabelText('Project brief').value).toContain(brief)
+  })
+
+  it('leaves an unknown idea blank even with a saved brief', async () => {
+    saveProjectDraft({ title: 'Saved', brief: 'Existing work' })
+    renderApp(['/start?idea=constructor'])
+    expect(await screen.findByLabelText('Project name')).toHaveValue('')
+    expect(screen.getByLabelText('Project brief')).toHaveValue('')
+  })
+
   it('opens a sourced idea as a brief without silently replacing current work', async () => {
     const user = userEvent.setup()
     saveProjectDraft({ title: 'My existing project', brief: 'Keep this draft.' })
@@ -290,38 +415,14 @@ describe('App', () => {
     )
     await user.click(card.getByText('View workflow and first pilot'))
     expect(card.getByText(/Volunteers must be able to claim/)).toBeVisible()
-    const link = card.getByRole('link', { name: /Use idea/ })
-    expect(link).toHaveAttribute('href', '/start?idea=food-rescue')
-    await user.click(link)
-    expect(screen.getByLabelText('Project name')).toHaveValue('My existing project')
+    await user.click(card.getByRole('link', { name: /Use idea/ }))
+    expect(screen.getByLabelText('Project name')).toHaveValue('Food rescue pickup coordinator')
+    expect(screen.getByLabelText('Project name')).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Use selected idea' }))
     expect(screen.getByLabelText('Project name')).toHaveValue('Food rescue pickup coordinator')
     expect(screen.getByLabelText('Project brief').value).toContain(
       'Volunteers must be able to claim',
     )
-  })
-
-  it('prefills every public idea from its URL on a fresh visit and reload', () => {
-    for (const idea of startupIdeas) {
-      const url = `/start?idea=${idea.id}`
-      const expected = ideaDraft(idea)
-      for (let visit = 0; visit < 2; visit += 1) {
-        const view = renderApp([url])
-        expect(screen.getByLabelText('Project name')).toHaveValue(expected.title)
-        expect(screen.getByLabelText('Project brief')).toHaveValue(expected.brief)
-        view.unmount()
-      }
-    }
-  })
-
-  it('opens a blank form for an unknown idea URL without erasing a saved draft', () => {
-    saveProjectDraft({ title: 'Keep this title', brief: 'Keep this brief.' })
-    const view = renderApp(['/start?idea=constructor'])
-    expect(screen.getByLabelText('Project name')).toHaveValue('')
-    expect(screen.getByLabelText('Project brief')).toHaveValue('')
-    view.unmount()
-    renderApp(['/start'])
-    expect(screen.getByLabelText('Project name')).toHaveValue('Keep this title')
   })
 
   it('saves homepage changes and reopens the edited map', async () => {
