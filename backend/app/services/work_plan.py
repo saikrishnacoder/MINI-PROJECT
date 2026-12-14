@@ -105,6 +105,16 @@ def _member(user: User, membership: ProjectMember) -> PlanMember:
     )
 
 
+def list_members(session: Session, project_id: uuid.UUID) -> list[PlanMember]:
+    members = session.execute(
+        select(User, ProjectMember)
+        .join(ProjectMember, ProjectMember.user_id == User.id)
+        .where(ProjectMember.project_id == project_id)
+        .order_by(User.email)
+    )
+    return [_member(user, membership) for user, membership in members]
+
+
 def workspace(
     session: Session, project_id: uuid.UUID, actor_id: uuid.UUID, plan_id: uuid.UUID | None
 ) -> PlanWorkspace:
@@ -131,19 +141,13 @@ def workspace(
             if selected.id == current.id
             else plan_detail(session, session.get(WorkPlan, current.id))
         )
-    members = session.execute(
-        select(User, ProjectMember)
-        .join(ProjectMember, ProjectMember.user_id == User.id)
-        .where(ProjectMember.project_id == project_id)
-        .order_by(User.email)
-    )
     return PlanWorkspace(
         latest_source=source,
         blocker=None if source else ("architecture" if baseline else "baseline"),
         baseline_id=baseline.id if baseline else None,
         selected=detail,
         plans=plans,
-        members=[_member(user, membership) for user, membership in members],
+        members=list_members(session, project_id),
         current_user_id=actor_id,
         release_readiness=release_readiness.assess(
             session,

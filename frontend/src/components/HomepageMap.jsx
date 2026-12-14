@@ -15,18 +15,22 @@ export default function HomepageMap({ onAccountStatus }) {
   const [pending] = useState(() => readPendingMap(search))
   const [draft, setMap] = useState(() => pending ?? loadGuestMap())
   const { model, positions, saved } = draft
+  const [showScene, setShowScene] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
   const [tool, setTool] = useState('move')
   const [source, setSource] = useState(null)
   const [cameraReset, setCameraReset] = useState(0)
   const [feedback, setFeedback] = useState('')
+  const [invalidNameId, setInvalidNameId] = useState(null)
   const restore = useCallback((map) => {
     setMap(map)
     setSource(null)
   }, [])
   const account = useAccountMap({ draft, pending, restore, notify: setFeedback, onAccountStatus })
   const nameInput = useRef(null)
+  const componentPicker = useRef(null)
   const selected = model.nodes.find(({ id }) => id === selectedId) ?? model.nodes[0]
+  const invalidName = invalidNameId === selected.id && !selected.name.trim()
   const selectedPosition =
     positions[selected.id] ?? defaultNodePosition(model.nodes.indexOf(selected), model.nodes.length)
   const names = new Map(model.nodes.map(({ id, name }) => [id, name]))
@@ -163,13 +167,24 @@ export default function HomepageMap({ onAccountStatus }) {
     })
     setSelectedId(nodes[0].id)
     setMode('move')
+    componentPicker.current?.focus()
+  }
+
+  function validateNames() {
+    const unnamed = model.nodes.find(({ name }) => !name.trim())
+    if (!unnamed) return true
+    setInvalidNameId(unnamed.id)
+    setSelectedId(unnamed.id)
+    requestAnimationFrame(() => nameInput.current?.focus({ focusVisible: true }))
+    return false
+  }
+
+  function saveToAccount(replace = false) {
+    if (validateNames()) void account.save(replace)
   }
 
   function save() {
-    if (model.nodes.some(({ name }) => !name.trim())) {
-      setFeedback('Give each component a name before saving.')
-      return
-    }
+    if (!validateNames()) return
     try {
       saveGuestMap(model, positions)
       setMap((state) => ({ ...state, saved: true }))
@@ -203,7 +218,7 @@ export default function HomepageMap({ onAccountStatus }) {
               <Save size={15} aria-hidden="true" /> Save map
             </Button>
           )}
-          <Button onClick={() => account.save()} size="small" disabled={account.busy}>
+          <Button onClick={() => saveToAccount()} size="small" disabled={account.busy}>
             <CloudUpload size={15} aria-hidden="true" />
             {account.busy ? 'Saving…' : 'Save to account'}
           </Button>
@@ -227,13 +242,22 @@ export default function HomepageMap({ onAccountStatus }) {
             >
               Open saved map
             </Button>
-            <Button size="small" disabled={account.busy} onClick={() => account.save(true)}>
+            <Button size="small" disabled={account.busy} onClick={() => saveToAccount(true)}>
               Replace saved map
             </Button>
           </div>
         </div>
       )}
       <div className="homepage-map-tools" aria-label="Map tools">
+        <Button
+          variant="outline"
+          size="small"
+          aria-expanded={showScene}
+          aria-controls="homepage-map-viewport"
+          onClick={() => setShowScene((visible) => !visible)}
+        >
+          <Box size={15} aria-hidden="true" /> {showScene ? 'Hide 3D map' : 'Open 3D map'}
+        </Button>
         <Button
           variant="outline"
           size="small"
@@ -265,34 +289,45 @@ export default function HomepageMap({ onAccountStatus }) {
           size="icon"
           aria-label="Fit map"
           title="Fit map"
+          disabled={!showScene}
           onClick={() => setCameraReset((value) => value + 1)}
         >
           <Scan size={16} aria-hidden="true" />
         </Button>
       </div>
-      <Suspense
-        fallback={
-          <p className="homepage-map-loading" role="status">
-            Loading the 3D map…
-          </p>
-        }
-      >
-        <ArchitectureScene
-          model={model}
-          selected={selected.id}
-          onSelect={select}
-          positions={positions}
-          onMove={move}
-          onConnect={tool === 'connect' ? connect : undefined}
-          connectionSource={source}
-          cameraReset={cameraReset}
-          showLabels
-        />
-      </Suspense>
+      <div id="homepage-map-viewport">
+        {showScene ? (
+          <Suspense
+            fallback={
+              <div className="homepage-map-preview" role="status">
+                Loading the 3D map…
+              </div>
+            }
+          >
+            <ArchitectureScene
+              model={model}
+              selected={selected.id}
+              onSelect={select}
+              positions={positions}
+              onMove={move}
+              onConnect={tool === 'connect' ? connect : undefined}
+              connectionSource={source}
+              cameraReset={cameraReset}
+              showLabels
+            />
+          </Suspense>
+        ) : (
+          <div className="homepage-map-preview" aria-hidden="true" />
+        )}
+      </div>
       <div className="homepage-map-inspector">
         <label>
           <span>Selected component</span>
-          <select value={selected.id} onChange={(event) => select(event.target.value)}>
+          <select
+            ref={componentPicker}
+            value={selected.id}
+            onChange={(event) => select(event.target.value)}
+          >
             {model.nodes.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name || 'Untitled component'}
@@ -300,15 +335,23 @@ export default function HomepageMap({ onAccountStatus }) {
             ))}
           </select>
         </label>
-        <label>
-          <span>Component name</span>
+        <div className="homepage-map-field">
+          <label htmlFor="homepage-map-component-name">Component name</label>
           <input
+            id="homepage-map-component-name"
             ref={nameInput}
             value={selected.name}
             maxLength={160}
+            aria-invalid={invalidName || undefined}
+            aria-describedby={invalidName ? 'homepage-map-name-error' : undefined}
             onChange={(event) => setName(event.target.value)}
           />
-        </label>
+          {invalidName && (
+            <span id="homepage-map-name-error" className="homepage-map-field-error" role="alert">
+              Enter a component name before saving.
+            </span>
+          )}
+        </div>
         <Button
           variant="outline"
           size="icon"
@@ -352,7 +395,14 @@ export default function HomepageMap({ onAccountStatus }) {
             ? `From ${names.get(source)}. Select a destination on the map or in the component list.`
             : 'Drag from one component to another, or click the start and destination.'}
           {!source && (
-            <Button variant="outline" size="small" onClick={() => select(selected.id)}>
+            <Button
+              variant="outline"
+              size="small"
+              onClick={() => {
+                select(selected.id)
+                componentPicker.current?.focus()
+              }}
+            >
               Start from selected
             </Button>
           )}
@@ -380,6 +430,7 @@ export default function HomepageMap({ onAccountStatus }) {
                     },
                   }))
                   setFeedback('Connection removed.')
+                  componentPicker.current?.focus()
                 }}
               >
                 Remove

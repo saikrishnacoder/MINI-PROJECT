@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
 
 import { api, getSessionEmail, saveSession } from '../api/client.js'
 import PageState from '../components/PageState.jsx'
@@ -15,6 +15,8 @@ import ProjectTrialPage from '../pages/ProjectTrialPage.jsx'
 
 const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.jsx'))
 const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
+const JoinProjectPage = lazy(() => import('../pages/JoinProjectPage.jsx'))
+const ProjectTeamPage = lazy(() => import('../pages/ProjectTeamPage.jsx'))
 const EstimatesPage = lazy(() => import('../pages/EstimatesPage.jsx'))
 const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'))
 const ProjectIdeasPage = lazy(() => import('../pages/ProjectIdeasPage.jsx'))
@@ -26,6 +28,7 @@ const WORKSPACE_PAGES = {
   overview: lazy(() => import('../pages/ProjectOverviewPage.jsx')),
   ideas: ProjectIdeasPage,
   intake: lazy(() => import('../pages/IntakePage.jsx')),
+  team: ProjectTeamPage,
   requirements: lazy(() => import('../pages/RequirementsPage.jsx')),
   clarifications: lazy(() => import('../pages/ClarificationsPage.jsx')),
   audit: lazy(() => import('../pages/AuditPage.jsx')),
@@ -103,6 +106,12 @@ function ProjectEntry() {
   return <ProjectStartPage />
 }
 
+function ProjectWorkspaceEntry() {
+  const project = useOutletContext()
+  const landing = { editor: 'requirements', approver: 'baselines' }
+  return <Navigate to={landing[project.role] ?? 'overview'} replace />
+}
+
 /**
  * All application routes.
  *
@@ -127,6 +136,16 @@ export default function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route
+        path="/join"
+        element={
+          <RequireAuth>
+            <Suspense fallback={<PendingPage />}>
+              <JoinProjectPage />
+            </Suspense>
+          </RequireAuth>
+        }
+      />
+      <Route
         path="/projects"
         element={
           <RequireAuth>
@@ -146,7 +165,7 @@ export default function AppRoutes() {
           </RequireAuth>
         }
       >
-        <Route index element={<Navigate to="intake" replace />} />
+        <Route index element={<ProjectWorkspaceEntry />} />
         {PROJECT_SECTIONS.map((section) => {
           const Page = WORKSPACE_PAGES[section.slug]
           return (

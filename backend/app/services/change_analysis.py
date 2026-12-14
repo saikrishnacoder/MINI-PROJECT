@@ -29,6 +29,8 @@ def analyze(
     architecture: ArchitectureRevision,
     working_versions: list[WorkingVersion],
     issue: PrototypeIssueSummary | None = None,
+    *,
+    current_versions: dict[uuid.UUID, uuid.UUID] | None = None,
 ) -> ImpactSnapshot:
     model = ArchitectureModel.model_validate(architecture.model)
     scope = {item.version_id: item for item in manifest.requirements}
@@ -93,14 +95,15 @@ def analyze(
             gaps.append(f"{original.key} has no planned test links in this revision.")
 
     if issue is not None:
+        versions = current_versions or {}
         seeds.extend(
             (
                 scope[version_id],
                 [f"Flagged screen: {issue.screen_title}", scope[version_id].key],
                 True,
             )
-            for version_id in issue.requirement_version_ids
-            if version_id in scope
+            for captured in issue.requirement_version_ids
+            if (version_id := versions.get(captured, captured)) in scope
         )
 
     impacts: dict[tuple[str, str], ImpactPath] = {}

@@ -23,6 +23,7 @@ from app.schemas.changes import (
     UpdateChange,
     WorkingVersion,
 )
+from app.schemas.prototypes import PrototypeIssueState
 from app.services import (
     architecture,
     baselines,
@@ -140,7 +141,7 @@ def create_change(
     _validate_proposal(payload.proposal, manifest)
     if payload.prototype_issue_id is not None:
         issue = prototype_issues.get_issue(session, project_id, payload.prototype_issue_id)
-        if issue.baseline_id != payload.baseline_id:
+        if issue.baseline_id != payload.baseline_id and not issue.guest_feedback:
             raise InvalidProposal(
                 "Flag the issue on the current baseline's prototype before drafting a change."
             )
@@ -237,7 +238,11 @@ def change_response(session: Session, change: ChangeRequest) -> ChangeResponse:
         proposal=ChangeProposal.model_validate(change.proposal),
         current_run=report,
         stale_reason=stale,
-        prototype_issue=prototype_issues.summarize(issue) if issue is not None else None,
+        prototype_issue=(
+            PrototypeIssueState.model_validate(issue.model_dump(exclude={"model"}))
+            if issue is not None
+            else None
+        ),
     )
 
 
@@ -252,7 +257,11 @@ def list_runs(session: Session, change: ChangeRequest) -> list[RunResponse]:
 
 
 def analyze_change(
-    session: Session, project_id: uuid.UUID, change_id: uuid.UUID, expected_revision: int
+    session: Session,
+    project_id: uuid.UUID,
+    change_id: uuid.UUID,
+    expected_revision: int,
+    recommendation: str | None = None,
 ) -> ChangeRequest:
     requirements.lock_project(session, project_id)
     change = get_change(session, project_id, change_id)
@@ -292,9 +301,32 @@ def analyze_change(
         if change.prototype_issue_id is not None
         else None
     )
-    snapshot = change_analysis.analyze(change, proposal, baseline, manifest, model, working, issue)
+    current_versions = {}
+    if issue is not None and issue.baseline_id != baseline.id:
+        _, tested_scope = architecture.get_sealed_baseline(session, project_id, issue.baseline_id)
+        versions_by_requirement = {
+            item.requirement_id: item.version_id for item in manifest.requirements
+        }
+        current_versions = {
+            item.version_id: versions_by_requirement[item.requirement_id]
+            for item in tested_scope.requirements
+            if item.requirement_id in versions_by_requirement
+        }
+    snapshot = change_analysis.analyze(
+        change,
+        proposal,
+        baseline,
+        manifest,
+        model,
+        working,
+        issue,
+        current_versions=current_versions,
+    )
+    snapshot.recommendation = recommendation
     if issue is not None:
-        snapshot.prototype = prototype_impact.review_screens(issue, snapshot, manifest)
+        snapshot.prototype = prototype_impact.review_screens(
+            issue, snapshot, manifest, current_versions=current_versions
+        )
     data = snapshot.model_dump(mode="json")
     session.add(
         ChangeImpactRun(

@@ -1,10 +1,46 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
+import ProjectBriefPanel from '../components/ProjectBriefPanel.jsx'
 import TrialDesignViews from '../components/TrialDesignViews.jsx'
 import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
+
+function DeveloperHome({ project }) {
+  const plan = useQuery({
+    queryKey: ['work-plan', project.id, null],
+    queryFn: () => api.get(`/projects/${project.id}/work-plan`),
+    select: (data) =>
+      data.selected?.tasks.filter(({ assignee_id }) => assignee_id === data.current_user_id) ?? [],
+  })
+  return (
+    <div className="section-stack">
+      <PageHeader
+        title="Design and tests"
+        description="Map sealed requirements to components and record verification results."
+      />
+      <section className="panel stack">
+        <h2>My items{plan.data ? ` (${plan.data.length})` : ''}</h2>
+        {plan.isPending && <p role="status">Loading assignments…</p>}
+        {plan.isError && <p role="alert">{plan.error.message}</p>}
+        {plan.data?.length === 0 && <p>No assignments yet.</p>}
+        <Link to="../work-plan?filter=mine">Open my work</Link>
+      </section>
+      <section className="panel stack">
+        <h2>Technical workspace</h2>
+        <div className="form-actions">
+          <Link className="button button--primary" to="../architecture">
+            Architecture map and component list
+          </Link>
+          <Link to="../trace-links">Linked requirements</Link>
+          <Link to="../tests">Test cases</Link>
+          <Link to="../impact">Change impact</Link>
+        </div>
+      </section>
+    </div>
+  )
+}
 
 export default function ProjectOverviewPage() {
   const project = useOutletContext()
@@ -21,6 +57,8 @@ export default function ProjectOverviewPage() {
       ])
     },
   })
+
+  if (project.role === 'developer') return <DeveloperHome project={project} />
 
   return (
     <div className="section-stack">
@@ -41,7 +79,7 @@ export default function ProjectOverviewPage() {
             a clickable prototype.
           </p>
           <div className="form-actions">
-            {project.role !== 'viewer' && (
+            {['owner', 'editor'].includes(project.role) && (
               <button
                 className="button button--primary"
                 type="button"
@@ -55,7 +93,7 @@ export default function ProjectOverviewPage() {
                   : 'Start or resume prototype setup'}
               </button>
             )}
-            {project.role === 'viewer' && (
+            {!['owner', 'editor'].includes(project.role) && (
               <Link className="button" to={reviewPath}>
                 Open prototype setup
               </Link>
@@ -69,7 +107,8 @@ export default function ProjectOverviewPage() {
         </section>
       )}
       {project.trial_design && <TrialDesignViews design={project.trial_design} />}
-      {project.description && (
+      {project.role === 'owner' && <ProjectBriefPanel project={project} />}
+      {project.role !== 'owner' && project.description && (
         <section className="panel stack" aria-labelledby="overview-brief">
           <h2 id="overview-brief">Project brief</h2>
           <p className="workspace-text">{project.description}</p>

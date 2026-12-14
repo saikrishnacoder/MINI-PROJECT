@@ -303,7 +303,7 @@ function RequirementHistory({
 export default function RequirementsPage() {
   const { projectId } = useParams()
   const project = useOutletContext()
-  const canEdit = ['editor', 'approver', 'owner'].includes(project?.role)
+  const canEdit = ['editor', 'owner'].includes(project?.role)
   const canReview = ['approver', 'owner'].includes(project?.role)
   const path = `/projects/${projectId}/requirements`
   const queryClient = useQueryClient()
@@ -314,10 +314,13 @@ export default function RequirementsPage() {
   const [draft, setDraft] = useState(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [priorityFilter, setPriorityFilter] = useState('')
 
   const requirements = useQuery({
     queryKey: ['requirements', projectId],
     queryFn: () => api.get(path),
+    staleTime: 0,
   })
   const selected = requirements.data?.find((item) => item.id === selectedId)
   const active = requirements.data?.filter((item) => item.current_status !== 'superseded')
@@ -330,6 +333,7 @@ export default function RequirementsPage() {
     queryKey: ['requirement-versions', projectId, selectedId],
     queryFn: () => api.get(`${path}/${selectedId}/versions`),
     enabled: Boolean(selected),
+    staleTime: 0,
   })
   const clarifications = useQuery({
     queryKey: ['clarifications', projectId, selectedId],
@@ -350,6 +354,7 @@ export default function RequirementsPage() {
       queryClient.invalidateQueries({ queryKey: ['requirements', projectId] }),
       queryClient.invalidateQueries({ queryKey: ['requirement-versions', projectId, id] }),
       queryClient.invalidateQueries({ queryKey: ['baseline-candidate', projectId] }),
+      queryClient.invalidateQueries({ queryKey: ['project', projectId] }),
     ])
   }
 
@@ -390,7 +395,25 @@ export default function RequirementsPage() {
       if (failure.status === 409) await refresh(selected.id)
     },
   })
-  const busy = save.isPending || review.isPending
+  const send = useMutation({
+    mutationFn: () =>
+      api.post(
+        `${path}/${selected.id}/versions/${selected.current_version.version_number}/submit`,
+        {},
+      ),
+    onSuccess: (item) => {
+      setNotice(`${item.key} is ready for approval.`)
+      setError('')
+      return refresh(item.id)
+    },
+    onError: (failure) => setError(failure.message),
+  })
+  const busy = save.isPending || review.isPending || send.isPending
+  const visible = requirements.data?.filter(
+    (item) =>
+      (!statusFilter || item.current_status === statusFilter) &&
+      (!priorityFilter || item.priority === priorityFilter),
+  )
   const columns = [
     {
       key: 'key',
@@ -429,16 +452,35 @@ export default function RequirementsPage() {
     },
     {
       key: 'quality',
-      header: 'Quality',
+      header: 'Check',
       sortValue: (item) => item.rule_quality_score ?? item.current_version.quality_score ?? -1,
       render: (item) => {
+        const labels = {
+          ambiguity: 'Vague wording',
+          testability: 'Missing acceptance criterion',
+          duplication: 'Duplicate',
+          consistency: 'Potential conflict',
+          atomicity: 'Multiple obligations',
+          completeness: 'Incomplete',
+          provenance: 'Missing source',
+        }
         const score = item.rule_quality_score ?? item.current_version.quality_score
-        return score == null ? (
-          <span aria-label="Quality score unavailable">—</span>
-        ) : (
-          <span className="mono" title="Quality score out of 100">
-            {score}
-          </span>
+        return (
+          <>
+            <span>
+              {item.checks?.length
+                ? item.checks.map((check) => labels[check] ?? check).join(', ')
+                : score == null
+                  ? '—'
+                  : 'OK'}
+            </span>
+            {score != null && (
+              <span className="note mono" title="Quality score out of 100">
+                {' '}
+                {score}
+              </span>
+            )}
+          </>
         )
       },
     },
@@ -451,6 +493,8 @@ export default function RequirementsPage() {
         <>
           {item.current_status === 'superseded' ? (
             <StatusLabel variant="draft">Retired</StatusLabel>
+          ) : item.current_status === 'in_review' ? (
+            <StatusLabel>In review</StatusLabel>
           ) : (
             <ReviewStatus version={item.current_version} />
           )}{' '}
@@ -540,11 +584,43 @@ export default function RequirementsPage() {
           {requirements.isError && <p role="alert">{requirements.error.message}</p>}
           {requirements.data && (
             <div className="requirements-register">
+              <div className="form-grid">
+                <FormField id="requirements-status" label="Filter by status">
+                  <select
+                    className="field-control"
+                    value={statusFilter}
+                    onChange={(event) => setStatusFilter(event.target.value)}
+                  >
+                    <option value="">All statuses</option>
+                    <option value="draft">Draft</option>
+                    <option value="in_review">In review</option>
+                    <option value="approved">Confirmed</option>
+                    <option value="rejected">Returned</option>
+                    <option value="superseded">Retired</option>
+                  </select>
+                </FormField>
+                <FormField id="requirements-priority" label="Filter by priority">
+                  <select
+                    className="field-control"
+                    value={priorityFilter}
+                    onChange={(event) => setPriorityFilter(event.target.value)}
+                  >
+                    <option value="">All priorities</option>
+                    {PRIORITIES.map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </select>
+                </FormField>
+              </div>
               <DataTable
                 caption="Project requirements"
                 columns={columns}
-                rows={requirements.data}
-                emptyText="No requirements yet. Create a draft or accept a candidate in Intake."
+                rows={visible}
+                emptyText={
+                  statusFilter || priorityFilter
+                    ? 'No requirements match these filters.'
+                    : 'No requirements yet. Create a draft or accept a candidate in Intake.'
+                }
               />
             </div>
           )}
@@ -552,23 +628,48 @@ export default function RequirementsPage() {
         </div>
         <aside ref={detailAnchor} tabIndex={-1} aria-label="Requirement inspector">
           {selected ? (
-            <RequirementHistory
-              key={selected.current_version.id}
-              requirement={selected}
-              versions={versions}
-              clarifications={clarifications}
-              canReview={canReview}
-              onEdit={
-                canEdit && selected.current_status !== 'superseded'
-                  ? () => {
-                      setError('')
-                      setDraft(selected)
-                    }
-                  : undefined
-              }
-              pending={busy}
-              onReview={(decision, note) => review.mutate({ decision, note })}
-            />
+            <>
+              {canEdit && selected.current_status !== 'superseded' && (
+                <div className="form-actions">
+                  <Link
+                    to={`../clarifications?${new URLSearchParams({ requirement_id: selected.id, ask: '1' })}`}
+                  >
+                    Ask founder
+                  </Link>
+                  {selected.current_status === 'draft' && (
+                    <button
+                      className="button"
+                      type="button"
+                      disabled={
+                        busy ||
+                        requirements.isFetching ||
+                        !selected.current_version.acceptance_criterion
+                      }
+                      onClick={() => send.mutate()}
+                    >
+                      Send for approval
+                    </button>
+                  )}
+                </div>
+              )}
+              <RequirementHistory
+                key={selected.current_version.id}
+                requirement={selected}
+                versions={versions}
+                clarifications={clarifications}
+                canReview={canReview}
+                onEdit={
+                  canEdit && selected.current_status !== 'superseded'
+                    ? () => {
+                        setError('')
+                        setDraft(selected)
+                      }
+                    : undefined
+                }
+                pending={busy || requirements.isFetching}
+                onReview={(decision, note) => review.mutate({ decision, note })}
+              />
+            </>
           ) : (
             <p className="panel note">
               Select a requirement to inspect its history and review status.

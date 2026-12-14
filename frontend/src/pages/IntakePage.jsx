@@ -32,7 +32,7 @@ const STATUS_VARIANTS = {
 export default function IntakePage() {
   const { projectId } = useParams()
   const project = useOutletContext()
-  const canEdit = project?.role !== 'viewer'
+  const canEdit = ['editor', 'owner'].includes(project?.role)
   const canExtract = canEdit && project?.ai_enabled !== false
   const queryClient = useQueryClient()
 
@@ -56,6 +56,7 @@ export default function IntakePage() {
     queryClient.invalidateQueries({ queryKey: ['requirements', projectId] })
     queryClient.invalidateQueries({ queryKey: ['clarifications', projectId] })
     queryClient.invalidateQueries({ queryKey: ['baseline-candidate', projectId] })
+    queryClient.invalidateQueries({ queryKey: ['project', projectId] })
   }
 
   const runMutation = useMutation({

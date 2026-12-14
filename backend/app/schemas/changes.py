@@ -14,7 +14,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.schemas.prototypes import PrototypeIssueSummary
+from app.schemas.prototypes import PrototypeIssueState, PrototypeIssueSummary
 from app.schemas.requirements import RequirementPriority, RequirementText, RequirementType
 
 Amount = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
@@ -117,6 +117,7 @@ class AnalyzeChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     expected_revision: int = Field(ge=1)
+    recommendation: RequirementText | None = None
 
 
 class ApplyChange(BaseModel):
@@ -199,12 +200,15 @@ class ImpactSnapshot(BaseModel):
     coverage_gaps: list[str]
     estimate: ImpactEstimate | None
     prototype: PrototypeImpact | None = None
+    recommendation: RequirementText | None = None
 
     @model_serializer(mode="wrap")
     def preserve_legacy_snapshot(self, handler):
         data = handler(self)
         if self.prototype is None:
             data.pop("prototype", None)
+        if self.recommendation is None:
+            data.pop("recommendation", None)
         return data
 
 
@@ -243,4 +247,4 @@ class ChangeResponse(ChangeSummary):
     proposal: ChangeProposal
     current_run: RunResponse | None
     stale_reason: str | None
-    prototype_issue: PrototypeIssueSummary | None = None
+    prototype_issue: PrototypeIssueState | None = None

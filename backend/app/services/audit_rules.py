@@ -20,7 +20,9 @@ WEIGHTS: dict[Criterion, int] = {
     "feasibility_signal": 1,
     "provenance": 2,
 }
-AMBIGUOUS = re.compile(r"\b(quickly|easily|user[- ]friendly|as needed|reasonable)\b", re.I)
+AMBIGUOUS = re.compile(
+    r"\b(fast|quickly|easily|intuitive|user[- ]friendly|as needed|reasonable)\b", re.I
+)
 OBLIGATION = re.compile(r"\b(shall|must|is required to)\b", re.I)
 PLACEHOLDER = re.compile(r"\b(TBD|TODO|to be decided|to be determined)\b", re.I)
 NEEDS_SOURCE = {"explicit", "derived", "assumption", "recommendation", "imported", "ai"}

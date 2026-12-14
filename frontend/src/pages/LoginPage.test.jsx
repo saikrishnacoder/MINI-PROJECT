@@ -103,6 +103,8 @@ describe('sign-in journey', () => {
 
     expect(screen.getByText('Enter your email address.')).toBeInTheDocument()
     expect(screen.getByText('Enter your password.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toHaveFocus()
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Enter your email address.')
     expect(fetch).not.toHaveBeenCalled()
   })
 

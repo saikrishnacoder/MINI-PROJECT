@@ -298,7 +298,7 @@ export default function WorkPlanPage() {
   const { projectId } = useParams()
   const project = useOutletContext()
   const [params, select] = useSearchParams()
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState(() => (params.get('filter') === 'mine' ? 'mine' : 'all'))
   const queryClient = useQueryClient()
   const planId = params.get('plan')
   const taskTarget = params.get('task')
@@ -310,7 +310,7 @@ export default function WorkPlanPage() {
     staleTime: 0,
   })
   const data = query.data
-  const canEdit = ['owner', 'approver', 'editor'].includes(project.role)
+  const canEdit = ['owner', 'approver', 'developer', 'editor'].includes(project.role)
   const canReview = ['owner', 'approver'].includes(project.role)
   const generate = useMutation({
     mutationFn: () => api.post(path, data.latest_source),

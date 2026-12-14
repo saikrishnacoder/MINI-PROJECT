@@ -125,6 +125,14 @@ export default function ProjectLayout() {
                 <div className="panel">
                   <h2 className="panel-title">Project facts</h2>
                   <dl className="facts">
+                    {project.workflow_stage && (
+                      <div className="fact">
+                        <dt>Workflow stage</dt>
+                        <dd>
+                          <StatusLabel>{project.workflow_stage}</StatusLabel>
+                        </dd>
+                      </div>
+                    )}
                     <div className="fact">
                       <dt>Status</dt>
                       <dd>

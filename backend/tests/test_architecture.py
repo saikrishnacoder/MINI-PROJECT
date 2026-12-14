@@ -48,16 +48,34 @@ def create_scope(headers, title):
     return project_id, response.json(), drafts
 
 
+def add_developer(project_id):
+    developer_id, headers = register()
+    with SessionLocal.begin() as session:
+        session.add(
+            ProjectMember(
+                project_id=uuid.UUID(project_id), user_id=uuid.UUID(developer_id), role="developer"
+            )
+        )
+    return headers
+
+
 def test_architecture_history_and_test_coverage_are_scoped_to_sealed_versions():
     _, owner = register()
     editor_id, editor = register()
+    viewer_id, viewer = register()
     _, outsider = register()
     project_id, baseline, drafts = create_scope(owner, "Salon architecture")
+    developer = add_developer(project_id)
     _, other_baseline, _ = create_scope(outsider, "Other tenant")
     with SessionLocal.begin() as session:
         session.add(
             ProjectMember(
                 project_id=uuid.UUID(project_id), user_id=uuid.UUID(editor_id), role="editor"
+            )
+        )
+        session.add(
+            ProjectMember(
+                project_id=uuid.UUID(project_id), user_id=uuid.UUID(viewer_id), role="viewer"
             )
         )
 
@@ -100,23 +118,29 @@ def test_architecture_history_and_test_coverage_are_scoped_to_sealed_versions():
             ],
         },
     }
-    for headers, expected in ((editor, 403), (outsider, 404)):
+    for headers, expected in ((viewer, 403), (editor, 403), (owner, 403), (outsider, 404)):
         assert client.post(path, headers=headers, json=payload).status_code == expected
     foreign_baseline = {**payload, "baseline_id": other_baseline["id"]}
-    assert client.post(path, headers=owner, json=foreign_baseline).status_code == 404
+    assert client.post(path, headers=developer, json=foreign_baseline).status_code == 404
     bad_link = copy.deepcopy(payload)
     for target in (drafts[0], other_baseline["manifest"]["requirements"][0]["version_id"]):
         bad_link["model"]["tests"][0]["requirement_version_ids"] = [target]
-        result = client.post(path, headers=owner, json=bad_link)
+        result = client.post(path, headers=developer, json=bad_link)
         assert result.status_code == 422, result.text
     invalid_connection = copy.deepcopy(payload)
     invalid_connection["model"]["connections"][0]["target_id"] = test_id
-    assert client.post(path, headers=owner, json=invalid_connection).status_code == 422
+    assert client.post(path, headers=developer, json=invalid_connection).status_code == 422
 
-    first = client.post(path, headers=owner, json=payload)
+    first = client.post(path, headers=developer, json=payload)
     assert first.status_code == 200, first.text
     revision = first.json()
     revision_path = f"{path}/{revision['id']}"
+    outcome_path = f"{revision_path}/test-results/{test_id}"
+    assert client.put(outcome_path, headers=owner, json={"outcome": "passed"}).status_code == 403
+    assert (
+        client.put(outcome_path, headers=developer, json={"outcome": "passed"}).status_code == 204
+    )
+    assert client.get(f"{revision_path}/test-results", headers=editor).json() == {test_id: "passed"}
     assert revision["number"] == 1
     assert client.get(revision_path, headers=outsider).status_code == 404
     assert client.get(f"{revision_path}/coverage", headers=outsider).status_code == 404
@@ -137,13 +161,13 @@ def test_architecture_history_and_test_coverage_are_scoped_to_sealed_versions():
     assert "Pay deposit" in technical
     assert "Payment service" not in business
 
-    assert client.post(path, headers=owner, json=payload).status_code == 409
+    assert client.post(path, headers=developer, json=payload).status_code == 409
     next_payload = copy.deepcopy(payload)
     next_payload["expected_revision"] = 1
     next_payload["model"]["nodes"].reverse()
-    assert client.post(path, headers=owner, json=next_payload).json() == revision
+    assert client.post(path, headers=developer, json=next_payload).json() == revision
     next_payload["model"]["tests"][0]["requirement_version_ids"].append(deposit["version_id"])
-    updated = client.post(path, headers=owner, json=next_payload)
+    updated = client.post(path, headers=developer, json=next_payload)
     assert updated.status_code == 200, updated.text
     new = updated.json()
     assert new["number"] == 2

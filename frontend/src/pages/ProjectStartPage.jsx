@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, ClipboardList, Layers, ListChecks } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -7,32 +7,61 @@ import { api, getSessionEmail } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
+import useFieldErrors from '../hooks/useFieldErrors.js'
 import {
   projectBriefLimit,
   projectTrialPath,
   readProjectDraft,
   saveProjectDraft,
 } from '../lib/projectStart.js'
+import { ideaDraft, startupIdeas } from '../lib/startupIdeas.js'
 import '../styles/project-start.css'
 import '../styles/welcome.css'
 
 export default function ProjectStartPage() {
+  const { key, search, state } = useLocation()
+  const ideaId = new URLSearchParams(search).get('idea')
+  const preset = startupIdeas.find(({ id }) => id === ideaId)
+  const idea = preset ? { ...ideaDraft(preset), ideaId } : ideaId === null ? state?.idea : undefined
+
+  return (
+    <ProjectStartForm
+      key={key}
+      idea={idea}
+      ignoreSaved={ideaId !== null && !preset}
+      focusIdea={state?.focusIdea === true}
+    />
+  )
+}
+
+function ProjectStartForm({ idea, ignoreSaved, focusIdea }) {
   const navigate = useNavigate()
-  const { state } = useLocation()
-  const idea = state?.idea
   const [draft, setDraft] = useState(() => {
-    const saved = readProjectDraft()
+    const saved = ignoreSaved ? null : readProjectDraft()
     return saved?.title || saved?.brief ? saved : (idea ?? { title: '', brief: '' })
   })
   const [ideaDecided, setIdeaDecided] = useState(
-    () => idea?.title === draft.title && idea?.brief === draft.brief,
+    () =>
+      (idea?.ideaId && idea.ideaId === draft.ideaId) ||
+      (idea?.title === draft.title && idea?.brief === draft.brief),
   )
-  const [errors, setErrors] = useState({})
+  const { formRef, errors, setErrors } = useFieldErrors()
+  const basicReview = useRef(null)
+  const ideaPicker = useRef(null)
   const signedIn = Boolean(getSessionEmail())
 
   const generate = useMutation({
     mutationFn: ({ title, brief }) => api.post('/trial/design', { title, brief }, { auth: false }),
   })
+
+  useEffect(() => {
+    if (generate.isError)
+      basicReview.current?.querySelector('button')?.focus({ focusVisible: true })
+  }, [generate.isError])
+
+  useEffect(() => {
+    if (focusIdea) ideaPicker.current?.focus()
+  }, [focusIdea])
 
   function update(field, value) {
     generate.reset()
@@ -117,7 +146,40 @@ export default function ProjectStartPage() {
             </li>
           </ol>
         </section>
-        <form className="project-start-form form" onSubmit={submit} noValidate>
+        <form ref={formRef} className="project-start-form form" onSubmit={submit} noValidate>
+          <FormField id="start-idea" label="Start from an idea" optional>
+            <select
+              ref={ideaPicker}
+              className="field-control"
+              value={draft.ideaId ?? ''}
+              disabled={generate.isPending}
+              onChange={(event) => {
+                const id = event.target.value
+                const nextIdea = startupIdeas.find((item) => item.id === id)
+                if (nextIdea) {
+                  const next = { ...ideaDraft(nextIdea), ideaId: id }
+                  setDraft(next)
+                  saveProjectDraft(next)
+                  setIdeaDecided(true)
+                  setErrors({})
+                  generate.reset()
+                } else {
+                  update('ideaId', undefined)
+                }
+                navigate(
+                  { search: id ? `?idea=${encodeURIComponent(id)}` : '' },
+                  { replace: true, state: { focusIdea: true } },
+                )
+              }}
+            >
+              <option value="">Write your own brief</option>
+              {startupIdeas.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </FormField>
           {idea && !ideaDecided && (idea.title !== draft.title || idea.brief !== draft.brief) && (
             <div className="inline-message project-start-choice">
               <p>
@@ -150,7 +212,7 @@ export default function ProjectStartPage() {
               value={draft.title}
               onChange={(event) => update('title', event.target.value)}
               maxLength={200}
-              disabled={generate.isPending}
+              readOnly={generate.isPending}
               required
             />
           </FormField>
@@ -166,7 +228,7 @@ export default function ProjectStartPage() {
               onChange={(event) => update('brief', event.target.value)}
               rows={9}
               maxLength={projectBriefLimit}
-              disabled={generate.isPending}
+              readOnly={generate.isPending}
               required
             />
           </FormField>
@@ -175,7 +237,7 @@ export default function ProjectStartPage() {
           )}
           {generate.isPending && <p role="status">Gemini is drafting your design…</p>}
           {generate.isError && (
-            <div className="stack">
+            <div className="stack" ref={basicReview}>
               <p className="inline-message inline-message--error" role="alert">
                 {generate.error.message}
               </p>
@@ -188,7 +250,7 @@ export default function ProjectStartPage() {
               </Button>
             </div>
           )}
-          <Button type="submit" disabled={generate.isPending}>
+          <Button type="submit" aria-disabled={generate.isPending || undefined}>
             {generate.isPending ? 'Generating design…' : 'Try the brief review'}
             <ArrowRight size={17} aria-hidden="true" />
           </Button>

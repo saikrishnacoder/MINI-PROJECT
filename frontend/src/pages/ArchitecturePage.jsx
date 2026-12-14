@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import ArchitectureEditor from '../components/ArchitectureEditor.jsx'
@@ -67,13 +67,15 @@ export default function ArchitecturePage() {
   const workspace = useArchitecture()
   const { baseline, latest, selected, revision, revisions, projectId, path, setup } = workspace
   const project = useOutletContext()
+  const [search] = useSearchParams()
+  const retest = search.get('retest')
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(null)
-  const canApprove = ['approver', 'owner'].includes(project?.role)
+  const canEdit = project?.role === 'developer'
   const isEditing =
     editing && editing.baselineId === baseline?.id && editing.revisionId === selected?.id
   const canStart =
-    canApprove &&
+    canEdit &&
     Boolean(baseline) &&
     revisions.isSuccess &&
     (!latest || (latest.id === selected?.id && revision.isSuccess))
@@ -102,6 +104,7 @@ export default function ArchitecturePage() {
       workspace.selectRevision(result.id, result.baseline_id)
       setEditing(null)
       queryClient.invalidateQueries({ queryKey: key })
+      queryClient.invalidateQueries({ queryKey: ['project', projectId] })
     },
     onError: (error, draft) => {
       if (error.status === 409)
@@ -150,9 +153,11 @@ export default function ArchitecturePage() {
   const revisionQuery = current ? `?baseline=${baseline.id}&revision=${current.id}` : ''
   const fromTrial = !latest && project.trial_design?.workflow.length > 0
   const prototypeQuery =
-    current && setup
-      ? prototypeSetupSearch({ baseline: baseline.id, revision: current.id })
-      : revisionQuery
+    current && retest
+      ? `?${new URLSearchParams({ baseline: baseline.id, retest })}`
+      : current && setup
+        ? prototypeSetupSearch({ baseline: baseline.id, revision: current.id })
+        : revisionQuery
 
   return (
     <div className="section-stack">
@@ -161,6 +166,17 @@ export default function ArchitecturePage() {
         description="Review components and planned tests against the exact requirement versions in a sealed baseline."
       />
       <ArchitectureRevisionPicker workspace={workspace} />
+      {baseline && revisions.isSuccess && !latest && !canEdit && (
+        <p className="note">
+          A project developer can map this baseline to components and tests.
+          {project.role === 'owner' && (
+            <>
+              {' '}
+              <Link to="../team">Assign a developer in Team</Link>.
+            </>
+          )}
+        </p>
+      )}
       {project.trial_design?.workflow.length > 0 && workspace.baselines.isSuccess && !baseline && (
         <div className="section-stack">
           <p>
@@ -212,6 +228,7 @@ export default function ArchitecturePage() {
           }
           onCancel={() => setEditing(null)}
           saving={save.isPending}
+          saveLabel="Save architecture revision"
           error={save.error?.message}
         />
       )}
@@ -228,10 +245,14 @@ export default function ArchitecturePage() {
             </p>
             <div className="form-actions">
               <Link
-                className={setup ? 'button button--primary' : undefined}
+                className={setup || retest ? 'button button--primary' : undefined}
                 to={`../prototype${prototypeQuery}`}
               >
-                {setup ? 'Continue to prototype' : 'Open prototype'}
+                {retest
+                  ? 'Return to prototype retest'
+                  : setup
+                    ? 'Continue to prototype'
+                    : 'Open prototype'}
               </Link>
               <Link to={`../trace-links${revisionQuery}`}>View trace matrix</Link>
               <Link to={`../tests${revisionQuery}`}>View planned tests</Link>

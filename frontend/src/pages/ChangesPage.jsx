@@ -4,6 +4,7 @@ import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 
 
 import { api } from '../api/client.js'
 import ChangeImpactReport from '../components/ChangeImpactReport.jsx'
+import ChangeDiscussion from '../components/ChangeDiscussion.jsx'
 import ChangeProposalEditor from '../components/ChangeProposalEditor.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import FormField from '../components/FormField.jsx'
@@ -11,6 +12,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import PrototypeIssueSource from '../components/PrototypeIssueSource.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
 import { changeCode, changeStatus } from '../lib/changes.js'
+import { prototypeRetestSearch } from '../lib/prototypeIssues.js'
 
 export default function ChangesPage({ impact = false }) {
   const { projectId } = useParams()
@@ -19,11 +21,12 @@ export default function ChangesPage({ impact = false }) {
   const [selection, setSelection] = useSearchParams()
   const [manualEditor, setEditing] = useState(null)
   const [decisionNote, setDecisionNote] = useState('')
+  const [recommendation, setRecommendation] = useState('')
   const [confirm, setConfirm] = useState(null)
   const queryClient = useQueryClient()
   const root = `/projects/${projectId}`
   const path = `${root}/changes`
-  const canEdit = ['editor', 'approver', 'owner'].includes(project?.role)
+  const canEdit = ['editor', 'developer', 'owner'].includes(project?.role)
   const canApprove = ['approver', 'owner'].includes(project?.role)
   const issueId = !impact ? selection.get('issue') : null
   const issueQuery = useQuery({
@@ -33,20 +36,39 @@ export default function ChangesPage({ impact = false }) {
   })
   const issue = issueQuery.data
   const listKey = ['change-requests', projectId]
-  const list = useQuery({ queryKey: listKey, queryFn: () => api.get(path) })
+  const list = useQuery({ queryKey: listKey, queryFn: () => api.get(path), staleTime: 0 })
   const baselineQuery = useQuery({
     queryKey: ['baselines', projectId],
     queryFn: () => api.get(`${root}/baselines`),
+    staleTime: 0,
   })
   const selectedId = issueId ? null : (selection.get('change') ?? list.data?.[0]?.id)
   const detail = useQuery({
     queryKey: ['change-request', projectId, selectedId],
     queryFn: () => api.get(`${path}/${selectedId}`),
     enabled: Boolean(selectedId),
+    staleTime: 0,
   })
   const request = detail.data
+  const feedback = request?.prototype_issue
+  const retestSearch = feedback?.result_baseline_id ? prototypeRetestSearch(feedback) : ''
+  const feedbackResolved = feedback?.latest_retest?.outcome === 'passed'
   const activeBaseline = baselineQuery.data?.at(-1)
   const source = baselineQuery.data?.find((item) => item.id === request?.source_baseline_id)
+  const appliedBaseline = baselineQuery.data?.find(
+    (item) => item.id === request?.result_baseline_id,
+  )
+  const feedbackBaseline = (issue ?? request?.prototype_issue)?.baseline_id
+  const testedScope =
+    baselineQuery.data?.find((item) => item.id === feedbackBaseline)?.manifest?.requirements ?? []
+  const testedRequirementIds = new Set(
+    testedScope
+      .filter(({ version_id }) => issue?.requirement_version_ids.includes(version_id))
+      .map(({ requirement_id }) => requirement_id),
+  )
+  const currentFeedbackVersions = activeBaseline?.manifest?.requirements
+    .filter(({ requirement_id }) => testedRequirementIds.has(requirement_id))
+    .map(({ version_id }) => version_id)
   const pin = source ?? activeBaseline
   const revisions = useQuery({
     queryKey: ['architecture-revisions', projectId, pin?.id],
@@ -62,7 +84,7 @@ export default function ChangesPage({ impact = false }) {
     canEdit &&
     issue &&
     !issue.change_id &&
-    activeBaseline?.id === issue.baseline_id &&
+    (activeBaseline?.id === issue.baseline_id || issue.guest_feedback) &&
     activeRevisions.data?.[0]
   const editing =
     manualEditor ??
@@ -80,10 +102,21 @@ export default function ChangesPage({ impact = false }) {
     enabled: !impact && Boolean(request?.architecture_revision_id),
     staleTime: Infinity,
   })
+  const proposedVersionIds = new Set(
+    request?.proposal.operations.flatMap((item) =>
+      item.operation === 'add' ? item.related_version_ids : [item.version_id],
+    ),
+  )
+  const directlyLinked = pinnedModel.data
+    ? [...pinnedModel.data.model.nodes, ...pinnedModel.data.model.tests].filter((item) =>
+        item.requirement_version_ids.some((id) => proposedVersionIds.has(id)),
+      )
+    : []
   const history = useQuery({
     queryKey: ['change-impact-runs', projectId, selectedId],
     queryFn: () => api.get(`${path}/${selectedId}/impact-runs`),
     enabled: impact && Boolean(selectedId),
+    staleTime: 0,
   })
   const impactRuns = history.data ?? []
   const viewedRun = selection.has('run')
@@ -96,6 +129,7 @@ export default function ChangesPage({ impact = false }) {
     setSelection({ change: id })
     setEditing(null)
     setDecisionNote('')
+    setRecommendation('')
   }
 
   const save = useMutation({
@@ -108,6 +142,7 @@ export default function ChangesPage({ impact = false }) {
       else setSelection({ change: result.id })
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: listKey }),
+        queryClient.invalidateQueries({ queryKey: ['project', projectId] }),
         queryClient.invalidateQueries({ queryKey: ['change-impact-runs', projectId, result.id] }),
         ...(result.prototype_issue
           ? [
@@ -194,9 +229,18 @@ export default function ChangesPage({ impact = false }) {
         </p>
       )}
       {issue && activeBaseline && !issue.change_id && issue.baseline_id !== activeBaseline.id && (
-        <p role="alert">
-          This issue was reported against an earlier baseline. Test the current prototype before
-          drafting a change for the current scope.
+        <p className="note">
+          {issue.guest_feedback
+            ? 'The feedback keeps the original screen. Impact uses the current approved versions of its linked requirements.'
+            : 'This issue was reported against an earlier baseline. Test the current prototype before drafting a change for the current scope.'}
+        </p>
+      )}
+      {issue && !issue.change_id && activeBaseline && activeRevisions.data?.length === 0 && (
+        <p>
+          <Link to={`../architecture?baseline=${activeBaseline.id}`}>
+            Review architecture for the current baseline
+          </Link>{' '}
+          to draft this change.
         </p>
       )}
       {list.data?.length > 0 && (
@@ -221,7 +265,7 @@ export default function ChangesPage({ impact = false }) {
           </FormField>
         </section>
       )}
-      {!impact && canEdit && !editing && !issueId && (
+      {!impact && !editing && !issueId && (
         <>
           {Boolean(activeRevisions.data?.length) && (
             <div className="form-actions">
@@ -258,16 +302,12 @@ export default function ChangesPage({ impact = false }) {
       )}
       {editing && baselineForEditor && (
         <div className="section-stack">
-          {editing.issue && (
-            <PrototypeIssueSource
-              issue={editing.issue}
-              scope={baselineForEditor.manifest.requirements}
-            />
-          )}
+          {editing.issue && <PrototypeIssueSource issue={editing.issue} scope={testedScope} />}
           <ChangeProposalEditor
             key={editing.change?.id ?? editing.issue?.id ?? 'new'}
             proposal={editing.change?.proposal}
             initialIssue={editing.issue}
+            relatedIssueVersionIds={currentFeedbackVersions}
             scope={baselineForEditor.manifest.requirements}
             baselineVersion={baselineForEditor.version}
             architectureNumber={editing.architecture.number}
@@ -291,10 +331,7 @@ export default function ChangesPage({ impact = false }) {
       {request && !editing && (
         <>
           {!impact && request.prototype_issue && (
-            <PrototypeIssueSource
-              issue={request.prototype_issue}
-              scope={source?.manifest?.requirements ?? []}
-            />
+            <PrototypeIssueSource issue={request.prototype_issue} scope={testedScope} />
           )}
           <section className="panel stack">
             <h2>
@@ -318,25 +355,34 @@ export default function ChangesPage({ impact = false }) {
             {request.result_baseline_id && (
               <>
                 <p>
-                  The approved requirements are sealed. Review the carried-forward trace links
-                  and edit the design or screen behavior where the fix calls for it.
+                  The approved requirements are sealed
+                  {appliedBaseline ? ` in B${appliedBaseline.version}` : ''}, with the architecture
+                  and prototype carried forward. Review the design and save any changes the fix
+                  needs before retesting.
                 </p>
+                {feedback && (
+                  <p role="status">
+                    {feedback.guest_feedback ? 'Guest feedback' : 'Prototype issue'}{' '}
+                    {feedbackResolved
+                      ? 'resolved after a passing retest.'
+                      : 'open until the fix passes a retest.'}
+                  </p>
+                )}
                 <div className="form-actions">
                   <Link to={`../baselines#baseline-${request.result_baseline_id}`}>
                     View sealed baseline
                   </Link>
-                  <Link to={`../architecture?baseline=${request.result_baseline_id}`}>
+                  <Link
+                    to={`../architecture${retestSearch || `?baseline=${request.result_baseline_id}`}`}
+                  >
                     Review architecture
                   </Link>
                   <Link to={`../prototype?baseline=${request.result_baseline_id}`}>
                     Open updated prototype
                   </Link>
-                  {request.prototype_issue && (
-                    <Link
-                      className="button button--primary"
-                      to={`../prototype?baseline=${request.result_baseline_id}&retest=${request.prototype_issue.id}`}
-                    >
-                      Retest affected flow
+                  {retestSearch && (
+                    <Link className="button button--primary" to={`../prototype${retestSearch}`}>
+                      {feedbackResolved ? 'View retest result' : 'Retest affected flow'}
                     </Link>
                   )}
                 </div>
@@ -354,6 +400,27 @@ export default function ChangesPage({ impact = false }) {
                     </li>
                   ))}
                 </ul>
+                {directlyLinked.length > 0 && (
+                  <section aria-label="Directly linked components and tests">
+                    <h3>Directly linked components and tests</h3>
+                    <ul className="workspace-list">
+                      {directlyLinked.map((item) => (
+                        <li key={item.id}>{item.name}</li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {canEdit && !request.stale_reason && request.status === 'draft' && (
+                  <FormField id="change-recommendation" label="Analysis recommendation" optional>
+                    <textarea
+                      className="field-control"
+                      rows={3}
+                      maxLength={4000}
+                      value={recommendation}
+                      onChange={(event) => setRecommendation(event.target.value)}
+                    />
+                  </FormField>
+                )}
                 <div className="form-actions">
                   {canEdit &&
                     currentBaseline &&
@@ -377,14 +444,21 @@ export default function ChangesPage({ impact = false }) {
                         save.mutate({
                           method: 'post',
                           url: `${path}/${request.id}/analyze`,
-                          body: { expected_revision: request.revision },
+                          body: {
+                            expected_revision: request.revision,
+                            recommendation: recommendation.trim() || null,
+                          },
                         })
                       }
                     >
                       Analyze impact
                     </button>
                   )}
-                  <Link to={`../impact?change=${request.id}`}>View impact reports</Link>
+                  <Link to={`../impact?change=${request.id}`}>
+                    {canApprove && request.status === 'approved'
+                      ? 'Review approved impact and apply'
+                      : 'View impact reports'}
+                  </Link>
                 </div>
               </>
             )}
@@ -422,11 +496,7 @@ export default function ChangesPage({ impact = false }) {
                 <p className="note">Analyze the proposal from Change requests.</p>
               )}
               {viewedRun && (
-                <ChangeImpactReport
-                  run={viewedRun}
-                  number={request.number}
-                  scope={source?.manifest?.requirements ?? []}
-                />
+                <ChangeImpactReport run={viewedRun} number={request.number} scope={testedScope} />
               )}
               {canApprove && currentRun && request.status === 'analyzed' && (
                 <section className="panel stack">
@@ -488,6 +558,9 @@ export default function ChangesPage({ impact = false }) {
           )}
         </>
       )}
+      {request && !editing && (
+        <ChangeDiscussion key={request.id} path={`${path}/${request.id}/comments`} />
+      )}
       <ConfirmDialog
         open={Boolean(confirm)}
         title={
@@ -510,6 +583,7 @@ export default function ChangesPage({ impact = false }) {
               : 'Approve proposal'
         }
         danger={confirm?.action === 'rejected'}
+        confirmDisabled={save.isPending}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           const apply = confirm.action === 'apply'

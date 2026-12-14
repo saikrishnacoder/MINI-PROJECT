@@ -34,6 +34,12 @@ export default function ChangeImpactReport({ run, number, scope = [] }) {
           B{snapshot.baseline_version} · Architecture revision {snapshot.architecture_number}
         </p>
         <p className="workspace-text">{snapshot.proposal.rationale}</p>
+        {snapshot.recommendation && (
+          <div>
+            <h3>Analysis recommendation</h3>
+            <p className="workspace-text">{snapshot.recommendation}</p>
+          </div>
+        )}
         <dl className="facts">
           <div className="fact">
             <dt>Reviewed graph hash</dt>

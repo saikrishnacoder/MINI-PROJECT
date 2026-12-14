@@ -27,7 +27,7 @@ from app.services.requirements import VersionConflict
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["audit"])
 member = require_project_role(minimum_role="viewer")
-editor = require_project_role(minimum_role="editor")
+editor = require_project_role(roles=("editor", "owner"))
 
 
 @router.get("/audit/summary")

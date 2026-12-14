@@ -52,7 +52,7 @@ def get_current_user(
     return user
 
 
-def require_project_role(*, minimum_role: str = "viewer"):
+def require_project_role(*, minimum_role: str = "viewer", roles: tuple[str, ...] = ()):
     """Build a dependency that 404s unless the caller holds at least ``minimum_role``.
 
     A missing membership answers 404 with the same body as a missing project, so
@@ -76,7 +76,12 @@ def require_project_role(*, minimum_role: str = "viewer"):
 
         from app.models.users import ROLE_LEVELS
 
-        if ROLE_LEVELS[membership.role] < ROLE_LEVELS[minimum_role]:
+        allowed = (
+            membership.role in roles
+            if roles
+            else ROLE_LEVELS[membership.role] >= ROLE_LEVELS[minimum_role]
+        )
+        if not allowed:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient role")
 
         return membership

@@ -236,14 +236,21 @@ export default function BaselinesPage() {
   const path = `/projects/${projectId}/baselines`
   const queryClient = useQueryClient()
   const [approval, setApproval] = useState(null)
+  const [returning, setReturning] = useState(null)
+  const [returnNote, setReturnNote] = useState('')
   const [note, setNote] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
-  const list = useQuery({ queryKey: ['baselines', projectId], queryFn: () => api.get(path) })
+  const list = useQuery({
+    queryKey: ['baselines', projectId],
+    queryFn: () => api.get(path),
+    staleTime: 0,
+  })
   const candidate = useQuery({
     queryKey: ['baseline-candidate', projectId],
     queryFn: () => api.get(`${path}/candidate`),
     enabled: list.isSuccess,
+    staleTime: 0,
   })
   const seal = useMutation({
     mutationFn: (preview) =>
@@ -262,10 +269,25 @@ export default function BaselinesPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['baselines', projectId] }),
         queryClient.invalidateQueries({ queryKey: ['baseline-candidate', projectId] }),
+        queryClient.invalidateQueries({ queryKey: ['project', projectId] }),
       ])
     },
     onError: async () => {
       await Promise.all([list.refetch(), candidate.refetch()])
+    },
+  })
+  const returnCandidate = useMutation({
+    mutationFn: (preview) =>
+      api.post(`${path}/candidate/return`, {
+        expected_hash: preview.hash,
+        expected_baseline_version: preview.next_version - 1,
+        note: returnNote.trim(),
+      }),
+    onSuccess: () => {
+      setReturning(null)
+      setReturnNote('')
+      void queryClient.invalidateQueries({ queryKey: ['baseline-candidate', projectId] })
+      void queryClient.invalidateQueries({ queryKey: ['project', projectId] })
     },
   })
   const nextVersion = candidate.data?.next_version
@@ -274,6 +296,27 @@ export default function BaselinesPage() {
   const refusal = seal.error?.payload?.detail?.reasons
   const dialogReasons = refusal ?? approval?.blocking_reasons ?? []
   const latestSealed = list.data?.filter((item) => item.manifest && item.sealed_by_id).at(-1)
+  const previousRequirements = new Map(
+    latestSealed?.manifest.requirements.map((item) => [item.key, item]),
+  )
+  const candidateRequirements = new Map(
+    candidate.data?.manifest.requirements.map((item) => [item.key, item]),
+  )
+  const candidateChanges =
+    candidate.data?.hash && latestSealed
+      ? [
+          ...[...candidateRequirements.values()].flatMap((item) => {
+            const previous = previousRequirements.get(item.key)
+            if (!previous) return [{ key: item.key, description: 'Added' }]
+            return previous.version_id === item.version_id
+              ? []
+              : [{ key: item.key, description: 'Updated' }]
+          }),
+          ...[...previousRequirements.keys()]
+            .filter((key) => !candidateRequirements.has(key))
+            .map((key) => ({ key, description: 'Removed' })),
+        ]
+      : null
 
   function openApproval() {
     seal.reset()
@@ -313,6 +356,13 @@ export default function BaselinesPage() {
       {candidate.data && !(setup && reviewedScopeIsSealed && latestSealed) && (
         <section className="panel stack" aria-label={`B${nextVersion} candidate`}>
           <h2>B{nextVersion} candidate</h2>
+          {candidate.data.review_comment && (
+            <div className="stack">
+              <h3>Review comments</h3>
+              <p className="workspace-text">{candidate.data.review_comment}</p>
+              <Link to="../requirements">Revise requirements</Link>
+            </div>
+          )}
           {reasons.length > 0 ? (
             <>
               <StatusLabel variant="suspect">Blocked</StatusLabel>
@@ -346,6 +396,20 @@ export default function BaselinesPage() {
                   ? `Approve and seal B${nextVersion}`
                   : 'Review approval blockers'}
               </button>
+              {candidate.data.hash && (
+                <button
+                  className="button"
+                  disabled={candidate.isFetching}
+                  type="button"
+                  onClick={() => {
+                    returnCandidate.reset()
+                    setReturnNote('')
+                    setReturning(candidate.data)
+                  }}
+                >
+                  Return with comments
+                </button>
+              )}
             </div>
           ) : (
             <p className="note">A project owner or approver can seal a baseline.</p>
@@ -354,8 +418,49 @@ export default function BaselinesPage() {
             <summary>Review candidate scope</summary>
             <Scope manifest={candidate.data.manifest} />
           </details>
+          {candidateChanges && (
+            <details className="baseline-scope">
+              <summary>Changes since B{latestSealed.version}</summary>
+              {candidateChanges.length > 0 ? (
+                <ul className="workspace-list">
+                  {candidateChanges.map(({ key, description }) => (
+                    <li key={key}>
+                      {key} · {description}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No requirement versions changed.</p>
+              )}
+            </details>
+          )}
         </section>
       )}
+      <ConfirmDialog
+        open={Boolean(returning)}
+        title="Return baseline for revision?"
+        message="The team will see your comments on the candidate. A revised scope must be reviewed before it can be sealed."
+        confirmLabel="Return baseline"
+        confirmDisabled={returnCandidate.isPending || !returnNote.trim()}
+        onCancel={() => {
+          if (!returnCandidate.isPending) setReturning(null)
+        }}
+        onConfirm={() => returnCandidate.mutate(returning)}
+      >
+        <FormField
+          id="baseline-return-comment"
+          label="Required revisions"
+          error={returnCandidate.error?.message}
+        >
+          <textarea
+            className="field-control"
+            rows={3}
+            maxLength={4000}
+            value={returnNote}
+            onChange={(event) => setReturnNote(event.target.value)}
+          />
+        </FormField>
+      </ConfirmDialog>
       {list.data?.length > 1 && (
         <BaselineDiff
           projectId={projectId}

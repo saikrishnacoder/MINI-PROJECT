@@ -6,8 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_project_role
+from app.config import Settings, get_settings
 from app.db import get_session
-from app.models.users import ProjectMember
+from app.models.users import ProjectMember, User
+from app.models.work_plan import WorkTask
 from app.schemas.work_plan import (
     AddPlanMember,
     PlanMember,
@@ -19,10 +21,12 @@ from app.schemas.work_plan import (
     UpdateTask,
 )
 from app.services import work_plan as service
+from app.services.mail import send_workspace_notice
+from app.services.requirements import lock_project
 
 router = APIRouter(prefix="/projects/{project_id}/work-plan", tags=["work plan"])
 viewer = require_project_role(minimum_role="viewer")
-editor = require_project_role(minimum_role="editor")
+editor = require_project_role(roles=("editor", "developer", "approver", "owner"))
 approver = require_project_role(minimum_role="approver")
 owner = require_project_role(minimum_role="owner")
 
@@ -74,9 +78,27 @@ def update_task(
     payload: UpdateTask,
     member: ProjectMember = Depends(viewer),
     session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> TaskResponse:
     try:
-        return service.update_task(session, member, task_id, payload)
+        previous = None
+        if settings.invitation_smtp_host and payload.assignee_id:
+            lock_project(session, project_id)
+            previous = session.get(WorkTask, task_id)
+        previous_assignee = previous.assignee_id if previous is not None else None
+        result = service.update_task(session, member, task_id, payload)
+        if previous is not None and result.assignee_id and result.assignee_id != previous_assignee:
+            recipient = session.get(User, result.assignee_id)
+            if recipient is not None:
+                path = f"/projects/{project_id}/work-plan?plan={previous.plan_id}&task={task_id}"
+                session.commit()
+                send_workspace_notice(
+                    settings,
+                    recipient.email,
+                    "New Tenor work assignment",
+                    path,
+                )
+        return result
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PermissionError as exc:

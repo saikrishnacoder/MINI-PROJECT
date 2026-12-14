@@ -5,7 +5,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, saveSession } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
+import useFieldErrors from '../hooks/useFieldErrors.js'
 import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
+import { invitationAfterAuth, workspaceAfterAuth } from '../lib/invitation.js'
 import { projectStartAuthQuery, projectTrialPath } from '../lib/projectStart.js'
 
 /**
@@ -19,15 +21,16 @@ export default function LoginPage() {
   const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [errors, setErrors] = useState({})
+  const { formRef, errors, setErrors } = useFieldErrors()
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const mapReturn = mapAfterAuth(location.search)
   const projectStartQuery = projectStartAuthQuery(location.search)
+  const invitation = invitationAfterAuth(location.state)
+  const workspace = workspaceAfterAuth(location.state)
   const from =
-    mapReturn ??
-    (projectStartQuery ? projectTrialPath : (location.state?.from?.pathname ?? '/projects'))
+    invitation ?? mapReturn ?? (projectStartQuery ? projectTrialPath : (workspace ?? '/projects'))
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -64,7 +67,7 @@ export default function LoginPage() {
               : 'Requirements governance for small software projects.'}
         </p>
 
-        <form className="form" onSubmit={handleSubmit} noValidate>
+        <form ref={formRef} className="form" onSubmit={handleSubmit} noValidate>
           {formError ? (
             <p className="inline-message inline-message--error" role="alert">
               {formError}
@@ -100,7 +103,10 @@ export default function LoginPage() {
 
         <p className="auth-switch">
           No account yet?{' '}
-          <Link to={`/register${projectStartQuery || mapAuthQuery(location.search)}`}>
+          <Link
+            to={`/register${projectStartQuery || mapAuthQuery(location.search)}`}
+            state={invitation || workspace ? { from: invitation ?? workspace } : undefined}
+          >
             Create one
           </Link>
           .

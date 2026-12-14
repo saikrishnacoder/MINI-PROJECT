@@ -1,9 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useOutletContext } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import ArchitectureRevisionPicker from '../components/ArchitectureRevisionPicker.jsx'
 import DataTable from '../components/DataTable.jsx'
+import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import useArchitecture from '../hooks/useArchitecture.js'
 
@@ -44,6 +45,8 @@ const traceColumns = [
 ]
 
 export default function ArchitectureTracePage({ showTests = false }) {
+  const project = useOutletContext()
+  const queryClient = useQueryClient()
   const workspace = useArchitecture()
   const { baseline, path, projectId, selected, revision } = workspace
   const coverage = useQuery({
@@ -52,10 +55,48 @@ export default function ArchitectureTracePage({ showTests = false }) {
     enabled: Boolean(selected) && !showTests,
   })
   const scopeById = new Map(baseline?.manifest.requirements.map((item) => [item.version_id, item]))
+  const resultKey = ['architecture-test-results', projectId, selected?.id]
+  const resultPath = `${path}/${selected?.id}/test-results`
+  const results = useQuery({
+    queryKey: resultKey,
+    queryFn: () => api.get(resultPath),
+    enabled: Boolean(selected) && showTests,
+  })
+  const record = useMutation({
+    mutationFn: ({ id, outcome }) => api.put(`${resultPath}/${id}`, { outcome }),
+    onSuccess: (_, { id, outcome }) => {
+      queryClient.setQueryData(resultKey, (current) => ({ ...current, [id]: outcome }))
+    },
+  })
   const testColumns = [
     { key: 'name', header: 'Planned test' },
     { key: 'procedure', header: 'Procedure' },
     { key: 'expected_result', header: 'Expected result' },
+    {
+      key: 'outcome',
+      header: 'Result',
+      sortable: false,
+      render: (row) => {
+        const outcome = results.data?.[row.id]
+        if (project.role !== 'developer') return outcome ?? 'Not run'
+        return (
+          <FormField id={`test-result-${row.id}`} label={`Result for ${row.name}`}>
+            <select
+              className="field-control"
+              value={outcome ?? ''}
+              disabled={!results.isSuccess || record.isPending}
+              onChange={(event) => record.mutate({ id: row.id, outcome: event.target.value })}
+            >
+              <option value="" disabled>
+                Not run
+              </option>
+              <option value="passed">Pass</option>
+              <option value="failed">Fail</option>
+            </select>
+          </FormField>
+        )
+      },
+    },
     {
       key: 'requirements',
       header: 'Verifies',
@@ -110,6 +151,9 @@ export default function ArchitectureTracePage({ showTests = false }) {
             <>
               {revision.isPending && <p role="status">Loading planned tests…</p>}
               {revision.isError && <p role="alert">{revision.error.message}</p>}
+              {results.isError && <p role="alert">{results.error.message}</p>}
+              {record.isError && <p role="alert">{record.error.message}</p>}
+              {record.isSuccess && <p role="status">Test result saved.</p>}
               {revision.data && (
                 <DataTable
                   columns={testColumns}
