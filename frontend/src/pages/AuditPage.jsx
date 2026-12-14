@@ -169,7 +169,7 @@ function FindingReview({ finding, canEdit, pending, decide, close }) {
 export default function AuditPage() {
   const { projectId } = useParams()
   const project = useOutletContext()
-  const canEdit = ['editor', 'approver', 'owner'].includes(project?.role)
+  const canEdit = ['editor', 'owner'].includes(project?.role)
   const aiEnabled = Boolean(project?.ai_enabled)
   const basePath = `/projects/${projectId}`
   const queryClient = useQueryClient()

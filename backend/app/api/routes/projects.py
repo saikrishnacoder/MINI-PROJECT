@@ -17,12 +17,13 @@ from app.schemas.projects import (
     ProjectPatchRequest,
     ProjectResponse,
 )
+from app.services.project_workflow import project_stage
 from app.services.requirements import lock_project
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 member_project = require_project_role(minimum_role="viewer")
-editor_project = require_project_role(minimum_role="editor")
+owner_project = require_project_role(roles=("owner",))
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -124,6 +125,7 @@ def get_project(
         **ProjectResponse.model_validate(project).model_dump(),
         role=membership.role,
         trial_design=project.trial_design,
+        workflow_stage=project_stage(session, project_id),
     )
 
 
@@ -131,10 +133,10 @@ def get_project(
 def patch_project(
     project_id: uuid.UUID,
     payload: ProjectPatchRequest,
-    _membership: ProjectMember = Depends(editor_project),
+    _membership: ProjectMember = Depends(owner_project),
     session: Session = Depends(get_session),
 ) -> ProjectResponse:
-    """Edit the mutable fields of a project; editors and above."""
+    """Edit the brief and project settings as the founder."""
     project = lock_project(session, project_id)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(project, field, value)

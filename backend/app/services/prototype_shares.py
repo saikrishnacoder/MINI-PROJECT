@@ -63,7 +63,9 @@ def revoke_share(
     get_revision(session, project_id, revision_id)
     share = session.scalar(
         select(PrototypeShare)
-        .where(PrototypeShare.id == share_id, PrototypeShare.architecture_revision_id == revision_id)
+        .where(
+            PrototypeShare.id == share_id, PrototypeShare.architecture_revision_id == revision_id
+        )
         .with_for_update()
     )
     if share is None:

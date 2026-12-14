@@ -7,6 +7,7 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
+from test_architecture import add_developer
 from test_baselines import register
 
 from app.config import get_settings
@@ -215,7 +216,9 @@ def test_trial_design_is_saved_with_the_private_project(users, alice_project) ->
     assert model["tests"][0]["expected_result"] == "A member can confirm a slot."
     assert client.get(revisions, headers=owner, params=params).json() == []
     saved = client.post(
-        revisions, headers=owner, json={**params, "expected_revision": 0, "model": model}
+        revisions,
+        headers=add_developer(path.rsplit("/", 1)[-1]),
+        json={**params, "expected_revision": 0, "model": model},
     )
     assert saved.status_code == 200, saved.text
 

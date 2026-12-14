@@ -41,7 +41,7 @@ from app.services import suggestions as suggestion_service
 router = APIRouter(prefix="/projects/{project_id}", tags=["intake"])
 
 viewer_project = require_project_role(minimum_role="viewer")
-editor_project = require_project_role(minimum_role="editor")
+editor_project = require_project_role(roles=("editor", "owner"))
 
 INTAKE_TASK = "extract_requirements"
 STATUSES = ("pending", "accepted", "rejected")

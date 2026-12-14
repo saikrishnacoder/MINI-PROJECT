@@ -7,8 +7,9 @@
       "installCommand": "npm ci",
       "outputDirectory": "dist",
       "rewrites": [
+        { "source": "/", "destination": "/index.html" },
         {
-          "source": "/:page(product|ideas|start|login|register|trial|watch|projects)",
+          "source": "/:page(product|ideas|start|login|register|join|trial|shared-prototype|watch|projects)",
           "destination": "/:page/index.html"
         },
         { "source": "/projects/:path+", "destination": "/app.html" }
@@ -24,10 +25,18 @@
     }
   },
   "rewrites": [
+    { "source": "/", "destination": { "service": "web", "path": "/index.html" } },
     { "source": "/api/v1/:path*", "destination": { "service": "api" } },
     { "source": "/:path*", "destination": { "service": "web" } }
   ],
   "headers": [
+    {
+      "source": "/:private(shared-prototype|join)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
     {
       "source": "/:private(login|register|trial|watch)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]

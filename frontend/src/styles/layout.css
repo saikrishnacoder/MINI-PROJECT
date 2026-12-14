@@ -528,7 +528,7 @@
 .architecture-map-canvas canvas {
   display: block;
   cursor: grab;
-  touch-action: pan-y !important; /* Preserve page scrolling over the map on touch devices. */
+  touch-action: pan-y pinch-zoom !important; /* Preserve page scrolling and zoom over the map. */
 }
 
 .architecture-map-canvas canvas:active {
@@ -568,4 +568,18 @@
 
 .architecture-map-detail ul {
   padding-inline-start: 19px;
+}
+.workspace-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace-progress li[aria-current='step'] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }

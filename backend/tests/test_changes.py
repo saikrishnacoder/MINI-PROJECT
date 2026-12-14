@@ -6,14 +6,14 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from test_architecture import create_scope
+from test_architecture import add_developer, create_scope
 from test_baselines import client, register
 
 from app.db import SessionLocal
 from app.models.users import ProjectMember
 
 
-def create_model(path, headers, baseline, *, previous=None):
+def create_model(path, _headers, baseline, *, previous=None):
     if previous:
         model_data = previous["model"]
         model_data["nodes"][0]["responsibility"] = "An updated reviewed responsibility."
@@ -50,7 +50,7 @@ def create_model(path, headers, baseline, *, previous=None):
         }
     result = client.post(
         f"{path}/architecture/revisions",
-        headers=headers,
+        headers=add_developer(path.rsplit("/", 1)[-1]),
         json={
             "baseline_id": baseline["id"],
             "expected_revision": previous["number"] if previous else 0,
@@ -133,6 +133,12 @@ def test_salon_change_approved_and_applied_once_preserves_b1_and_pins_the_report
     assert change["number"] == 1
     url = f"{path}/changes/{change['id']}"
     assert client.get(url, headers=outsider).status_code == 404
+    comments = f"{url}/comments"
+    message = {"body": "Check opt-in behaviour before release."}
+    assert client.post(comments, headers=outsider, json=message).status_code == 404
+    posted = client.post(comments, headers=editor, json=message)
+    assert posted.status_code == 201
+    assert client.get(comments, headers=owner).json() == [posted.json()]
     run = _analyze(url, editor)
     assert run == _analyze(url, editor)
     snapshot = run["snapshot"]

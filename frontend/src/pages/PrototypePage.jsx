@@ -12,6 +12,7 @@ import PrototypePlayer from '../components/PrototypePlayer.jsx'
 import PrototypeRetest from '../components/PrototypeRetest.jsx'
 import PrototypeSharePanel from '../components/PrototypeSharePanel.jsx'
 import useArchitecture from '../hooks/useArchitecture.js'
+import { prototypeRetestSearch } from '../lib/prototypeIssues.js'
 import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 import '../styles/prototype.css'
 
@@ -62,7 +63,15 @@ function CoverageMatrix({ model, scope }) {
   )
 }
 
-function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, requestedScreen }) {
+function PrototypeWorkspace({
+  projectId,
+  baseline,
+  baselines,
+  revision,
+  canEdit,
+  retestId,
+  requestedScreen,
+}) {
   const queryClient = useQueryClient()
   const path = `/projects/${projectId}/prototypes/${revision.id}`
   const key = ['project-prototype', projectId, revision.id]
@@ -93,6 +102,9 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
     onSuccess: (issue) => {
       queryClient.setQueryData(retestKey, issue)
       void queryClient.invalidateQueries({ queryKey: ['prototype-issues', projectId] })
+      void queryClient.invalidateQueries({
+        queryKey: ['change-request', projectId, issue.change_id],
+      })
       setAttempt(null)
     },
     onError: (error) => {
@@ -151,9 +163,24 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
   const components = revision.model.nodes
   const issueToRetest =
     retestIssue.data?.result_baseline_id === baseline.id ? retestIssue.data : null
+  const affectedScreen = model?.screens.find(({ id }) => id === issueToRetest?.screen_id)
+  const testedScope = baselines.find(({ id }) => id === issueToRetest?.baseline_id)?.manifest
+  const affectedKeys = new Set(
+    testedScope?.requirements
+      .filter(({ version_id }) => issueToRetest.requirement_version_ids.includes(version_id))
+      .map(({ requirement_id }) => requirement_id),
+  )
+  const retestCriteria = scope.filter(
+    ({ requirement_id, version_id }) =>
+      affectedKeys.has(requirement_id) ||
+      (attempt?.screen ?? affectedScreen)?.requirement_version_ids.includes(version_id),
+  )
 
   function edit() {
     setDraft((current) => current ?? query.data)
+    if (affectedScreen && issueToRetest.latest_retest?.outcome !== 'passed') {
+      setScreenId(affectedScreen.id)
+    }
     setEditing(true)
     save.reset()
   }
@@ -207,7 +234,9 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
               </button>
             ) : (
               <button type="button" className="button" disabled={save.isPending} onClick={edit}>
-                Edit prototype
+                {affectedScreen && issueToRetest.latest_retest?.outcome !== 'passed'
+                  ? 'Edit affected screen'
+                  : 'Edit prototype'}
               </button>
             ))}
           {draft && !flaggedScreen && (
@@ -238,6 +267,18 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
       {retestIssue.data && !issueToRetest && (
         <p role="alert">Open the applied baseline to retest this issue.</p>
       )}
+      {issueToRetest && (
+        <PrototypeRetest
+          issue={issueToRetest}
+          model={model}
+          criteria={retestCriteria}
+          revision={query.data.revision}
+          attempt={attempt}
+          onSubmit={(outcome, note) => retest.mutate({ outcome, note })}
+          onCancel={() => setAttempt(null)}
+          save={retest}
+        />
+      )}
       {flaggedScreen && (
         <PrototypeIssueForm
           key={flaggedScreen.id}
@@ -265,7 +306,12 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
         />
       ) : (
         <PrototypePlayer
-          key={`${initialScreen || ''}:${JSON.stringify(model)}`}
+          key={JSON.stringify([
+            initialScreen,
+            query.data.revision,
+            issueToRetest?.latest_retest?.created_at,
+            model,
+          ])}
           initialScreenId={initialScreen || undefined}
           model={model}
           scope={scope}
@@ -281,6 +327,7 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
           onRetest={
             issueToRetest &&
             issueToRetest.latest_retest?.outcome !== 'passed' &&
+            query.data.revision > 0 &&
             !draft &&
             !flaggedScreen &&
             !attempt
@@ -290,16 +337,6 @@ function PrototypeWorkspace({ projectId, baseline, revision, canEdit, retestId, 
                 }
               : undefined
           }
-        />
-      )}
-      {issueToRetest && (
-        <PrototypeRetest
-          issue={issueToRetest}
-          model={model}
-          attempt={attempt}
-          onSubmit={(outcome, note) => retest.mutate({ outcome, note })}
-          onCancel={() => setAttempt(null)}
-          save={retest}
         />
       )}
       {canEdit && query.data?.revision > 0 && (
@@ -352,7 +389,7 @@ function CapturedPrototype({ projectId, issueId, requestedScreenId, baseline, re
             <Link to={`../changes?change=${issue.change_id}`}>Open change request</Link>
           )}
           {issue.result_baseline_id && (
-            <Link to={`?baseline=${issue.result_baseline_id}&retest=${issue.id}`}>
+            <Link to={prototypeRetestSearch(issue)}>
               {issue.latest_retest?.outcome === 'passed'
                 ? 'View retest result'
                 : 'Retest affected flow'}
@@ -372,11 +409,11 @@ function CapturedPrototype({ projectId, issueId, requestedScreenId, baseline, re
 }
 
 export default function PrototypePage() {
-  const workspace = useArchitecture()
   const project = useOutletContext()
   const [params] = useSearchParams()
   const issueId = params.get('issue')
   const retestId = params.get('retest')
+  const workspace = useArchitecture({ latestOnly: Boolean(retestId) })
   const { projectId, baseline, selected, revision, revisions, setup } = workspace
   return (
     <div className="section-stack">
@@ -411,6 +448,7 @@ export default function PrototypePage() {
           key={`${revision.data.id}:${retestId ?? ''}`}
           projectId={projectId}
           baseline={baseline}
+          baselines={workspace.baselines.data}
           revision={revision.data}
           canEdit={project.role !== 'viewer'}
           retestId={retestId}

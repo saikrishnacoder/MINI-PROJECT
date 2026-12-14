@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client.js'
 import { inPrototypeSetup } from '../lib/prototypeSetup.js'
 
-export default function useArchitecture() {
+export default function useArchitecture({ latestOnly = false } = {}) {
   const { projectId } = useParams()
   const [selection, setSelection] = useSearchParams()
   const path = `/projects/${projectId}/architecture/revisions`
@@ -23,9 +23,10 @@ export default function useArchitecture() {
     enabled: Boolean(baseline),
   })
   const latest = revisions.data?.[0]
-  const selected = selection.has('revision')
-    ? revisions.data?.find((item) => item.id === selection.get('revision'))
-    : latest
+  const selected =
+    !latestOnly && selection.has('revision')
+      ? revisions.data?.find((item) => item.id === selection.get('revision'))
+      : latest
   const revision = useQuery({
     queryKey: ['architecture-revision', projectId, selected?.id],
     queryFn: () => api.get(`${path}/${selected.id}`),
@@ -38,7 +39,10 @@ export default function useArchitecture() {
   }
 
   function setArchitectureSelection(next) {
-    setSelection(inPrototypeSetup(selection) ? { ...next, setup: 'prototype' } : next)
+    const retest = selection.get('retest')
+    if (retest && next.baseline === baseline?.id) next.retest = retest
+    if (inPrototypeSetup(selection)) next.setup = 'prototype'
+    setSelection(next)
   }
 
   return {

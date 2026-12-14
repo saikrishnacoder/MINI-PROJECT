@@ -173,6 +173,8 @@ def record_retest(
     if current is None or current.id != payload.architecture_revision_id:
         raise PrototypeConflict("Open the latest architecture for the applied baseline to retest.")
     prototype = read_prototype(session, project_id, current.id)
+    if prototype.revision == 0:
+        raise PrototypeConflict("Save the updated prototype before recording a retest.")
     if prototype.revision != payload.prototype_revision:
         raise PrototypeConflict("The prototype changed. Reload the saved flow and retest it.")
     model = prototype.model
@@ -187,8 +189,13 @@ def record_retest(
         )
     ):
         raise InvalidPrototypeTrace("Play a linked path from the start screen to record a retest.")
-    if payload.outcome == "passed" and issue.screen_id in screens and issue.screen_id not in path:
-        raise InvalidPrototypeTrace("Reach the originally flagged screen before resolving it.")
+    if payload.outcome == "passed":
+        if issue.screen_id in screens and issue.screen_id not in path:
+            raise InvalidPrototypeTrace("Reach the originally flagged screen before resolving it.")
+        if issue.screen_id not in screens and not payload.note:
+            raise InvalidPrototypeTrace(
+                "Explain how the screen at the end of the tested path replaces the original."
+            )
     retest = PrototypeRetest(
         created_at=func.clock_timestamp(),
         issue_id=issue.id,

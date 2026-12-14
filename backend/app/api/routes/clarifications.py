@@ -19,7 +19,7 @@ from app.services import clarifications as service
 
 router = APIRouter(prefix="/projects/{project_id}/clarifications", tags=["clarifications"])
 member_project = require_project_role(minimum_role="viewer")
-editor_project = require_project_role(minimum_role="editor")
+editor_project = require_project_role(roles=("editor", "owner"))
 
 
 @router.get("")

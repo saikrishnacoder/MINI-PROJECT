@@ -23,8 +23,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
-PROJECT_ROLES = ("viewer", "editor", "approver", "owner")
-ROLE_LEVELS = {role: level for level, role in enumerate(PROJECT_ROLES)}
+ROLE_LEVELS = {"viewer": 0, "developer": 0, "editor": 1, "approver": 2, "owner": 3}
+PROJECT_ROLES = tuple(ROLE_LEVELS)
 
 
 class ProjectMember(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
@@ -34,7 +34,7 @@ class ProjectMember(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     __table_args__ = (
         UniqueConstraint("project_id", "user_id", name="uq_project_members_project_id_user_id"),
         CheckConstraint(
-            "role IN ('viewer', 'editor', 'approver', 'owner')",
+            "role IN ('viewer', 'editor', 'approver', 'owner', 'developer')",
             name="role",
         ),
         Index("ix_project_members_user_id", "user_id"),
@@ -61,6 +61,25 @@ class User(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str | None] = mapped_column(String(200))
+
+
+class ProjectInvitation(CreatedAtMixin, Base):
+    __tablename__ = "project_invitations"
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('viewer', 'editor', 'approver', 'developer')", name="invitation_role"
+        ),
+        Index("ix_project_invitations_project_email", "project_id", "email"),
+    )
+
+    code_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE")
+    )
+    email: Mapped[str] = mapped_column(String(320))
+    role: Mapped[str] = mapped_column(String(20))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Project(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

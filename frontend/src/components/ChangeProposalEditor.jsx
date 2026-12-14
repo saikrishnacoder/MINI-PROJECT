@@ -163,6 +163,7 @@ function OperationEditor({ item, index, scope, update, remove, canRemove }) {
 export default function ChangeProposalEditor({
   proposal,
   initialIssue,
+  relatedIssueVersionIds,
   scope,
   onSave,
   onCancel,
@@ -180,7 +181,11 @@ export default function ChangeProposalEditor({
       proposal?.operations ?? [
         {
           ...emptyOperation,
-          related_version_ids: initialIssue?.requirement_version_ids.slice(0, 20) ?? [],
+          related_version_ids: (
+            relatedIssueVersionIds ??
+            initialIssue?.requirement_version_ids ??
+            []
+          ).slice(0, 20),
         },
       ]
     ).map((item) => ({

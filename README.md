@@ -222,6 +222,21 @@ Set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` to use Gemini 3.1 Flash-Lite.
 Use `LLM_MODEL` to select a different Gemini model.
 Restart the API after changing its environment. Keep the key on the backend and in hosting secrets.
 
+Project founders can invite teammates and assign roles from **Team**. Founders edit the
+brief. Requirements analysts and founders refine requirements. Developers own architecture,
+trace links, and test results. Founders and client approvers can return a baseline with
+comments, seal reviewed scope, and decide and apply analyzed changes. Any project member
+can submit a change proposal and comment on changes. Existing editor accounts retain
+requirements access. Assign the developer role to teammates who own technical work.
+
+To send invitation emails, set `INVITATION_SITE_URL` to the public app origin and configure
+`INVITATION_FROM`, `INVITATION_SMTP_HOST` and `INVITATION_SMTP_PORT` on the backend.
+STARTTLS is enabled by default. Put `INVITATION_SMTP_USER` and
+`INVITATION_SMTP_PASSWORD` in backend secrets if the mail server requires authentication.
+Without SMTP, the owner receives a link to share privately. Recipients have seven days
+to accept using the invited email address. With SMTP configured, task assignments and
+analyzed changes that affect a developer’s assigned work send links to the relevant item.
+
 For a production deployment, set `ENVIRONMENT=production`, use HTTPS, and
 generate a unique JWT signing secret. Serve `/api/v1` through the web origin
 or configure the exact trusted frontend origins in `CORS_ORIGINS`. The

@@ -15,6 +15,7 @@ from app.schemas.baselines import (
     BaselineComparison,
     BaselineResponse,
     BaselineVerification,
+    ReturnBaselineRequest,
     SealBaselineRequest,
 )
 from app.services import baselines as service
@@ -88,6 +89,26 @@ def seal_baseline(
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     return _baseline_response(baseline)
+
+
+@router.post("/candidate/return", status_code=204)
+def return_candidate(
+    project_id: uuid.UUID,
+    payload: ReturnBaselineRequest,
+    membership: ProjectMember = Depends(approver_project),
+    session: Session = Depends(get_session),
+) -> None:
+    try:
+        service.return_baseline(
+            session,
+            project_id,
+            membership.user_id,
+            payload.expected_hash,
+            payload.expected_baseline_version,
+            payload.note,
+        )
+    except service.BaselineConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.get("/{baseline_id}")

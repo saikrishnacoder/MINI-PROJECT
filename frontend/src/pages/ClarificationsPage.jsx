@@ -238,10 +238,10 @@ function QuestionCard({ question, path, canEdit, requirements, onChange }) {
 export default function ClarificationsPage() {
   const { projectId } = useParams()
   const project = useOutletContext()
-  const canEdit = ['editor', 'approver', 'owner'].includes(project?.role)
+  const canEdit = ['editor', 'owner'].includes(project?.role)
   const [search, setSearch] = useSearchParams()
   const requirementFilter = search.get('requirement_id') ?? ''
-  const [showCreate, setShowCreate] = useState(false)
+  const [showCreate, setShowCreate] = useState(() => search.has('ask'))
   const [notice, setNotice] = useState('')
   const queryClient = useQueryClient()
   const path = `/projects/${projectId}/clarifications`

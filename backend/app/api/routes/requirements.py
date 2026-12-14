@@ -1,6 +1,7 @@
 """Requirement and version routes, scoped to a project the caller belongs to."""
 
 import uuid
+from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -8,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_project_role
 from app.db import get_session
+from app.models.audit import AuditFinding
 from app.models.requirements import Requirement, RequirementVersion
 from app.models.users import ProjectMember, User
 from app.schemas.requirements import (
@@ -29,17 +31,18 @@ from app.services.requirements import (
 router = APIRouter(prefix="/projects/{project_id}/requirements", tags=["requirements"])
 
 member_project = require_project_role(minimum_role="viewer")
-editor_project = require_project_role(minimum_role="editor")
+editor_project = require_project_role(roles=("editor", "owner"))
 approver_project = require_project_role(minimum_role="approver")
 
 
 def requirement_response(
-    item: CurrentRequirement, rule_quality_score: int | None = None
+    item: CurrentRequirement, rule_quality_score: int | None = None, checks: list[str] | None = None
 ) -> RequirementResponse:
     """Flatten a requirement and its newest version into one response."""
     requirement = item.requirement
     return RequirementResponse(
         rule_quality_score=rule_quality_score,
+        checks=checks or [],
         id=requirement.id,
         project_id=requirement.project_id,
         key=requirement.key,
@@ -131,8 +134,25 @@ def list_requirements(
 ) -> list[RequirementResponse]:
     """List every requirement with its current version; viewers and above."""
     items = service.list_current(session, project_id)
-    scores = evaluate_rules(active_rule_items(items), include_findings=False).version_scores
-    return [requirement_response(item, scores.get(item.version.id)) for item in items]
+    rules = evaluate_rules(active_rule_items(items))
+    checks: dict[uuid.UUID, set[str]] = defaultdict(set)
+    for finding in rules.findings:
+        checks[finding.version_id].add(finding.type)
+    if rules.version_scores:
+        for version_id in session.scalars(
+            select(AuditFinding.requirement_version_id).where(
+                AuditFinding.requirement_version_id.in_(rules.version_scores),
+                AuditFinding.type == "consistency",
+                AuditFinding.status.in_(("open", "accepted")),
+            )
+        ):
+            checks[version_id].add("consistency")
+    return [
+        requirement_response(
+            item, rules.version_scores.get(item.version.id), sorted(checks[item.version.id])
+        )
+        for item in items
+    ]
 
 
 @router.get("/{requirement_id}")
@@ -216,6 +236,32 @@ def confirm_version(
         current_user,
         session,
     )
+
+
+@router.post("/{requirement_id}/versions/{version_number}/submit")
+def submit_version(
+    project_id: uuid.UUID,
+    requirement_id: uuid.UUID,
+    version_number: int,
+    _membership: ProjectMember = Depends(editor_project),
+    session: Session = Depends(get_session),
+) -> RequirementResponse:
+    service.lock_project(session, project_id)
+    requirement = _load_requirement(session, project_id, requirement_id)
+    item = _current(session, requirement)
+    if (
+        item.version.version_number != version_number
+        or item.version.validation_status != "unvalidated"
+        or requirement.current_status == "superseded"
+    ):
+        raise HTTPException(409, "Only the latest unreviewed draft can be submitted.")
+    if not item.version.acceptance_criterion or item.version.provenance == "open_question":
+        raise HTTPException(
+            422, "Add an acceptance criterion and resolve open questions before submitting."
+        )
+    requirement.current_status = "in_review"
+    session.flush()
+    return requirement_response(item)
 
 
 @router.post("/{requirement_id}/versions/{version_number}/review")

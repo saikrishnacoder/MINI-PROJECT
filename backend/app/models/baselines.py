@@ -61,6 +61,23 @@ class BaselineRequirement(Base):
     )
 
 
+class BaselineFeedback(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    __tablename__ = "baseline_feedback"
+    __table_args__ = (
+        Index("ix_baseline_feedback_project_version", "project_id", "candidate_version"),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE")
+    )
+    reviewer_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    candidate_version: Mapped[int]
+    candidate_hash: Mapped[str] = mapped_column(String(64))
+    comment: Mapped[str] = mapped_column(Text)
+
+
 class Approval(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     """A stakeholder's decision on a baseline, with the time it was taken."""
 

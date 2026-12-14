@@ -31,7 +31,7 @@ function mount(role, initialVersions) {
     key: 'REQ-001',
     type: 'functional',
     priority: 'high',
-    current_status: 'active',
+    current_status: versions.at(-1).validation_status === 'confirmed' ? 'approved' : 'draft',
     current_version: versions.at(-1),
     rule_quality_score: 92,
   })
@@ -94,6 +94,7 @@ it.each([
   ['viewer', false],
   ['editor', false],
   ['approver', true],
+  ['developer', false],
   ['owner', true],
 ])('shows history and gates review for the %s role', async (role, canReview) => {
   const user = mount(role, [first, second])
@@ -102,6 +103,9 @@ it.each([
   expect(within(table).getByText('92')).toBeInTheDocument()
   await user.click(within(table).getByRole('button', { name: 'View REQ-001 history' }))
   const inspector = within(screen.getByRole('complementary', { name: 'Requirement inspector' }))
+  if (role === 'approver' || role === 'developer') {
+    expect(inspector.queryByRole('button', { name: 'Edit REQ-001' })).not.toBeInTheDocument()
+  }
   await user.click(await inspector.findByText('v1 · Draft'))
   expect(inspector.getByText(first.text)).toBeVisible()
   expect(inspector.getByText('v2 · Draft')).toBeInTheDocument()
@@ -114,7 +118,7 @@ it.each([
 })
 
 it('saves v2 with its expected version and rationale, then records review in v3', async () => {
-  const user = mount('approver', [first])
+  const user = mount('owner', [first])
   await user.click(await screen.findByRole('button', { name: 'View REQ-001 history' }))
   await user.click(screen.getByRole('button', { name: 'Edit REQ-001' }))
   const form = within(screen.getByRole('form', { name: 'Edit REQ-001' }))

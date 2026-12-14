@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.hashing import manifest_hash
 from app.models.audit import AuditEvent, AuditFinding
-from app.models.baselines import Approval, Baseline, BaselineRequirement
+from app.models.baselines import Approval, Baseline, BaselineFeedback, BaselineRequirement
 from app.models.clarifications import Clarification
 from app.models.requirements import Requirement, RequirementVersion
 from app.models.users import Project, ProjectMember
@@ -224,6 +224,23 @@ def _candidate(session: Session, project: Project, previous: Baseline | None) ->
         clarifications=clarifications,
     )
     digest = manifest_hash(manifest_data(manifest))
+    next_version = previous.version + 1 if previous else 1
+    feedback = session.scalar(
+        select(BaselineFeedback)
+        .where(
+            BaselineFeedback.project_id == project.id,
+            BaselineFeedback.candidate_version == next_version,
+        )
+        .order_by(BaselineFeedback.created_at.desc(), BaselineFeedback.id.desc())
+        .limit(1)
+    )
+    if not blockers and feedback is not None and feedback.candidate_hash == digest:
+        blockers.append(
+            BaselineBlocker(
+                code="candidate_returned",
+                message="This scope was returned. Revise and review the requirements again.",
+            )
+        )
     if not blockers and previous is not None and _same_scope(previous, digest):
         blockers.append(
             BaselineBlocker(
@@ -234,10 +251,42 @@ def _candidate(session: Session, project: Project, previous: Baseline | None) ->
     return BaselineCandidate(
         blockers=[reason.message for reason in blockers],
         blocking_reasons=blockers,
-        next_version=previous.version + 1 if previous else 1,
+        next_version=next_version,
         manifest=manifest,
         hash=None if blockers else digest,
+        review_comment=feedback.comment if feedback is not None else None,
     )
+
+
+def return_baseline(
+    session: Session,
+    project_id: uuid.UUID,
+    reviewer_id: uuid.UUID,
+    expected_hash: str,
+    expected_version: int,
+    comment: str,
+) -> None:
+    project = lock_project(session, project_id)
+    candidate = _candidate(session, project, _latest_baseline(session, project_id))
+    if candidate.hash != expected_hash or candidate.next_version - 1 != expected_version:
+        raise BaselineConflict(
+            [
+                BaselineBlocker(
+                    code="stale_candidate",
+                    message="The candidate changed. Review the current scope first.",
+                )
+            ]
+        )
+    session.add(
+        BaselineFeedback(
+            project_id=project_id,
+            reviewer_id=reviewer_id,
+            candidate_version=candidate.next_version,
+            candidate_hash=expected_hash,
+            comment=comment,
+        )
+    )
+    session.flush()
 
 
 def approve_baseline(
