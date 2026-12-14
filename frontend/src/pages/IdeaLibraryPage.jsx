@@ -32,7 +32,7 @@ export default function IdeaLibraryPage() {
         </header>
         <div className="project-idea-grid">
           {startupIdeas.map((idea) => (
-            <ProjectIdeaCard idea={idea} key={idea.id} />
+            <ProjectIdeaCard idea={idea} key={idea.slug} />
           ))}
         </div>
       </main>
