@@ -4,6 +4,7 @@ import { Link, useOutletContext, useParams, useSearchParams } from 'react-router
 
 import { api } from '../api/client.js'
 import DataTable from '../components/DataTable.jsx'
+import CursorPagination from '../components/CursorPagination.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
@@ -316,18 +317,26 @@ export default function RequirementsPage() {
   const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('')
+  const [cursors, setCursors] = useState([null])
+  const params = new URLSearchParams()
+  if (statusFilter) params.set('current_status', statusFilter)
+  if (priorityFilter) params.set('priority', priorityFilter)
+  if (cursors.at(-1)) params.set('after', cursors.at(-1))
 
   const requirements = useQuery({
-    queryKey: ['requirements', projectId],
-    queryFn: () => api.get(path),
+    queryKey: ['requirements', projectId, 'page', params.toString()],
+    queryFn: () => api.get(`${path}/page?${params}`),
+    placeholderData: (previous) => previous,
     staleTime: 0,
   })
-  const selected = requirements.data?.find((item) => item.id === selectedId)
-  const active = requirements.data?.filter((item) => item.current_status !== 'superseded')
-  const pending = active?.filter(
-    ({ current_version: version }) =>
-      version.validation_status !== 'confirmed' || !version.acceptance_criterion,
-  )
+  const page = requirements.data
+  const pageSelection = page?.items.find((item) => item.id === selectedId)
+  const selectedQuery = useQuery({
+    queryKey: ['requirements', projectId, 'item', selectedId],
+    queryFn: () => api.get(`${path}/${selectedId}`),
+    enabled: Boolean(selectedId && !requirements.isPending && !pageSelection),
+  })
+  const selected = pageSelection ?? selectedQuery.data
   const selectedRequirementId = selected?.id
   const versions = useQuery({
     queryKey: ['requirement-versions', projectId, selectedId],
@@ -409,11 +418,6 @@ export default function RequirementsPage() {
     onError: (failure) => setError(failure.message),
   })
   const busy = save.isPending || review.isPending || send.isPending
-  const visible = requirements.data?.filter(
-    (item) =>
-      (!statusFilter || item.current_status === statusFilter) &&
-      (!priorityFilter || item.priority === priorityFilter),
-  )
   const columns = [
     {
       key: 'key',
@@ -525,30 +529,32 @@ export default function RequirementsPage() {
           )
         }
       />
-      {setup && active && (
+      {setup && page && (
         <section className="panel stack" aria-label="Requirements review progress">
           <p>
-            {active.length - pending.length} of {active.length} active requirements confirmed with
-            acceptance criteria. Open each draft to check its wording and acceptance criterion
-            before confirming it.
+            {page.active_count - page.pending_count} of {page.active_count} active requirements
+            confirmed with acceptance criteria. Open each draft to check its wording and acceptance
+            criterion before confirming it.
           </p>
           <div className="form-actions">
-            {pending.length > 0 && (
+            {page.pending_count > 0 && (
               <button
                 type="button"
                 className="button button--primary"
                 disabled={busy || Boolean(draft)}
                 onClick={() => {
-                  const next = pending.find((item) => item.id !== selectedId) ?? pending[0]
-                  if (next.id === selectedId) detailAnchor.current?.focus()
-                  else selectRequirement(next.id)
+                  const next =
+                    page.next_pending_ids.find((id) => id !== selectedId) ??
+                    page.next_pending_ids[0]
+                  if (next === selectedId) detailAnchor.current?.focus()
+                  else selectRequirement(next)
                 }}
               >
                 Review next requirement
               </button>
             )}
             <Link
-              className={pending.length === 0 ? 'button button--primary' : 'button'}
+              className={page.pending_count === 0 ? 'button button--primary' : 'button'}
               to={`../baselines${prototypeSetupSearch()}`}
             >
               Continue to baseline review
@@ -589,7 +595,10 @@ export default function RequirementsPage() {
                   <select
                     className="field-control"
                     value={statusFilter}
-                    onChange={(event) => setStatusFilter(event.target.value)}
+                    onChange={(event) => {
+                      setStatusFilter(event.target.value)
+                      setCursors([null])
+                    }}
                   >
                     <option value="">All statuses</option>
                     <option value="draft">Draft</option>
@@ -603,7 +612,10 @@ export default function RequirementsPage() {
                   <select
                     className="field-control"
                     value={priorityFilter}
-                    onChange={(event) => setPriorityFilter(event.target.value)}
+                    onChange={(event) => {
+                      setPriorityFilter(event.target.value)
+                      setCursors([null])
+                    }}
                   >
                     <option value="">All priorities</option>
                     {PRIORITIES.map((value) => (
@@ -615,18 +627,27 @@ export default function RequirementsPage() {
               <DataTable
                 caption="Project requirements"
                 columns={columns}
-                rows={visible}
+                rows={page.items}
                 emptyText={
                   statusFilter || priorityFilter
                     ? 'No requirements match these filters.'
                     : 'No requirements yet. Create a draft or accept a candidate in Intake.'
                 }
               />
+              <CursorPagination
+                label="Requirement pages"
+                page={cursors.length}
+                nextCursor={page.next_cursor}
+                busy={requirements.isPlaceholderData}
+                onPrevious={() => setCursors((current) => current.slice(0, -1))}
+                onNext={(cursor) => setCursors((current) => [...current, cursor])}
+              />
             </div>
           )}
           {!setup && <Link to="../baselines">Review baseline readiness</Link>}
         </div>
         <aside ref={detailAnchor} tabIndex={-1} aria-label="Requirement inspector">
+          {selectedQuery.isError && <p role="alert">{selectedQuery.error.message}</p>}
           {selected ? (
             <>
               {canEdit && selected.current_status !== 'superseded' && (

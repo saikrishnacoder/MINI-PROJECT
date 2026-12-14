@@ -86,6 +86,30 @@ def test_key_sequence_is_per_project(owner: dict[str, str]) -> None:
     assert _create_requirement(owner["token"], second, "Other project")["key"] == "REQ-001"
 
 
+def test_requirement_pages_keep_filters_and_project_scope(owner: dict[str, str]) -> None:
+    token = owner["token"]
+    headers = _auth(token)
+    project = _create_project(token)
+    other_project = _create_project(token)
+    first = _create_requirement(token, project, "Send receipts", priority="high")
+    _create_requirement(token, project, "Display prices", priority="low")
+    last = _create_requirement(token, project, "Send audit reports", priority="high")
+    foreign = _create_requirement(token, other_project, "Other project's requirement")
+    url = f"/api/v1/projects/{project}/requirements/page"
+    query = {"limit": 1, "priority": "high", "current_status": "draft"}
+
+    response = client.get(url, params=query, headers=headers)
+    assert response.status_code == 200, response.text
+    page = response.json()
+    assert [item["id"] for item in page["items"]] == [first["id"]]
+    assert page["next_cursor"] == first["id"]
+    assert page["active_count"] == page["pending_count"] == 3
+    next_page = client.get(url, params={**query, "after": page["next_cursor"]}, headers=headers)
+    assert [item["id"] for item in next_page.json()["items"]] == [last["id"]]
+    assert next_page.json()["next_cursor"] is None
+    assert client.get(url, params={"after": foreign["id"]}, headers=headers).status_code == 404
+
+
 def test_concurrent_creation_gets_unique_sequential_keys(owner: dict[str, str]) -> None:
     project_id = _create_project(owner["token"])
     count = 8

@@ -14,6 +14,7 @@ const project = {
   budget_limit: null,
   deadline: null,
   ai_enabled: true,
+  role: 'owner',
 }
 
 const explicitSuggestion = {
@@ -62,7 +63,11 @@ function renderIntakePage() {
   )
 }
 
-function stubApi({ suggestions = [explicitSuggestion, questionSuggestion], accept } = {}) {
+function stubApi({
+  suggestions = [explicitSuggestion, questionSuggestion],
+  accept,
+  role = 'owner',
+} = {}) {
   let current = suggestions
   fetch.mockImplementation((url, options = {}) => {
     if (url.endsWith('/projects/p1/suggestions') && (options.method ?? 'GET') === 'GET') {
@@ -113,7 +118,7 @@ function stubApi({ suggestions = [explicitSuggestion, questionSuggestion], accep
       )
     }
     if (url.endsWith('/projects/p1')) {
-      return Promise.resolve(jsonResponse(200, project))
+      return Promise.resolve(jsonResponse(200, { ...project, role }))
     }
     return Promise.reject(new Error(`Unexpected request: ${url}`))
   })
@@ -143,6 +148,15 @@ describe('intake screen', () => {
     const questionRow = screen.getByRole('row', { name: /The input leaves this open/ })
     expect(within(questionRow).getByText('open question')).toBeInTheDocument()
     expect(within(questionRow).getByText(/Blocks:/)).toBeInTheDocument()
+  })
+
+  it('lets project viewers read suggestions without extracting or accepting them', async () => {
+    stubApi({ role: 'viewer' })
+    renderIntakePage()
+    await screen.findByText('Intake is read-only for your role.')
+    await screen.findByRole('row', { name: /Customers should be able to book/ })
+    expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Intake text')).not.toBeInTheDocument()
   })
 
   it('accepts a candidate and reports the created requirement', async () => {

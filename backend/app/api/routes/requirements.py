@@ -3,7 +3,8 @@
 import uuid
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,8 +16,10 @@ from app.models.users import ProjectMember, User
 from app.schemas.requirements import (
     RequirementCreateRequest,
     RequirementPatchRequest,
+    RequirementPriority,
     RequirementResponse,
     RequirementReviewRequest,
+    RequirementStatus,
     RequirementVersionResponse,
 )
 from app.services import requirements as service
@@ -134,14 +137,23 @@ def list_requirements(
 ) -> list[RequirementResponse]:
     """List every requirement with its current version; viewers and above."""
     items = service.list_current(session, project_id)
-    rules = evaluate_rules(active_rule_items(items))
+    return checked_requirements(session, items, items)
+
+
+def checked_requirements(
+    session: Session, project_items: list[CurrentRequirement], items: list[CurrentRequirement]
+) -> list[RequirementResponse]:
+    if not items:
+        return []
+    rules = evaluate_rules(active_rule_items(project_items))
+    version_ids = {item.version.id for item in items} & rules.version_scores.keys()
     checks: dict[uuid.UUID, set[str]] = defaultdict(set)
     for finding in rules.findings:
         checks[finding.version_id].add(finding.type)
-    if rules.version_scores:
+    if version_ids:
         for version_id in session.scalars(
             select(AuditFinding.requirement_version_id).where(
-                AuditFinding.requirement_version_id.in_(rules.version_scores),
+                AuditFinding.requirement_version_id.in_(version_ids),
                 AuditFinding.type == "consistency",
                 AuditFinding.status.in_(("open", "accepted")),
             )
@@ -153,6 +165,56 @@ def list_requirements(
         )
         for item in items
     ]
+
+
+class RequirementPage(BaseModel):
+    items: list[RequirementResponse]
+    next_cursor: uuid.UUID | None
+    active_count: int
+    pending_count: int
+    next_pending_ids: list[uuid.UUID]
+
+
+@router.get("/page")
+def page_requirements(
+    project_id: uuid.UUID,
+    limit: int = Query(default=25, ge=1, le=100),
+    after: uuid.UUID | None = None,
+    current_status: RequirementStatus | None = None,
+    priority: RequirementPriority | None = None,
+    _membership: ProjectMember = Depends(member_project),
+    session: Session = Depends(get_session),
+) -> RequirementPage:
+    # Quality findings compare requirements across the project, including ones off-page.
+    items = service.list_current(session, project_id)
+    active = [item for item in items if service.current_status(item) != "superseded"]
+    pending = [
+        item.requirement.id
+        for item in active
+        if item.version.validation_status != "confirmed" or not item.version.acceptance_criterion
+    ]
+    if after is not None:
+        anchor = _load_requirement(session, project_id, after)
+        items_after = [
+            item
+            for item in items
+            if (item.requirement.created_at, item.requirement.id) > (anchor.created_at, anchor.id)
+        ]
+    else:
+        items_after = items
+    matches = [
+        item
+        for item in items_after
+        if (current_status is None or service.current_status(item) == current_status)
+        and (priority is None or item.requirement.priority == priority)
+    ][: limit + 1]
+    return RequirementPage(
+        items=checked_requirements(session, items, matches[:limit]),
+        next_cursor=matches[limit - 1].requirement.id if len(matches) > limit else None,
+        active_count=len(active),
+        pending_count=len(pending),
+        next_pending_ids=pending[:2],
+    )
 
 
 @router.get("/{requirement_id}")

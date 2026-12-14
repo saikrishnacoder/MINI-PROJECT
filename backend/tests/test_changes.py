@@ -113,6 +113,26 @@ def _analyze(url, headers, revision=1):
     return response.json()["current_run"]
 
 
+def test_change_request_pages_are_newest_first():
+    _, owner = register()
+    project_id, baseline, _ = create_scope(owner, "Paginated changes")
+    path = f"/api/v1/projects/{project_id}"
+    architecture = create_model(path, owner, baseline)
+    first = _propose(path, owner, baseline, architecture)
+    second = _propose(path, owner, baseline, architecture)
+    url = f"{path}/changes/page"
+
+    response = client.get(url, params={"limit": 1}, headers=owner)
+    assert response.status_code == 200, response.text
+    page = response.json()
+    assert [item["id"] for item in page["items"]] == [second["id"]]
+    assert page["next_cursor"] == second["id"]
+    response = client.get(url, params={"limit": 1, "after": page["next_cursor"]}, headers=owner)
+    assert response.status_code == 200, response.text
+    assert [item["id"] for item in response.json()["items"]] == [first["id"]]
+    assert response.json()["next_cursor"] is None
+
+
 def test_salon_change_approved_and_applied_once_preserves_b1_and_pins_the_report():
     _, owner = register()
     editor_id, editor = register()

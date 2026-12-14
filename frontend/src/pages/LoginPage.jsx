@@ -60,11 +60,13 @@ export default function LoginPage() {
         <TenorBrand />
         <h1 className="auth-title">Sign in</h1>
         <p className="auth-subtitle">
-          {mapReturn
-            ? 'Access your architecture map on any device.'
-            : projectStartQuery
-              ? 'Sign in to continue creating your project.'
-              : 'Requirements governance for small software projects.'}
+          {invitation
+            ? 'Sign in with the email address that received the invitation.'
+            : mapReturn
+              ? 'Access your architecture map on any device.'
+              : projectStartQuery
+                ? 'Sign in to continue creating your project.'
+                : 'Requirements governance for small software projects.'}
         </p>
 
         <form ref={formRef} className="form" onSubmit={handleSubmit} noValidate>

@@ -19,8 +19,7 @@
   margin-top: 0.75rem;
   color: var(--studio-muted);
 }
-.studio .privacy-page a:not(.ui-button),
-.studio #ai-note a {
+.studio .privacy-page a:not(.ui-button) {
   color: var(--studio-lime);
   text-decoration: underline;
   text-underline-offset: 0.2em;

@@ -4,7 +4,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_project_role
 from app.config import Settings, get_settings
 from app.db import get_session
+from app.models.changes import ChangeRequest
 from app.models.users import ProjectMember, User
 from app.models.work_plan import WorkPlan, WorkTask
 from app.models.workflow_records import ChangeComment
@@ -61,6 +62,33 @@ def list_changes(
     session: Session = Depends(get_session),
 ) -> list[ChangeSummary]:
     return service.list_changes(session, project_id)
+
+
+class ChangePage(BaseModel):
+    items: list[ChangeSummary]
+    next_cursor: uuid.UUID | None
+
+
+@router.get("/page")
+def page_changes(
+    project_id: uuid.UUID,
+    limit: int = Query(default=25, ge=1, le=100),
+    after: uuid.UUID | None = None,
+    _membership: ProjectMember = Depends(member),
+    session: Session = Depends(get_session),
+) -> ChangePage:
+    visible = select(ChangeRequest).where(
+        ChangeRequest.project_id == project_id, ChangeRequest.proposal.is_not(None)
+    )
+    if after is not None:
+        with change_errors():
+            anchor = service.get_change(session, project_id, after)
+        visible = visible.where(ChangeRequest.number < anchor.number)
+    rows = session.scalars(visible.order_by(ChangeRequest.number.desc()).limit(limit + 1)).all()
+    return ChangePage(
+        items=[ChangeSummary.model_validate(row) for row in rows[:limit]],
+        next_cursor=rows[limit - 1].id if len(rows) > limit else None,
+    )
 
 
 @router.post("", status_code=201)

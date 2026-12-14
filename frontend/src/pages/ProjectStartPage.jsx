@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, ClipboardList, Layers, ListChecks } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Box, ClipboardList, Layers, ListChecks } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { api, getSessionEmail } from '../api/client.js'
@@ -94,10 +94,9 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
     navigate(projectTrialPath)
   }
 
-  function submit(event) {
-    event.preventDefault()
+  function reviewBrief(basic = false) {
     if (inFlight.current || generate.isPending || needsChoice) return
-    if (draft.design) {
+    if (draft.design && !basic) {
       openTrial(draft)
       return
     }
@@ -109,6 +108,10 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
       return
     }
     setErrors({})
+    if (basic) {
+      openTrial({ ...draft, ...parsed.data, design: undefined, designOrigin: 'basic' })
+      return
+    }
     // Lock synchronously, before React renders the disabled button.
     inFlight.current = true
     generate.mutate(parsed.data, {
@@ -139,9 +142,16 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
             Describe what you want to build. Use an early idea, a client brief, or requirements your
             team already has.
           </p>
-          <Link to="/ideas" className="project-start-ideas">
-            Browse startup ideas <ArrowRight size={15} aria-hidden="true" />
-          </Link>
+          <div className="form-actions">
+            <Button asChild variant="outline">
+              <Link to="/product#homepage-map">
+                <Box size={16} aria-hidden="true" /> Edit the 3D map
+              </Link>
+            </Button>
+            <Link to="/ideas" className="project-start-ideas">
+              Browse startup ideas <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
           <ol className="project-start-steps" aria-label="Project workflow">
             <li aria-current="step">
               <ClipboardList aria-hidden="true" />
@@ -166,7 +176,15 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
             </li>
           </ol>
         </section>
-        <form ref={formRef} className="project-start-form form" onSubmit={submit} noValidate>
+        <form
+          ref={formRef}
+          className="project-start-form form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            reviewBrief()
+          }}
+          noValidate
+        >
           <FormField id="start-idea" label="Start from an idea" optional>
             <select
               ref={ideaPicker}
@@ -268,29 +286,32 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
           </p>
           {generate.isPending && <p role="status">Gemini is drafting your design…</p>}
           {generate.isError && (
-            <div className="stack" ref={retryPanel}>
-              <p className="inline-message inline-message--error" role="alert">
-                {generate.error.status === 0
-                  ? 'Check your connection and try again. Your text is still here.'
-                  : generate.error.message}
-              </p>
+            <p className="inline-message inline-message--error" role="alert">
+              {generate.error.status === 0
+                ? 'Check your connection and try again. Your text is still here.'
+                : generate.error.message}
+            </p>
+          )}
+          <div className="form-actions" ref={retryPanel}>
+            <Button
+              type="submit"
+              aria-describedby="ai-note"
+              disabled={generate.isPending || needsChoice}
+            >
+              {generate.isPending ? 'Drafting your design…' : action}
+              <ArrowRight size={17} aria-hidden="true" />
+            </Button>
+            {!draft.design && (
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => openTrial({ ...draft, designOrigin: 'basic' })}
+                disabled={generate.isPending || needsChoice}
+                onClick={() => reviewBrief(true)}
               >
                 Continue with basic review
               </Button>
-            </div>
-          )}
-          <Button
-            type="submit"
-            aria-describedby="ai-note"
-            disabled={generate.isPending || needsChoice}
-          >
-            {generate.isPending ? 'Drafting your design…' : action}
-            <ArrowRight size={17} aria-hidden="true" />
-          </Button>
+            )}
+          </div>
         </form>
       </main>
     </div>
