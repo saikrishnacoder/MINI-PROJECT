@@ -1,0 +1,14 @@
+{
+  "title": {
+    "min": 3,
+    "max": 80,
+    "short": "Enter at least 3 characters for the project name.",
+    "long": "Keep the project name to 80 characters or fewer."
+  },
+  "brief": {
+    "min": 40,
+    "max": 5000,
+    "short": "Describe the users and goal in at least 40 characters.",
+    "long": "Keep the brief to 5,000 characters or fewer."
+  }
+}

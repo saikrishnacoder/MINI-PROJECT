@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     invitation_smtp_starttls: bool = True
     invitation_smtp_user: str = ""
     invitation_smtp_password: str = Field(default="", repr=False)
+    vercel: bool = False
+    upstash_redis_rest_url: str = Field(default="", repr=False)
+    upstash_redis_rest_token: str = Field(default="", repr=False)
 
     cors_origins: list[str] = ["http://localhost:5173"]
 

@@ -8,8 +8,9 @@ import FormField from '../components/FormField.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
+import { briefRules, briefSchema, designSchema } from '../lib/brief.js'
 import {
-  projectBriefLimit,
+  projectStartPath,
   projectTrialPath,
   readProjectDraft,
   saveProjectDraft,
@@ -19,52 +20,70 @@ import '../styles/project-start.css'
 import '../styles/welcome.css'
 
 export default function ProjectStartPage() {
-  const { key, search, state } = useLocation()
-  const ideaId = new URLSearchParams(search).get('idea')
-  const preset = startupIdeas.find(({ id }) => id === ideaId)
-  const idea = preset ? { ...ideaDraft(preset), ideaId } : ideaId === null ? state?.idea : undefined
-
+  const { search, state } = useLocation()
+  const slug = new URLSearchParams(search).get('idea')
+  const preset = startupIdeas.find((item) => item.slug === slug)
+  const idea = preset ? { ...ideaDraft(preset), ideaSlug: slug } : null
   return (
-    <ProjectStartForm
-      key={key}
-      idea={idea}
-      ignoreSaved={ideaId !== null && !preset}
+    <StartForm
+      key={slug === null ? 'plain' : `idea:${slug}`}
+      idea={slug === null ? state?.idea : idea}
+      unknownIdea={slug !== null && !preset}
       focusIdea={state?.focusIdea === true}
     />
   )
 }
 
-function ProjectStartForm({ idea, ignoreSaved, focusIdea }) {
+function StartForm({ idea, unknownIdea, focusIdea }) {
   const navigate = useNavigate()
+  const [saved] = useState(readProjectDraft)
+  const resume = idea?.ideaSlug && saved?.ideaSlug === idea.ideaSlug
   const [draft, setDraft] = useState(() => {
-    const saved = ignoreSaved ? null : readProjectDraft()
-    return saved?.title || saved?.brief ? saved : (idea ?? { title: '', brief: '' })
+    if (unknownIdea) return { title: '', brief: '' }
+    if (idea && !resume) return idea
+    return saved ?? { title: '', brief: '' }
   })
-  const [ideaDecided, setIdeaDecided] = useState(
-    () =>
-      (idea?.ideaId && idea.ideaId === draft.ideaId) ||
-      (idea?.title === draft.title && idea?.brief === draft.brief),
+  const [ideaDecided, setIdeaDecided] = useState(false)
+  const needsChoice = Boolean(
+    idea &&
+    !resume &&
+    !ideaDecided &&
+    (saved?.title || saved?.brief) &&
+    (idea.title !== saved.title || idea.brief !== saved.brief),
   )
   const { formRef, errors, setErrors } = useFieldErrors()
-  const basicReview = useRef(null)
   const ideaPicker = useRef(null)
-  const signedIn = Boolean(getSessionEmail())
-
-  const generate = useMutation({
-    mutationFn: ({ title, brief }) => api.post('/trial/design', { title, brief }, { auth: false }),
-  })
-
-  useEffect(() => {
-    if (generate.isError)
-      basicReview.current?.querySelector('button')?.focus({ focusVisible: true })
-  }, [generate.isError])
+  const retryPanel = useRef(null)
 
   useEffect(() => {
     if (focusIdea) ideaPicker.current?.focus()
   }, [focusIdea])
+  const action = draft.design ? 'Open my design' : 'Draft my design'
+  const signedIn = Boolean(getSessionEmail())
+
+  const inFlight = useRef(false)
+  const generate = useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input) => {
+      const result = await api.post('/trial/design', input, { auth: false })
+      const parsed = designSchema.safeParse(result)
+      if (!parsed.success)
+        throw new Error('The design could not be read. Your text is still here. Try again.')
+      return parsed.data
+    },
+    onSettled: () => {
+      inFlight.current = false
+    },
+  })
+
+  useEffect(() => {
+    if (generate.isError) retryPanel.current?.querySelector('button')?.focus()
+  }, [generate.isError])
 
   function update(field, value) {
     generate.reset()
+    if (errors[field]) setErrors({ ...errors, [field]: undefined })
     const next = { ...draft, [field]: value, design: undefined, designOrigin: undefined }
     setDraft(next)
     saveProjectDraft(next)
@@ -77,23 +96,24 @@ function ProjectStartForm({ idea, ignoreSaved, focusIdea }) {
 
   function submit(event) {
     event.preventDefault()
-    if (generate.isPending) return
-    const title = draft.title.trim()
-    const brief = draft.brief.trim()
-    const nextErrors = {}
-    if (!title || title.length > 200)
-      nextErrors.title = 'Enter a project name of up to 200 characters.'
-    if (!brief || brief.length > projectBriefLimit)
-      nextErrors.brief = 'Enter a brief of up to 20,000 characters.'
-    setErrors(nextErrors)
-    if (Object.keys(nextErrors).length) return
-    const next = { ...draft, title, brief }
-    if (next.design) {
-      openTrial(next)
+    if (inFlight.current || generate.isPending || needsChoice) return
+    if (draft.design) {
+      openTrial(draft)
       return
     }
-    generate.mutate(next, {
-      onSuccess: (design) => openTrial({ ...next, design, designOrigin: 'gemini' }),
+    const parsed = briefSchema.safeParse(draft)
+    if (!parsed.success) {
+      const nextErrors = {}
+      for (const issue of parsed.error.issues) nextErrors[issue.path[0]] = issue.message
+      setErrors(nextErrors)
+      return
+    }
+    setErrors({})
+    // Lock synchronously, before React renders the disabled button.
+    inFlight.current = true
+    generate.mutate(parsed.data, {
+      onSuccess: (design) =>
+        openTrial({ ...draft, ...parsed.data, design, designOrigin: 'gemini' }),
     })
   }
 
@@ -133,15 +153,15 @@ function ProjectStartForm({ idea, ignoreSaved, focusIdea }) {
             <li>
               <ListChecks aria-hidden="true" />
               <div>
-                <strong>Try the brief review</strong>
-                <p>Check the wording and add details for your first requirements.</p>
+                <strong>{action}</strong>
+                <p>Review the proposed users, workflow steps and success checks.</p>
               </div>
             </li>
             <li>
               <Layers aria-hidden="true" />
               <div>
                 <strong>Save your project</strong>
-                <p>Bring the reviewed brief into your workspace and continue with Intake.</p>
+                <p>Save the brief and design to your workspace after you sign in.</p>
               </div>
             </li>
           </ol>
@@ -151,39 +171,27 @@ function ProjectStartForm({ idea, ignoreSaved, focusIdea }) {
             <select
               ref={ideaPicker}
               className="field-control"
-              value={draft.ideaId ?? ''}
+              value={draft.ideaSlug ?? ''}
               disabled={generate.isPending}
               onChange={(event) => {
-                const id = event.target.value
-                const nextIdea = startupIdeas.find((item) => item.id === id)
-                if (nextIdea) {
-                  const next = { ...ideaDraft(nextIdea), ideaId: id }
-                  setDraft(next)
-                  saveProjectDraft(next)
-                  setIdeaDecided(true)
-                  setErrors({})
-                  generate.reset()
-                } else {
-                  update('ideaId', undefined)
-                }
+                const slug = event.target.value
+                if (!slug) update('ideaSlug', undefined)
                 navigate(
-                  { search: id ? `?idea=${encodeURIComponent(id)}` : '' },
+                  { search: slug ? `?idea=${encodeURIComponent(slug)}` : '' },
                   { replace: true, state: { focusIdea: true } },
                 )
               }}
             >
               <option value="">Write your own brief</option>
               {startupIdeas.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
+                <option key={item.slug} value={item.slug}>{item.title}</option>
               ))}
             </select>
           </FormField>
-          {idea && !ideaDecided && (idea.title !== draft.title || idea.brief !== draft.brief) && (
+          {needsChoice && (
             <div className="inline-message project-start-choice">
               <p>
-                Your current brief is open. Use <strong>{idea.title}</strong> instead?
+                Use <strong>{idea.title}</strong> instead of your saved brief?
               </p>
               <div className="form-actions">
                 <Button
@@ -200,26 +208,38 @@ function ProjectStartForm({ idea, ignoreSaved, focusIdea }) {
                 >
                   Use selected idea
                 </Button>
-                <Button type="button" variant="ghost" onClick={() => setIdeaDecided(true)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setDraft(saved)
+                    setIdeaDecided(true)
+                    navigate(projectStartPath, { replace: true })
+                  }}
+                >
                   Keep current brief
                 </Button>
               </div>
             </div>
           )}
-          <FormField id="start-title" label="Project name" error={errors.title}>
+          <FormField
+            id="start-title"
+            label="Project name"
+            error={errors.title}
+            hint={`${briefRules.title.min}–${briefRules.title.max} characters`}
+          >
             <input
               className="field-control"
               value={draft.title}
               onChange={(event) => update('title', event.target.value)}
-              maxLength={200}
-              readOnly={generate.isPending}
+              disabled={generate.isPending || needsChoice}
               required
             />
           </FormField>
           <FormField
             id="start-brief"
             label="Project brief"
-            hint="Who will use it? What should they be able to do? Include any fixed requirements or constraints."
+            hint={`Who will use it and what should they be able to do? Use ${briefRules.brief.min}–${briefRules.brief.max} characters.`}
             error={errors.brief}
           >
             <textarea
@@ -227,19 +247,30 @@ function ProjectStartForm({ idea, ignoreSaved, focusIdea }) {
               value={draft.brief}
               onChange={(event) => update('brief', event.target.value)}
               rows={9}
-              maxLength={projectBriefLimit}
-              readOnly={generate.isPending}
+              disabled={generate.isPending || needsChoice}
               required
             />
           </FormField>
-          {!draft.design && (
-            <p className="note">Submitting sends your brief to Gemini to draft the design.</p>
-          )}
+          <p id="ai-note" className="note">
+            {draft.design ? (
+              'Open the design saved in this tab. Nothing will be sent to Gemini.'
+            ) : (
+              <>
+                “Draft my design” sends your project name and brief to Google’s Gemini to draft a
+                workflow with users and success checks. Google may use your input and the design to
+                improve its products. Human reviewers may read both.{' '}
+                <strong>Leave out personal, sensitive and confidential information.</strong>
+              </>
+            )}{' '}
+            <Link to="/privacy">Privacy</Link>
+          </p>
           {generate.isPending && <p role="status">Gemini is drafting your design…</p>}
           {generate.isError && (
-            <div className="stack" ref={basicReview}>
+            <div className="stack" ref={retryPanel}>
               <p className="inline-message inline-message--error" role="alert">
-                {generate.error.message}
+                {generate.error.status === 0
+                  ? 'Check your connection and try again. Your text is still here.'
+                  : generate.error.message}
               </p>
               <Button
                 type="button"
@@ -250,8 +281,12 @@ function ProjectStartForm({ idea, ignoreSaved, focusIdea }) {
               </Button>
             </div>
           )}
-          <Button type="submit" aria-disabled={generate.isPending || undefined}>
-            {generate.isPending ? 'Generating design…' : 'Try the brief review'}
+          <Button
+            type="submit"
+            aria-describedby="ai-note"
+            disabled={generate.isPending || needsChoice}
+          >
+            {generate.isPending ? 'Drafting your design…' : action}
             <ArrowRight size={17} aria-hidden="true" />
           </Button>
         </form>

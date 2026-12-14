@@ -245,6 +245,24 @@ default lifetime. Production sets the Secure flag. Keep provider credentials
 in backend secret storage. The frontend build exposes the public
 `VITE_API_BASE_URL`, `VITE_ANALYTICS_ENABLED`, and `VITE_SITE_URL` settings.
 
+The guest design form and `POST /api/v1/trial/design` use the same rules in
+`backend/app/schemas/brief.json`. Keep that file available to both builds.
+After trimming, the project name must contain 3–80 characters and the brief
+40–5,000 characters. Invalid input returns HTTP 400 before any Gemini call.
+
+Set both `UPSTASH_REDIS_REST_URL` (HTTPS) and `UPSTASH_REDIS_REST_TOKEN`
+(write access) in the API environment before deploying or enabling guest
+designs. Keep them out of Vite variables. FastAPI calls Upstash over HTTPS.
+The limit is five requests per client IP in a rolling 60-second window,
+including invalid submissions. HTTP 429 includes a `Retry-After` delay.
+Vercel uses its platform forwarding header. Other hosts use the ASGI client
+address, so configure the server to trust only your reverse proxy.
+
+If either setting is missing or Redis is unavailable, the design endpoint
+returns HTTP 503 without calling Gemini. Only local development and tests
+outside Vercel use an in-memory window when both settings are absent.
+The basic review remains available after a failed design request.
+
 The authentication rate limit counts requests per client IP and API worker.
 For a multi-worker deployment, enforce a shared limit at the reverse proxy
 or gateway and only trust forwarding headers from that proxy. Keep

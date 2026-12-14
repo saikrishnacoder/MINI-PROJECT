@@ -49,6 +49,10 @@ os.environ["TEST_DATABASE_URL"] = _TEST_DATABASE_URL
 os.environ["DATABASE_URL"] = _TEST_DATABASE_URL
 # Even workspaces configured for live AI must run the test suite offline.
 os.environ["LLM_PROVIDER"] = "fake"
+os.environ["ENVIRONMENT"] = "test"
+os.environ["VERCEL"] = "0"
+os.environ["UPSTASH_REDIS_REST_URL"] = ""
+os.environ["UPSTASH_REDIS_REST_TOKEN"] = ""
 os.environ.setdefault("JWT_SECRET", "test-only-secret")
 os.environ.setdefault("AUTH_ATTEMPTS_PER_MINUTE", "10000")
 

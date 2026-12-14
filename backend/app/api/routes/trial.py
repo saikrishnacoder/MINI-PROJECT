@@ -1,6 +1,7 @@
 """Generate a guest design without creating a project or saving the brief."""
 
 import json
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -10,6 +11,8 @@ from app.api.deps import require_browser_header
 from app.config import get_settings
 from app.schemas.projects import ProjectTrialDesign, TrialDesignRequest
 
+logger = logging.getLogger(__name__)
+DESIGN_FAILED = "The design could not be generated. Your text is still here. Try again."
 router = APIRouter(prefix="/trial", tags=["trial"])
 
 _SYSTEM = (
@@ -43,8 +46,9 @@ def generate_design(payload: TrialDesignRequest) -> ProjectTrialDesign:
         raise HTTPException(
             429, "Gemini is busy. Try again shortly.", headers={"Retry-After": str(exc.retry_after)}
         ) from None
-    except (AIProviderError, ValueError):
-        raise HTTPException(502, "Gemini could not generate a usable trial design.") from None
+    except (AIProviderError, ValueError) as exc:
+        logger.warning("Trial design generation failed (%s)", type(exc).__name__)
+        raise HTTPException(502, DESIGN_FAILED) from None
 
     source_text = " ".join(brief.split())
     steps = {(step.actor.casefold(), step.action.casefold()) for step in design.workflow}
@@ -58,5 +62,6 @@ def generate_design(payload: TrialDesignRequest) -> ProjectTrialDesign:
             for step in design.workflow
         )
     ):
-        raise HTTPException(502, "Gemini could not generate a usable trial design.")
+        logger.warning("Trial design failed grounding checks")
+        raise HTTPException(502, DESIGN_FAILED)
     return design

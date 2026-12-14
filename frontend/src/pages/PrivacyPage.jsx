@@ -1,0 +1,84 @@
+import { Link } from 'react-router-dom'
+
+import { TenorBrand } from '../components/TenorBrand.jsx'
+import '../styles/welcome.css'
+import '../styles/privacy.css'
+
+export default function PrivacyPage() {
+  return (
+    <div className="studio">
+      <header className="studio-nav studio-wrap">
+        <TenorBrand />
+        <nav aria-label="Main navigation">
+          <Link to="/start">Start a project</Link>
+        </nav>
+      </header>
+      <main className="studio-wrap privacy-page" id="main-content" tabIndex={-1}>
+        <h1>Privacy</h1>
+        <p>
+          Use a fictional example or remove personal, sensitive and confidential details before you
+          draft a design.
+        </p>
+        <h2>While you write</h2>
+        <p>
+          Tenor keeps your project name, brief, review notes and draft design in this tab’s session
+          storage. They survive a refresh. Creating a project clears the session draft. Closing the
+          tab normally clears it too, but browsers can restore sessions.
+        </p>
+        <h2>When you choose “Draft my design”</h2>
+        <p>
+          Your project name and brief go to Tenor’s API on Vercel. It tries to mask email addresses,
+          phone numbers and some credentials before sending the text to Google’s Gemini API. It can
+          miss details. Gemini proposes users, workflow steps and success checks.
+        </p>
+        <p>
+          The guest design endpoint does not save the brief or response in Tenor’s project database.
+          Under{' '}
+          <a href="https://ai.google.dev/gemini-api/terms#unpaid-services">
+            Google’s unpaid Gemini terms
+          </a>
+          , Google uses inputs and outputs to improve products and machine learning technology.
+          Human reviewers may read and annotate both. The terms give no fixed deletion date for this
+          use.
+        </p>
+        <p>
+          Separately, Google’s{' '}
+          <a href="https://ai.google.dev/gemini-api/docs/usage-policies">abuse monitoring policy</a>{' '}
+          says it retains prompts, context and responses for 55 days for safety and legal purposes.
+        </p>
+        <h2>Accounts and saved projects</h2>
+        <p>
+          When you register, Tenor stores your email and a password hash. When you create a project,
+          Tenor stores the name, brief and design in PostgreSQL on Supabase. Project members can
+          access saved work according to their roles. Account and project records have no automatic
+          expiry.
+        </p>
+        <h2>Request limits</h2>
+        <p>
+          To limit design requests, Tenor sends Upstash a coded identifier derived from your IP
+          address, along with a random request ID. The counter stores request times and expires one
+          minute after the last accepted request. It does not contain your name or brief.
+        </p>
+        <h2>Service logs</h2>
+        <p>
+          Vercel processes request details such as IP address, time and route. If analytics are
+          enabled, Tenor logs named events such as a trial view or project creation without
+          including the brief in those events. Log retention depends on the hosting and logging
+          settings.
+        </p>
+        <h2>How to request deletion</h2>
+        <p>
+          To remove a local draft, clear Tenor’s site data and close all Tenor tabs. This also signs
+          you out. Clearing your browser does not remove a saved project or data already sent to
+          Google.
+        </p>
+        <p>
+          For saved records, contact the administrator who provided your Tenor access privately from
+          your account email. Specify the account or project to delete. Never send your password or
+          paste the brief. For Google’s data practices and request options, see{' '}
+          <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.
+        </p>
+      </main>
+    </div>
+  )
+}
