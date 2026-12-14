@@ -5,6 +5,7 @@ import json
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.routes import trial
 from app.config import get_settings
@@ -159,6 +160,10 @@ def test_shared_limit_fails_closed_only_for_trial(monkeypatch):
     async def unavailable(*args, **kwargs):
         raise httpx.ConnectTimeout("offline")
 
+    def database_unavailable(*args):
+        raise SQLAlchemyError("offline")
+
+    monkeypatch.setattr("app.trial_limit._postgres_wait", database_unavailable)
     monkeypatch.setattr(httpx.AsyncClient, "post", unavailable)
     with TestClient(create_app(), headers=HEADERS) as client:
         assert client.post(PATH, json=VALID).status_code == 503
@@ -166,6 +171,20 @@ def test_shared_limit_fails_closed_only_for_trial(monkeypatch):
         monkeypatch.setattr(settings, "upstash_redis_rest_token", "test-token")
         assert client.post(PATH, json=VALID).status_code == 503
         assert client.get("/api/v1/health").status_code == 200
+
+
+def test_postgres_quota_is_shared_between_workers(monkeypatch):
+    monkeypatch.setattr(get_settings(), "vercel", True)
+    peer = {"x-vercel-forwarded-for": "192.0.2.24"}
+    with (
+        TestClient(create_app(), headers=HEADERS) as first,
+        TestClient(create_app(), headers=HEADERS) as second,
+    ):
+        for client in (first, second, first, second, first):
+            assert client.post(PATH, json={}, headers=peer).status_code == 400
+        rejected = second.post(PATH, json={}, headers=peer)
+        assert rejected.status_code == 429
+        assert 0 < int(rejected.headers["retry-after"]) <= 60
 
 
 def test_provider_failure_does_not_expose_inputs(monkeypatch, caplog):

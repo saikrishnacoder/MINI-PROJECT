@@ -37,7 +37,15 @@ function mount(role, initialVersions) {
   })
   const fetchMock = vi.fn(async (url, options) => {
     const path = new URL(url, 'http://localhost')
-    if (path.pathname.endsWith('/requirements')) return Response.json([current()])
+    if (path.pathname.endsWith('/requirements/page')) {
+      return Response.json({
+        items: [current()],
+        next_cursor: null,
+        active_count: 1,
+        pending_count: 1,
+        next_pending_ids: ['req'],
+      })
+    }
     if (path.pathname.endsWith('/requirements/req/versions')) return Response.json(versions)
     if (
       path.pathname.endsWith('/clarifications') &&

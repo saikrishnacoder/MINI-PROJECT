@@ -250,18 +250,19 @@ The guest design form and `POST /api/v1/trial/design` use the same rules in
 After trimming, the project name must contain 3–80 characters and the brief
 40–5,000 characters. Invalid input returns HTTP 400 before any Gemini call.
 
-Set both `UPSTASH_REDIS_REST_URL` (HTTPS) and `UPSTASH_REDIS_REST_TOKEN`
-(write access) in the API environment before deploying or enabling guest
-designs. Keep them out of Vite variables. FastAPI calls Upstash over HTTPS.
+Apply the database migrations before deploying. The guest design quota uses
+Postgres by default in production. To use Upstash instead, set both
+`UPSTASH_REDIS_REST_URL` (HTTPS) and `UPSTASH_REDIS_REST_TOKEN` (write access)
+in the API environment. Keep the token out of Vite variables.
 The limit is five requests per client IP in a rolling 60-second window,
 including invalid submissions. HTTP 429 includes a `Retry-After` delay.
 Vercel uses its platform forwarding header. Other hosts use the ASGI client
 address, so configure the server to trust only your reverse proxy.
 
-If either setting is missing or Redis is unavailable, the design endpoint
-returns HTTP 503 without calling Gemini. Only local development and tests
-outside Vercel use an in-memory window when both settings are absent.
-The basic review remains available after a failed design request.
+A partial Upstash configuration or an unavailable quota store returns HTTP 503
+before calling Gemini. Local development and tests outside Vercel use an
+in-memory window when both Upstash settings are absent. The basic review is
+available directly on the form and preserves the brief without calling Gemini.
 
 The authentication rate limit counts requests per client IP and API worker.
 For a multi-worker deployment, enforce a shared limit at the reverse proxy

@@ -22,8 +22,34 @@ function setMeta(key, name, content) {
 }
 
 export default function RouteMetadata() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const lastPath = useRef()
+  const focusPath = useRef(pathname)
+
+  useEffect(() => {
+    if (pathname === focusPath.current) return
+    focusPath.current = pathname
+    if (hash) return
+
+    const observer = new MutationObserver(focusDestination)
+    function focusDestination() {
+      const main = document.getElementById('main-content')
+      if (!main?.querySelector('h1')) return
+      observer.disconnect()
+      if (!main.contains(document.activeElement)) main.focus({ preventScroll: true })
+    }
+    const frame = requestAnimationFrame(() => {
+      observer.observe(document.getElementById('root') ?? document.body, {
+        childList: true,
+        subtree: true,
+      })
+      focusDestination()
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [pathname, hash])
 
   useEffect(() => {
     const path = pathname.replace(/\/+$/, '') || '/'

@@ -9,7 +9,6 @@ import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import HomePage from '../pages/HomePage.jsx'
 import IdeaLibraryPage from '../pages/IdeaLibraryPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
-import ProjectSectionPage from '../pages/ProjectSectionPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
 import ProjectStartPage from '../pages/ProjectStartPage.jsx'
 import ProjectTrialPage from '../pages/ProjectTrialPage.jsx'
@@ -43,6 +42,7 @@ const WORKSPACE_PAGES = {
   tests: () => <ArchitectureTracePage showTests />,
   changes: ChangesPage,
   impact: () => <ChangesPage impact />,
+  settings: lazy(() => import('../pages/ProjectSettingsPage.jsx')),
 }
 
 /**
@@ -168,6 +168,7 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<ProjectWorkspaceEntry />} />
+        <Route path="ai-suggestions" element={<Navigate to="../intake" replace />} />
         {PROJECT_SECTIONS.map((section) => {
           const Page = WORKSPACE_PAGES[section.slug]
           return (
@@ -175,13 +176,9 @@ export default function AppRoutes() {
               key={section.slug}
               path={section.slug}
               element={
-                Page ? (
-                  <Suspense fallback={<PendingPage nested />}>
-                    <Page />
-                  </Suspense>
-                ) : (
-                  <ProjectSectionPage section={section} />
-                )
+                <Suspense fallback={<PendingPage nested />}>
+                  <Page />
+                </Suspense>
               }
             />
           )

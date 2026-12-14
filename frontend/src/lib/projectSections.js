@@ -107,12 +107,6 @@ export const PROJECT_SECTIONS = [
     description: 'Effort, cost and schedule ranges for a sealed baseline.',
   },
   {
-    slug: 'ai-suggestions',
-    label: 'AI suggestions',
-    title: 'AI suggestions',
-    description: 'AI output awaiting a human decision. Nothing here is a source of truth.',
-  },
-  {
     slug: 'settings',
     label: 'Settings',
     title: 'Settings',

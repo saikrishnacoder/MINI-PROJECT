@@ -106,3 +106,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.studio .project-start-form #ai-note a {
+  color: #237353;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

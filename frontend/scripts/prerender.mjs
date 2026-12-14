@@ -71,6 +71,8 @@ env.NODE_ENV = 'production'
 const server = await createServer({
   mode: 'production',
   server: { middlewareMode: true, watch: null, ws: false },
+  optimizeDeps: { noDiscovery: true, include: [] },
+  resolve: { alias: { 'react-router-dom': 'react-router' } },
 })
 try {
   const { default: renderPublicPage } = await server.ssrLoadModule('/src/renderPublicPage.jsx')
