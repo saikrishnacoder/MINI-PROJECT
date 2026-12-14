@@ -17,6 +17,12 @@ export const PROJECT_SECTIONS = [
     description: 'Raw requirements captured before the AI audit and human review.',
   },
   {
+    slug: 'team',
+    label: 'Team',
+    title: 'Project team',
+    description: 'Invite teammates and choose their project roles.',
+  },
+  {
     slug: 'requirements',
     label: 'Requirements',
     title: 'Requirements',

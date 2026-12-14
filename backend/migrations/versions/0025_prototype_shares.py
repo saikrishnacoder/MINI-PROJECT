@@ -25,7 +25,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["architecture_revision_id"], ["architecture_revisions.id"], ondelete="RESTRICT"
         ),
-        sa.CheckConstraint("prototype_revision >= 1", name=op.f("ck_prototype_shares_saved_revision")),
+        sa.CheckConstraint(
+            "prototype_revision >= 1", name=op.f("ck_prototype_shares_saved_revision")
+        ),
     )
     op.create_index(
         "ix_prototype_shares_architecture_revision_id",
@@ -58,7 +60,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    if op.get_bind().scalar(sa.text("SELECT EXISTS (SELECT 1 FROM prototype_issues WHERE share_id IS NOT NULL)")):
+    if op.get_bind().scalar(
+        sa.text("SELECT EXISTS (SELECT 1 FROM prototype_issues WHERE share_id IS NOT NULL)")
+    ):
         raise RuntimeError("Cannot downgrade while guest feedback references prototype shares.")
     op.drop_constraint(op.f("ck_prototype_issues_one_report_source"), "prototype_issues")
     op.alter_column("prototype_issues", "reported_by_id", nullable=False)

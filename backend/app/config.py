@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import EmailStr, Field, HttpUrl, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     auth_attempts_per_minute: int = Field(default=30, gt=0)
     slow_request_ms: int = Field(default=500, gt=0)
     analytics_enabled: bool = False
+    invitation_site_url: HttpUrl | None = None
+    invitation_from: EmailStr | None = None
+    invitation_smtp_host: str = ""
+    invitation_smtp_port: int = Field(default=587, gt=0, le=65535)
+    invitation_smtp_starttls: bool = True
+    invitation_smtp_user: str = ""
+    invitation_smtp_password: str = Field(default="", repr=False)
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
@@ -58,6 +65,10 @@ class Settings(BaseSettings):
             raise ValueError("Set a unique JWT_SECRET of at least 32 bytes.")
         if "*" in self.cors_origins:
             raise ValueError("Use explicit trusted CORS origins for browser sessions.")
+        if self.invitation_smtp_host and not (self.invitation_from and self.invitation_site_url):
+            raise ValueError("Set INVITATION_FROM and INVITATION_SITE_URL to send invitations.")
+        if self.invitation_smtp_user and not self.invitation_smtp_starttls:
+            raise ValueError("SMTP authentication requires STARTTLS.")
         return self
 
 

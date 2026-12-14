@@ -204,8 +204,8 @@ def get_latest_version(session: Session, requirement_id: uuid.UUID) -> Requireme
 
 def current_status(item: CurrentRequirement) -> str:
     """Derive the public status from the immutable version, including legacy data."""
-    if item.requirement.current_status == "superseded":
-        return "superseded"
+    if item.requirement.current_status in {"superseded", "in_review"}:
+        return item.requirement.current_status
     return {"confirmed": "approved", "rejected": "rejected"}.get(
         item.version.validation_status, "draft"
     )

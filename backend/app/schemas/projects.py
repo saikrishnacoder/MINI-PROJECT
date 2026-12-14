@@ -93,6 +93,9 @@ class ProjectResponse(ProjectListItem):
 class ProjectDetail(ProjectResponse):
     role: str
     trial_design: ProjectTrialDesign | None = None
+    workflow_stage: Literal[
+        "Draft", "In analysis", "In review", "Baselined", "In build", "Change review"
+    ]
 
 
 class ProjectPage(BaseModel):

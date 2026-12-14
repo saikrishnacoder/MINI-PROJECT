@@ -11,7 +11,7 @@ from app.models.architecture import (
 )
 from app.models.audit import AuditEvent, AuditFinding
 from app.models.base import Base
-from app.models.baselines import Approval, Baseline, BaselineRequirement
+from app.models.baselines import Approval, Baseline, BaselineFeedback, BaselineRequirement
 from app.models.changes import ChangeDecision, ChangeImpact, ChangeImpactRun, ChangeRequest, Risk
 from app.models.clarifications import Clarification
 from app.models.estimates import EstimateScenario
@@ -19,8 +19,9 @@ from app.models.prototypes import ProjectPrototype, PrototypeIssue, PrototypeRet
 from app.models.releases import ProjectRelease
 from app.models.requirements import AcceptanceCriterion, Requirement, RequirementVersion
 from app.models.trace import TestCase, TraceLink
-from app.models.users import Project, ProjectMember, Stakeholder, User
+from app.models.users import Project, ProjectInvitation, ProjectMember, Stakeholder, User
 from app.models.work_plan import WorkPlan, WorkTask, WorkTaskReview
+from app.models.workflow_records import ArchitectureTestResult, ChangeComment
 
 __all__ = [
     "ADR",
@@ -31,14 +32,17 @@ __all__ = [
     "Approval",
     "ArchitectureComponent",
     "ArchitectureRevision",
+    "ArchitectureTestResult",
     "AuditEvent",
     "AuditFinding",
     "Base",
     "Baseline",
+    "BaselineFeedback",
     "BaselineRequirement",
     "ChangeImpact",
     "ChangeImpactRun",
     "ChangeDecision",
+    "ChangeComment",
     "ChangeRequest",
     "Clarification",
     "Diagram",
@@ -50,6 +54,7 @@ __all__ = [
     "PrototypeShare",
     "Interface",
     "Project",
+    "ProjectInvitation",
     "ProjectMember",
     "Requirement",
     "RequirementVersion",

@@ -1,5 +1,7 @@
 """Find screens to review in a frozen prototype from a change proposal."""
 
+import uuid
+
 from app.schemas.baselines import BaselineManifest
 from app.schemas.changes import AffectedPrototypeScreen, ImpactSnapshot, PrototypeImpact
 from app.schemas.prototypes import PrototypeIssueDetail
@@ -7,10 +9,15 @@ from app.services.prototype_issues import summarize
 
 
 def review_screens(
-    issue: PrototypeIssueDetail, impact: ImpactSnapshot, manifest: BaselineManifest
+    issue: PrototypeIssueDetail,
+    impact: ImpactSnapshot,
+    manifest: BaselineManifest,
+    *,
+    current_versions: dict[uuid.UUID, uuid.UUID] | None = None,
 ) -> PrototypeImpact:
+    versions = current_versions or {}
     keys = {item.version_id: item.key for item in manifest.requirements}
-    requirements = set(issue.requirement_version_ids)
+    requirements = {versions.get(item, item) for item in issue.requirement_version_ids}
     for operation in impact.proposal.operations:
         if operation.operation == "add":
             requirements.update(operation.related_version_ids)
@@ -28,8 +35,9 @@ def review_screens(
     for screen in screens:
         matched = [
             keys[version_id]
-            for version_id in screen.requirement_version_ids
-            if version_id in requirements and version_id in keys
+            for captured in screen.requirement_version_ids
+            if (version_id := versions.get(captured, captured)) in requirements
+            and version_id in keys
         ]
         if matched:
             reasons[screen.id].append(f"Links to requirements {', '.join(matched)}")

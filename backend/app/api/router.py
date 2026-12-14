@@ -15,6 +15,7 @@ from app.api.routes import (
     estimates,
     health,
     intake,
+    invitations,
     projects,
     prototypes,
     releases,
@@ -30,6 +31,7 @@ api_router.include_router(account_map.router)
 api_router.include_router(analytics.router)
 api_router.include_router(trial.router)
 api_router.include_router(projects.router)
+api_router.include_router(invitations.router)
 api_router.include_router(requirements.router)
 api_router.include_router(clarifications.router)
 api_router.include_router(baselines.router)

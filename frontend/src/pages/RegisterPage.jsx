@@ -5,7 +5,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, saveSession } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
+import useFieldErrors from '../hooks/useFieldErrors.js'
 import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
+import { invitationAfterAuth, workspaceAfterAuth } from '../lib/invitation.js'
 import { projectStartAuthQuery, projectTrialPath } from '../lib/projectStart.js'
 
 /**
@@ -15,7 +17,9 @@ import { projectStartAuthQuery, projectTrialPath } from '../lib/projectStart.js'
  */
 export default function RegisterPage() {
   const navigate = useNavigate()
-  const { search } = useLocation()
+  const { search, state } = useLocation()
+  const invitation = invitationAfterAuth(state)
+  const workspace = workspaceAfterAuth(state)
   const projectStartQuery = projectStartAuthQuery(search)
   const queryClient = useQueryClient()
   const [values, setValues] = useState({
@@ -24,7 +28,7 @@ export default function RegisterPage() {
     password: '',
     confirm: '',
   })
-  const [errors, setErrors] = useState({})
+  const { formRef, errors, setErrors } = useFieldErrors()
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -58,9 +62,14 @@ export default function RegisterPage() {
       const profile = await api.post('/auth/session', { email, password: values.password })
       queryClient.clear()
       saveSession(profile.email)
-      navigate(mapAfterAuth(search) ?? (projectStartQuery ? projectTrialPath : '/projects'), {
-        replace: true,
-      })
+      navigate(
+        invitation ??
+          mapAfterAuth(search) ??
+          (projectStartQuery ? projectTrialPath : (workspace ?? '/projects')),
+        {
+          replace: true,
+        },
+      )
     } catch (error) {
       setFormError(error.message)
     } finally {
@@ -75,7 +84,7 @@ export default function RegisterPage() {
         <h1 className="auth-title">Create an account</h1>
         <p className="auth-subtitle">You become the owner of every project you create.</p>
 
-        <form className="form" onSubmit={handleSubmit} noValidate>
+        <form ref={formRef} className="form" onSubmit={handleSubmit} noValidate>
           {formError ? (
             <p className="inline-message inline-message--error" role="alert">
               {formError}
@@ -136,7 +145,13 @@ export default function RegisterPage() {
 
         <p className="auth-switch">
           Already registered?{' '}
-          <Link to={`/login${projectStartQuery || mapAuthQuery(search)}`}>Sign in</Link>.
+          <Link
+            to={`/login${projectStartQuery || mapAuthQuery(search)}`}
+            state={invitation || workspace ? { from: invitation ?? workspace } : undefined}
+          >
+            Sign in
+          </Link>
+          .
         </p>
         <p className="auth-switch">
           <Link to="/start">{projectStartQuery ? 'Back to your brief' : 'Start a project'}</Link>

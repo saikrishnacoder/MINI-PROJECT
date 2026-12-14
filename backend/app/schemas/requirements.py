@@ -99,3 +99,4 @@ class RequirementResponse(BaseModel):
     created_at: datetime
     current_version: RequirementVersionResponse
     rule_quality_score: int | None = None
+    checks: list[str] = Field(default_factory=list)

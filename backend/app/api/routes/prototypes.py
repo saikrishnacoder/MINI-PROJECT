@@ -38,7 +38,7 @@ guest_router = APIRouter(
     dependencies=[Depends(require_browser_header)],
 )
 viewer = require_project_role(minimum_role="viewer")
-editor = require_project_role(minimum_role="editor")
+editor = require_project_role(roles=("editor", "developer", "approver", "owner"))
 
 
 @guest_router.post("/open")

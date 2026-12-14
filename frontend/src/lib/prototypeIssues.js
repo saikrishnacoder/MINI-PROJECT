@@ -7,3 +7,7 @@ export function prototypeIssueLink(issue, screenId = issue.screen_id) {
   })
   return `../prototype?${query}`
 }
+
+export function prototypeRetestSearch(issue) {
+  return `?${new URLSearchParams({ baseline: issue.result_baseline_id, retest: issue.id })}`
+}

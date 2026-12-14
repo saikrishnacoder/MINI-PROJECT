@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
 from app.schemas.architecture import Detail, Label
 
@@ -107,6 +107,13 @@ class PrototypeIssueSummary(BaseModel):
     created_at: datetime
     change_id: uuid.UUID | None
     guest_feedback: bool = False
+
+    @model_serializer(mode="wrap")
+    def omit_member_source(self, handler):
+        result = handler(self)
+        if not self.guest_feedback:
+            result.pop("guest_feedback", None)
+        return result
 
 
 class CreatePrototypeShare(BaseModel):

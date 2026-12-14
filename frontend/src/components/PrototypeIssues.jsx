@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import FormField from './FormField.jsx'
-import { prototypeIssueLink } from '../lib/prototypeIssues.js'
+import { prototypeIssueLink, prototypeRetestSearch } from '../lib/prototypeIssues.js'
 
 export function PrototypeIssueForm({
   screen,
@@ -141,10 +141,7 @@ export default function PrototypeIssues({ query, canEdit, reported }) {
               )
             )}
             {issue.result_baseline_id && (
-              <Link
-                className="button"
-                to={`?baseline=${issue.result_baseline_id}&retest=${issue.id}`}
-              >
+              <Link className="button" to={prototypeRetestSearch(issue)}>
                 {issue.latest_retest?.outcome === 'passed'
                   ? 'View retest result'
                   : 'Retest affected flow'}

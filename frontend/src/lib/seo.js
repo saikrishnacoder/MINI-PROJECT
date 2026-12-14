@@ -22,6 +22,7 @@ export const publicPages = {
 export const privateTitles = {
   '/login': 'Sign in',
   '/register': 'Create an account',
+  '/join': 'Project invitation',
   '/trial': 'Review your brief',
   '/shared-prototype': 'Shared prototype',
   '/watch': 'Meridian 38',

@@ -69,6 +69,7 @@ class BaselineBlocker(BaseModel):
         "unresolved_clarification",
         "scope_unchanged",
         "stale_candidate",
+        "candidate_returned",
     ]
     message: str
     requirement_key: str | None = None
@@ -82,6 +83,7 @@ class BaselineCandidate(BaseModel):
     next_version: int
     manifest: BaselineManifest
     hash: str | None = None
+    review_comment: str | None = None
 
 
 class SealBaselineRequest(BaseModel):
@@ -90,6 +92,11 @@ class SealBaselineRequest(BaseModel):
     expected_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     expected_baseline_version: int | None = Field(default=None, ge=0)
     note: RequirementText | None = None
+
+
+class ReturnBaselineRequest(SealBaselineRequest):
+    expected_baseline_version: int = Field(ge=0)
+    note: RequirementText
 
 
 class BaselineResponse(BaseModel):
