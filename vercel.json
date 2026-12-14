@@ -7,6 +7,7 @@
       "installCommand": "npm ci",
       "outputDirectory": "dist",
       "rewrites": [
+        { "source": "/", "destination": "/index.html" },
         {
           "source": "/:page(product|ideas|privacy|start|login|register|join|trial|shared-prototype|watch|projects)",
           "destination": "/:page/index.html"

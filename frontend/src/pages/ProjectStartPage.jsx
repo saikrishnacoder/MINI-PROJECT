@@ -22,8 +22,8 @@ import '../styles/welcome.css'
 export default function ProjectStartPage() {
   const { search, state } = useLocation()
   const slug = new URLSearchParams(search).get('idea')
-  const preset = startupIdeas.find((item) => item.slug === slug)
-  const idea = preset ? { ...ideaDraft(preset), ideaSlug: slug } : null
+  const preset = startupIdeas.find((item) => item.slug === slug || item.legacySlug === slug)
+  const idea = preset ? { ...ideaDraft(preset), ideaSlug: preset.slug } : null
   return (
     <StartForm
       key={slug === null ? 'plain' : `idea:${slug}`}
@@ -184,7 +184,9 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
             >
               <option value="">Write your own brief</option>
               {startupIdeas.map((item) => (
-                <option key={item.slug} value={item.slug}>{item.title}</option>
+                <option key={item.slug} value={item.slug}>
+                  {item.title}
+                </option>
               ))}
             </select>
           </FormField>

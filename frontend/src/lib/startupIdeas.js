@@ -16,6 +16,7 @@ export const startupIdeas = [
   },
   {
     slug: 'neighborhood-requests',
+    legacySlug: 'neighborhood-service-requests',
     title: 'Neighborhood service requests',
     category: 'Civic tools',
     problem:
@@ -34,6 +35,7 @@ export const startupIdeas = [
   },
   {
     slug: 'appointment-waitlist',
+    legacySlug: 'cancellation-waitlist',
     title: 'Cancellation and waitlist manager',
     category: 'Small business',
     problem:
@@ -52,6 +54,7 @@ export const startupIdeas = [
   },
   {
     slug: 'ai-draft-review',
+    legacySlug: 'ai-draft-review-inbox',
     title: 'Team review inbox for AI drafts',
     category: 'Team productivity',
     problem:

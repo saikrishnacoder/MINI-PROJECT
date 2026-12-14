@@ -7,6 +7,7 @@ import { vi } from 'vitest'
 import App from './App.jsx'
 import { clearSession } from './api/client.js'
 import { saveProjectDraft } from './lib/projectStart.js'
+import { ideaDraft, startupIdeas } from './lib/startupIdeas.js'
 
 /**
  * @param {string[]} initialEntries
@@ -415,7 +416,9 @@ describe('App', () => {
     )
     await user.click(card.getByText('View workflow and first pilot'))
     expect(card.getByText(/Volunteers must be able to claim/)).toBeVisible()
-    await user.click(card.getByRole('link', { name: /Use idea/ }))
+    const link = card.getByRole('link', { name: /Use idea/ })
+    expect(link).toHaveAttribute('href', '/start?idea=food-rescue')
+    await user.click(link)
     expect(screen.getByLabelText('Project name')).toHaveValue('Food rescue pickup coordinator')
     expect(screen.getByLabelText('Project name')).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Use selected idea' }))
@@ -423,6 +426,31 @@ describe('App', () => {
     expect(screen.getByLabelText('Project brief').value).toContain(
       'Volunteers must be able to claim',
     )
+  })
+
+  it('prefills every public idea from its URL on a fresh visit and reload', () => {
+    for (const idea of startupIdeas) {
+      const expected = ideaDraft(idea)
+      for (const slug of [idea.slug, idea.legacySlug].filter(Boolean)) {
+        const url = `/start?idea=${slug}`
+        for (let visit = 0; visit < 2; visit += 1) {
+          const view = renderApp([url])
+          expect(screen.getByLabelText('Project name')).toHaveValue(expected.title)
+          expect(screen.getByLabelText('Project brief')).toHaveValue(expected.brief)
+          view.unmount()
+        }
+      }
+    }
+  })
+
+  it('opens a blank form for an unknown idea URL without erasing a saved draft', () => {
+    saveProjectDraft({ title: 'Keep this title', brief: 'Keep this brief.' })
+    const view = renderApp(['/start?idea=constructor'])
+    expect(screen.getByLabelText('Project name')).toHaveValue('')
+    expect(screen.getByLabelText('Project brief')).toHaveValue('')
+    view.unmount()
+    renderApp(['/start'])
+    expect(screen.getByLabelText('Project name')).toHaveValue('Keep this title')
   })
 
   it('saves homepage changes and reopens the edited map', async () => {
