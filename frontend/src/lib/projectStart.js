@@ -2,7 +2,7 @@ const draftKey = 'tenor.project-start.v1'
 const returnQuery = '?returnTo=project-start'
 let currentDraft
 
-export const projectStartPath = '/start'
+export const projectStartPath = '/'
 export const projectTrialPath = '/trial'
 export const projectStartSignIn = `/login${returnQuery}`
 export const projectBriefLimit = 20000

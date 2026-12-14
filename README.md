@@ -279,6 +279,8 @@ and loading, empty, and error states.
 Set `VITE_SITE_URL` to Tenor's public HTTPS origin before running `npm run build`.
 The build renders the public pages into HTML and generates `robots.txt` and `sitemap.xml`.
 Builds without a public origin use `noindex` for every page and omit the sitemap.
+The plain `/start` URL redirects to the homepage. Idea links keep their
+`/start?idea=…` URLs so a chosen brief survives a reload and can be shared.
 Serve the generated page directories first. Route nested `/projects/*` URLs to
 `app.html`, route `/api/*` to FastAPI, and serve `404.html` with HTTP 404 for unknown
 paths. Submit `/sitemap.xml` in Google Search Console after publishing the site.
@@ -289,9 +291,8 @@ homepage views and successful project creations in `tenor_engagement` log entrie
 
 ## Performance
 
-The browser loads workspace screens on demand. The landing illustration
-uses a CSS preview while the Three.js scene loads when it enters the
-viewport. Browsers that request data savings keep the CSS version.
+The browser loads workspace screens on demand. The architecture map and the
+`/watch` study show a lightweight preview until the visitor opens the 3D view.
 
 The project workspace requests 25 projects per page from
 `GET /api/v1/projects/page` and only fetches the next page when requested.

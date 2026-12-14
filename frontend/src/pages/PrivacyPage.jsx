@@ -6,11 +6,11 @@ import '../styles/privacy.css'
 
 export default function PrivacyPage() {
   return (
-    <div className="studio">
+    <div className="studio privacy-shell">
       <header className="studio-nav studio-wrap">
         <TenorBrand />
         <nav aria-label="Main navigation">
-          <Link to="/start">Start a project</Link>
+          <Link to="/">Start a project</Link>
         </nav>
       </header>
       <main className="studio-wrap privacy-page" id="main-content" tabIndex={-1}>
@@ -55,9 +55,10 @@ export default function PrivacyPage() {
         </p>
         <h2>Request limits</h2>
         <p>
-          To limit design requests, Tenor sends Upstash a coded identifier derived from your IP
-          address, along with a random request ID. The counter stores request times and expires one
-          minute after the last accepted request. It does not contain your name or brief.
+          To limit design requests, Tenor stores a coded identifier derived from your IP address and
+          recent request times in its database. The limit uses a rolling one-minute window. Expired
+          entries are cleared during routine cleanup. The quota record does not contain your name or
+          brief.
         </p>
         <h2>Service logs</h2>
         <p>

@@ -24,6 +24,14 @@
       }
     }
   },
+  "redirects": [
+    {
+      "source": "/start",
+      "destination": "/",
+      "permanent": true,
+      "missing": [{ "type": "query", "key": "idea" }]
+    }
+  ],
   "rewrites": [
     { "source": "/", "destination": { "service": "web", "path": "/index.html" } },
     { "source": "/api/v1/:path*", "destination": { "service": "api" } },

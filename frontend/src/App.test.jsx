@@ -26,6 +26,14 @@ function renderApp(initialEntries) {
   )
 }
 
+function stubDesignFetch(fetchDesign) {
+  vi.stubGlobal('fetch', (url, options) =>
+    url.endsWith('/analytics/events')
+      ? Promise.resolve(new Response(null, { status: 204 }))
+      : fetchDesign(url, options),
+  )
+}
+
 describe('App', () => {
   beforeEach(() => {
     window.localStorage.clear()
@@ -41,7 +49,7 @@ describe('App', () => {
 
   it('opens basic review with the existing brief without an AI request', async () => {
     const fetchApi = vi.fn()
-    vi.stubGlobal('fetch', fetchApi)
+    stubDesignFetch(fetchApi)
     const brief = 'Members need to reserve recording rooms from their phones.'
     saveProjectDraft({ title: 'Recording rooms', brief })
     renderApp(['/start'])
@@ -119,7 +127,7 @@ describe('App', () => {
     )
   })
 
-  it('uses the homepage canonical for the duplicate start URL and clears it on a private page', async () => {
+  it('keeps the canonical URL on the start redirect and clears it on a private page', async () => {
     vi.stubEnv('VITE_SITE_URL', 'https://tenor.example')
     vi.stubGlobal(
       'fetch',
@@ -143,6 +151,17 @@ describe('App', () => {
     )
   })
 
+  it('renders the watch preview before loading the interactive study', () => {
+    renderApp(['/watch'])
+    expect(screen.getByRole('heading', { level: 1, name: /the meridian is milled/i })).toBeVisible()
+    expect(screen.getByRole('img', { name: 'Meridian 38 dial' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Open 3D study' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.queryByRole('status', { name: 'Loading the watch' })).not.toBeInTheDocument()
+  })
+
   it('redirects a signed-out visitor from /projects to /login', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
     renderApp(['/projects'])
@@ -163,7 +182,7 @@ describe('App', () => {
     async (nameLength, briefLength) => {
       const user = userEvent.setup()
       const fetchApi = vi.fn()
-      vi.stubGlobal('fetch', fetchApi)
+      stubDesignFetch(fetchApi)
       renderApp(['/start'])
       const name = screen.getByLabelText('Project name')
       const brief = screen.getByLabelText('Project brief')
@@ -189,7 +208,7 @@ describe('App', () => {
     async (nameLength, briefLength) => {
       const user = userEvent.setup()
       const fetchApi = vi.fn().mockResolvedValue(Response.json({}))
-      vi.stubGlobal('fetch', fetchApi)
+      stubDesignFetch(fetchApi)
       const title = 'a'.repeat(nameLength)
       const brief = 'b'.repeat(briefLength)
       saveProjectDraft({ title: ` ${title} `, brief: ` ${brief} ` })
@@ -214,7 +233,7 @@ describe('App', () => {
       .fn()
       .mockReturnValueOnce(pending)
       .mockRejectedValueOnce(new TypeError('offline'))
-    vi.stubGlobal('fetch', fetchApi)
+    stubDesignFetch(fetchApi)
     renderApp(['/start'])
     const title = 'Recording rooms'
     const brief = 'Members need to reserve recording rooms quickly.'

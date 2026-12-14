@@ -154,7 +154,7 @@ export default function RegisterPage() {
           .
         </p>
         <p className="auth-switch">
-          <Link to="/start">{projectStartQuery ? 'Back to your brief' : 'Start a project'}</Link>
+          <Link to="/">{projectStartQuery ? 'Back to your brief' : 'Start a project'}</Link>
         </p>
       </div>
     </main>
