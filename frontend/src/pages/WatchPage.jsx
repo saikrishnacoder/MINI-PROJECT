@@ -1,17 +1,25 @@
-import WatchStage from '../three/WatchStage.jsx'
+import { lazy, Suspense, useState } from 'react'
+
+import WatchDial from '../three/WatchDial.jsx'
 import '../styles/watch.css'
 
-/**
- * Full-bleed macro hero. No application chrome: this is the first three seconds
- * of the site, not a section of the workspace.
- *
- * @returns {import('react').ReactElement}
- */
+const WatchStage = lazy(() => import('../three/WatchStage.jsx'))
+
 export default function WatchPage() {
+  const [show3d, setShow3d] = useState(false)
+
   return (
     <main className="watch-page" id="main-content" tabIndex={-1}>
       <section className="watch-hero" aria-label="Meridian 38 macro study">
-        <WatchStage />
+        <div className="watch-hero__stage" id="watch-study">
+          {show3d ? (
+            <Suspense fallback={<WatchDial message="Loading the 3D study…" />}>
+              <WatchStage />
+            </Suspense>
+          ) : (
+            <WatchDial />
+          )}
+        </div>
 
         <div className="watch-hero__top">
           <span className="watch-wordmark">Hora</span>
@@ -46,12 +54,22 @@ export default function WatchPage() {
           </dl>
         </div>
 
-        <p className="watch-hero__hint">Hover the crown to pull focus.</p>
+        <div className="watch-hero__controls">
+          <button
+            type="button"
+            className="watch-hero__toggle"
+            aria-expanded={show3d}
+            aria-controls="watch-study"
+            onClick={() => setShow3d((open) => !open)}
+          >
+            {show3d ? 'Close 3D study' : 'Open 3D study'}
+          </button>
+          {show3d && <p className="watch-hero__hint">Hover the crown to pull focus.</p>}
+        </div>
       </section>
 
       <footer className="watch-footer">
         <span>Hora Horlogerie</span>
-        <span>Rendered live in the browser</span>
       </footer>
     </main>
   )

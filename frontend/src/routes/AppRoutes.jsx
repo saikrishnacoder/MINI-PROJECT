@@ -12,6 +12,7 @@ import LoginPage from '../pages/LoginPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
 import ProjectStartPage from '../pages/ProjectStartPage.jsx'
 import ProjectTrialPage from '../pages/ProjectTrialPage.jsx'
+import WatchPage from '../pages/WatchPage.jsx'
 
 const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.jsx'))
 const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
@@ -22,7 +23,6 @@ const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'))
 const ProjectIdeasPage = lazy(() => import('../pages/ProjectIdeasPage.jsx'))
 const ProjectLayout = lazy(() => import('../pages/ProjectLayout.jsx'))
 const SharedPrototypePage = lazy(() => import('../pages/SharedPrototypePage.jsx'))
-const WatchPage = lazy(() => import('../pages/WatchPage.jsx'))
 
 const WORKSPACE_PAGES = {
   overview: lazy(() => import('../pages/ProjectOverviewPage.jsx')),
@@ -95,14 +95,17 @@ function PendingPage({ nested = false, session = false }) {
   )
 }
 
-function ProjectEntry() {
-  const { hash, search } = useLocation()
+function ProjectEntry({ legacy = false }) {
+  const { hash, search, state } = useLocation()
   if (
     hash === '#homepage-map' ||
     hash === '#workflow' ||
     new URLSearchParams(search).get('map') === 'save'
   ) {
     return <Navigate to={{ pathname: '/product', search, hash }} replace />
+  }
+  if (legacy && !new URLSearchParams(search).has('idea')) {
+    return <Navigate to={{ pathname: '/', search, hash }} state={state} replace />
   }
   return <ProjectStartPage />
 }
@@ -125,7 +128,7 @@ export default function AppRoutes() {
       <Route path="/product" element={<HomePage />} />
       <Route path="/ideas" element={<IdeaLibraryPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path="/start" element={<ProjectStartPage />} />
+      <Route path="/start" element={<ProjectEntry legacy />} />
       <Route path="/trial" element={<ProjectTrialPage />} />
       <Route
         path="/shared-prototype"
@@ -184,14 +187,7 @@ export default function AppRoutes() {
           )
         })}
       </Route>
-      <Route
-        path="/watch"
-        element={
-          <Suspense fallback={<PendingPage />}>
-            <WatchPage />
-          </Suspense>
-        }
-      />
+      <Route path="/watch" element={<WatchPage />} />
       <Route
         path="*"
         element={
@@ -205,7 +201,7 @@ export default function AppRoutes() {
                 <Link to="/" className="button button--primary">
                   Go home
                 </Link>
-                <Link to="/start" className="button">
+                <Link to="/" className="button">
                   Start a project
                 </Link>
               </div>

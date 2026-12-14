@@ -66,7 +66,7 @@ export default function HomePage() {
             </p>
             <div className="studio-actions">
               <Button asChild>
-                <Link to="/start">
+                <Link to="/">
                   Start a project <ArrowUpRight size={18} aria-hidden="true" />
                 </Link>
               </Button>
@@ -87,7 +87,7 @@ export default function HomePage() {
               change tracking.
             </p>
             <Button asChild variant="outline">
-              <Link to="/start">
+              <Link to="/">
                 Write a brief <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </Button>
@@ -107,7 +107,7 @@ export default function HomePage() {
       </main>
       <footer className="studio-footer studio-wrap">
         <TenorBrand />
-        <Link to="/start">
+        <Link to="/">
           Start a project <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </footer>

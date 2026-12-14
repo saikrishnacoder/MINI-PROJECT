@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { createProgressTracker, HERO_STAGES } from './preload/progress.js'
 import { degradeTier, detectQuality } from './quality.js'
+import WatchDial from './WatchDial.jsx'
 import WatchPreloader from './WatchPreloader.jsx'
 import WatchScene from './WatchScene.jsx'
 
@@ -218,19 +219,7 @@ export default function WatchStage() {
 
   return (
     <div className="watch-stage" data-ready={ready} data-failed={failed} ref={hostRef}>
-      {failed ? (
-        <div className="watch-stage__fallback" role="img" aria-label="Meridian 38 dial">
-          <svg viewBox="0 0 200 200" aria-hidden="true">
-            <circle cx="100" cy="100" r="88" />
-            <circle cx="100" cy="100" r="72" />
-            <line x1="100" y1="100" x2="100" y2="24" className="fallback-meridian" />
-            <line x1="100" y1="100" x2="48" y2="100" className="fallback-hand" />
-            <line x1="100" y1="100" x2="100" y2="44" className="fallback-hand" />
-            <circle cx="100" cy="100" r="4" className="fallback-hub" />
-          </svg>
-          <p>This device cannot render the 3D study.</p>
-        </div>
-      ) : null}
+      {failed && <WatchDial message="This device cannot render the 3D study." />}
 
       <WatchPreloader percent={percent} done={ready || failed} failed={failed} />
 
