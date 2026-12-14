@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { openMapSignIn, readPendingMap } from '../lib/accountMap.js'
 import { boundMapPosition, defaultNodePosition } from '../lib/architecture.js'
 import { loadGuestMap, saveGuestMap } from '../lib/guestMap.js'
+import { trackEvent } from '../lib/analytics.js'
 import { useAccountMap } from '../lib/useAccountMap.js'
 import { Button } from './ui/Button.jsx'
 
@@ -187,9 +188,11 @@ export default function HomepageMap({ onAccountStatus }) {
     if (!validateNames()) return
     try {
       saveGuestMap(model, positions)
+      trackEvent('map_local_save_succeeded')
       setMap((state) => ({ ...state, saved: true }))
       setFeedback('Map saved in this browser.')
     } catch {
+      trackEvent('map_local_save_failed')
       setFeedback('Browser storage is unavailable. Your changes are still open here.')
     }
   }
@@ -204,7 +207,7 @@ export default function HomepageMap({ onAccountStatus }) {
       }}
     >
       <div className="homepage-map-header">
-        <h2 id="homepage-map-heading">
+        <h2 id="homepage-map-heading" tabIndex={-1}>
           <Box size={17} aria-hidden="true" /> Architecture map
         </h2>
         <div className="homepage-map-actions">
@@ -254,7 +257,10 @@ export default function HomepageMap({ onAccountStatus }) {
           size="small"
           aria-expanded={showScene}
           aria-controls="homepage-map-viewport"
-          onClick={() => setShowScene((visible) => !visible)}
+          onClick={() => {
+            if (!showScene) trackEvent('map_opened')
+            setShowScene(!showScene)
+          }}
         >
           <Box size={15} aria-hidden="true" /> {showScene ? 'Hide 3D map' : 'Open 3D map'}
         </Button>

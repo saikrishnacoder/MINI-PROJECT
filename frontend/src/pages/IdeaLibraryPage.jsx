@@ -25,7 +25,7 @@ export default function IdeaLibraryPage() {
             <p>Pick a workflow you could build and turn it into an editable project brief.</p>
           </div>
           <Button asChild variant="outline">
-            <Link to="/start">
+            <Link to="/">
               Bring your own brief <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </Button>

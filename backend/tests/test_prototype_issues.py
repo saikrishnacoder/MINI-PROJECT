@@ -1,6 +1,6 @@
 """A prototype issue can be promoted once and retains its tested screen evidence."""
 
-from test_architecture import client, create_scope
+from test_architecture import add_developer, client, create_scope
 from test_baselines import register
 from test_changes import create_model
 
@@ -150,7 +150,7 @@ def test_flagged_screen_survives_prototype_edits_and_informs_change_impact():
     updated_architecture["model"]["nodes"][0]["responsibility"] = "Display the deposit amount."
     revised = client.post(
         revisions_path,
-        headers=owner,
+        headers=add_developer(project_id),
         json={
             "baseline_id": result_baseline_id,
             "expected_revision": 1,

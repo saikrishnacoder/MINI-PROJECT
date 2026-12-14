@@ -1,11 +1,17 @@
+.privacy-shell {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+.privacy-shell .tenor-brand {
+  font-family: inherit;
+}
 .privacy-page {
-  max-width: 68ch;
+  max-width: 44rem;
   padding-block: clamp(2rem, 6vw, 5rem);
   line-height: 1.65;
 }
 .privacy-page h1,
 .privacy-page h2 {
-  font-family: var(--font-display);
+  font-family: inherit;
   line-height: 1.2;
 }
 .privacy-page h1 {
@@ -19,8 +25,7 @@
   margin-top: 0.75rem;
   color: var(--studio-muted);
 }
-.studio .privacy-page a:not(.ui-button),
-.studio #ai-note a {
+.studio .privacy-page a:not(.ui-button) {
   color: var(--studio-lime);
   text-decoration: underline;
   text-underline-offset: 0.2em;

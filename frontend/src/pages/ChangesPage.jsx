@@ -7,6 +7,7 @@ import ChangeImpactReport from '../components/ChangeImpactReport.jsx'
 import ChangeDiscussion from '../components/ChangeDiscussion.jsx'
 import ChangeProposalEditor from '../components/ChangeProposalEditor.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import CursorPagination from '../components/CursorPagination.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import PrototypeIssueSource from '../components/PrototypeIssueSource.jsx'
@@ -23,6 +24,7 @@ export default function ChangesPage({ impact = false }) {
   const [decisionNote, setDecisionNote] = useState('')
   const [recommendation, setRecommendation] = useState('')
   const [confirm, setConfirm] = useState(null)
+  const [cursors, setCursors] = useState([null])
   const queryClient = useQueryClient()
   const root = `/projects/${projectId}`
   const path = `${root}/changes`
@@ -36,13 +38,20 @@ export default function ChangesPage({ impact = false }) {
   })
   const issue = issueQuery.data
   const listKey = ['change-requests', projectId]
-  const list = useQuery({ queryKey: listKey, queryFn: () => api.get(path), staleTime: 0 })
+  const cursor = cursors.at(-1)
+  const list = useQuery({
+    queryKey: [...listKey, cursor],
+    queryFn: () => api.get(`${path}/page${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`),
+    placeholderData: (previous) => previous,
+    staleTime: 0,
+  })
+  const items = list.data?.items ?? []
   const baselineQuery = useQuery({
     queryKey: ['baselines', projectId],
     queryFn: () => api.get(`${root}/baselines`),
     staleTime: 0,
   })
-  const selectedId = issueId ? null : (selection.get('change') ?? list.data?.[0]?.id)
+  const selectedId = issueId ? null : (selection.get('change') ?? items[0]?.id)
   const detail = useQuery({
     queryKey: ['change-request', projectId, selectedId],
     queryFn: () => api.get(`${path}/${selectedId}`),
@@ -126,7 +135,7 @@ export default function ChangesPage({ impact = false }) {
   const currentBaseline = request?.source_baseline_id === activeBaseline?.id
 
   function selectRequest(id) {
-    setSelection({ change: id })
+    setSelection(id ? { change: id } : {})
     setEditing(null)
     setDecisionNote('')
     setRecommendation('')
@@ -243,26 +252,48 @@ export default function ChangesPage({ impact = false }) {
           to draft this change.
         </p>
       )}
-      {list.data?.length > 0 && (
+      {(items.length > 0 || cursors.length > 1) && (
         <section className="panel stack" aria-label="Select a proposal">
-          <FormField id="change-selection" label="Change request">
-            <select
-              className="field-control"
-              value={selectedId ?? ''}
-              onChange={(event) => selectRequest(event.target.value)}
-            >
-              {!list.data.some((item) => item.id === selectedId) && (
-                <option value="" disabled>
-                  Choose a change request
-                </option>
-              )}
-              {list.data.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {changeCode(item.number)} · {item.description}
-                </option>
-              ))}
-            </select>
-          </FormField>
+          {items.length > 0 && (
+            <FormField id="change-selection" label="Change request">
+              <select
+                className="field-control"
+                value={selectedId ?? ''}
+                onChange={(event) => selectRequest(event.target.value)}
+              >
+                {!items.some((item) => item.id === selectedId) && (
+                  <option value={selectedId ?? ''} disabled>
+                    {request
+                      ? `${changeCode(request.number)} · ${request.description}`
+                      : selectedId
+                        ? 'Selected change request'
+                        : 'Choose a change request'}
+                  </option>
+                )}
+                {items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {changeCode(item.number)} · {item.description}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+          )}
+          {!issueId && (
+            <CursorPagination
+              label="Change request pages"
+              page={cursors.length}
+              nextCursor={list.data?.next_cursor}
+              busy={list.isPlaceholderData}
+              onPrevious={() => {
+                setCursors((current) => current.slice(0, -1))
+                selectRequest(null)
+              }}
+              onNext={(next) => {
+                setCursors((current) => [...current, next])
+                selectRequest(null)
+              }}
+            />
+          )}
         </section>
       )}
       {!impact && !editing && !issueId && (
@@ -295,7 +326,7 @@ export default function ChangesPage({ impact = false }) {
           )}
         </>
       )}
-      {impact && list.data?.length === 0 && (
+      {impact && list.isSuccess && items.length === 0 && cursors.length === 1 && (
         <p>
           <Link to="../changes">Create a change request</Link> to analyze its impact.
         </p>

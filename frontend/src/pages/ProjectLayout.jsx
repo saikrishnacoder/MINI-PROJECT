@@ -56,7 +56,9 @@ export default function ProjectLayout() {
         <nav aria-label="Project sections">
           <p className="nav-label">Project sections</p>
           <div className="nav-group">
-            {PROJECT_SECTIONS.map((section) => (
+            {PROJECT_SECTIONS.filter(
+              ({ slug }) => slug !== 'settings' || project?.role === 'owner',
+            ).map((section) => (
               <NavLink
                 key={section.slug}
                 className="nav-link"

@@ -26,7 +26,7 @@ export default function ProjectIdeaCard({ idea }) {
         <Link
           className="button button--primary"
           aria-label={`Use idea: ${idea.title}`}
-          to={idea.slug ? `${projectStartPath}?idea=${encodeURIComponent(idea.slug)}` : projectStartPath}
+          to={idea.slug ? `/start?idea=${encodeURIComponent(idea.slug)}` : projectStartPath}
           state={idea.slug ? undefined : { idea: ideaDraft(idea) }}
         >
           Use idea <ArrowRight size={15} aria-hidden="true" />

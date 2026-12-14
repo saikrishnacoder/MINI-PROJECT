@@ -22,6 +22,12 @@ class Event(BaseModel):
         "trial_audit_run",
         "trial_impact_viewed",
         "project_created",
+        "map_opened",
+        "map_local_save_succeeded",
+        "map_local_save_failed",
+        "map_account_save_started",
+        "map_account_save_succeeded",
+        "map_account_save_failed",
     ]
 
 

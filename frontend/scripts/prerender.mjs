@@ -11,6 +11,7 @@ const origin = siteOrigin(loadEnv('production', cwd(), 'VITE_SITE_URL').VITE_SIT
 const template = await readFile(resolve(directory, 'index.html'), 'utf8')
 const metadataBlock = /<!-- tenor:metadata -->[\s\S]*?<!-- \/tenor:metadata -->/
 const appRoot = '<div id="root"></div>'
+const hydratedPages = new Set(['/privacy', '/watch'])
 if (!metadataBlock.test(template) || !template.includes(appRoot)) {
   throw new Error('The build template is missing its metadata markers or application root.')
 }
@@ -58,7 +59,10 @@ function documentFor(path, content = '') {
   }
   return template
     .replace(metadataBlock, () => metadata.join('\n    '))
-    .replace(appRoot, () => `<div id="root">${content}</div>`)
+    .replace(
+      appRoot,
+      () => `<div id="root"${hydratedPages.has(path) ? ' data-hydrate' : ''}>${content}</div>`,
+    )
 }
 
 async function writePage(path, content) {
@@ -71,17 +75,22 @@ env.NODE_ENV = 'production'
 const server = await createServer({
   mode: 'production',
   server: { middlewareMode: true, watch: null, ws: false },
+  optimizeDeps: { noDiscovery: true, include: [] },
+  resolve: { alias: { 'react-router-dom': 'react-router' } },
 })
 try {
   const { default: renderPublicPage } = await server.ssrLoadModule('/src/renderPublicPage.jsx')
-  for (const path of Object.keys(publicPages)) {
-    await writePage(path, renderPublicPage(path))
+  for (const path of new Set([...Object.keys(publicPages), ...hydratedPages])) {
+    const requestPath = path === '/start' ? '/start?idea=' : path
+    await writePage(path, renderPublicPage(requestPath))
   }
 } finally {
   await server.close()
 }
 
-for (const path of Object.keys(privateTitles)) await writePage(path)
+for (const path of Object.keys(privateTitles)) {
+  if (!hydratedPages.has(path)) await writePage(path)
+}
 await writeFile(resolve(directory, 'app.html'), documentFor('/projects'))
 await writeFile(
   resolve(directory, '404.html'),

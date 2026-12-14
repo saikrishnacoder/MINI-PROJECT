@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client.js'
 import { homeMap, saveMapSignIn, setPendingMap } from './accountMap.js'
 import { defaultNodePosition } from './architecture.js'
+import { trackEvent } from './analytics.js'
 
 const path = '/account/map'
 
@@ -38,7 +39,10 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
   const inFlight = useRef(false)
 
   useEffect(() => {
-    if (hash === '#homepage-map') document.getElementById('homepage-map')?.scrollIntoView?.()
+    if (hash === '#homepage-map') {
+      document.getElementById('homepage-map')?.scrollIntoView?.()
+      document.getElementById('homepage-map-heading')?.focus({ preventScroll: true })
+    }
   }, [hash])
 
   useEffect(() => {
@@ -68,6 +72,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
         setBusy(true)
         try {
           const saved = await saveSnapshot(current, pending, 0)
+          trackEvent('map_account_save_succeeded')
           if (!active) return
           setVersion(saved.version)
           if (!editing.current) restore(fromSnapshot(saved.map))
@@ -83,6 +88,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
             const latest = await api.get(path)
             if (active && latest.account_id === current.account_id) setConflict(latest)
           } else {
+            trackEvent('map_account_save_failed')
             throw error
           }
         } finally {
@@ -118,6 +124,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
       return
     }
     inFlight.current = true
+    trackEvent('map_account_save_started')
     setBusy(true)
     const revision = editing.current
     let current = account
@@ -140,6 +147,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
         return
       }
       const saved = await saveSnapshot(current, draft, replace ? conflict.version : version)
+      trackEvent('map_account_save_succeeded')
       setAccount(saved)
       setVersion(saved.version)
       setConflict(null)
@@ -154,6 +162,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
           : 'Map saved. Save again to include your latest edits.',
       )
     } catch (error) {
+      trackEvent('map_account_save_failed')
       if (error.status === 409) {
         try {
           const latest = await api.get(path)

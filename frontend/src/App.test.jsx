@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 
 import App from './App.jsx'
-import { clearSession } from './api/client.js'
+import { clearSession, saveSession } from './api/client.js'
 import { saveProjectDraft } from './lib/projectStart.js'
 import { ideaDraft, startupIdeas } from './lib/startupIdeas.js'
 
@@ -26,6 +26,14 @@ function renderApp(initialEntries) {
   )
 }
 
+function stubDesignFetch(fetchDesign) {
+  vi.stubGlobal('fetch', (url, options) =>
+    url.endsWith('/analytics/events')
+      ? Promise.resolve(new Response(null, { status: 204 }))
+      : fetchDesign(url, options),
+  )
+}
+
 describe('App', () => {
   beforeEach(() => {
     window.localStorage.clear()
@@ -37,6 +45,52 @@ describe('App', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
+  })
+
+  it('opens basic review with the existing brief without an AI request', async () => {
+    const fetchApi = vi.fn()
+    stubDesignFetch(fetchApi)
+    const brief = 'Members need to reserve recording rooms from their phones.'
+    saveProjectDraft({ title: 'Recording rooms', brief })
+    renderApp(['/start'])
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Continue with basic review' }))
+    expect(await screen.findByRole('heading', { name: 'Review your brief' })).toBeVisible()
+    expect(
+      within(screen.getByRole('region', { name: 'Your brief' })).getByText(brief),
+    ).toBeVisible()
+    expect(fetchApi).not.toHaveBeenCalled()
+  })
+
+  it('keeps the invitation through an account switch and sends it on acceptance', async () => {
+    const code = 'a'.repeat(43)
+    const accept = vi.fn()
+    saveSession('other@example.com')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, options) => {
+        if (url.endsWith('/auth/session') && options.method === 'DELETE')
+          return new Response(null, { status: 204 })
+        if (url.endsWith('/auth/session') && options.method === 'POST')
+          return Response.json({ email: 'invitee@example.com' })
+        if (url.endsWith('/invitations/accept')) {
+          accept(JSON.parse(options.body))
+          return Response.json({ detail: 'Invitation already accepted.' }, { status: 409 })
+        }
+        throw new Error(`Unexpected request to ${url}`)
+      }),
+    )
+    renderApp([`/join#${code}`])
+    const user = userEvent.setup()
+    expect(await screen.findByText('other@example.com')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Switch account' }))
+    await user.type(await screen.findByLabelText('Email'), 'invitee@example.com')
+    await user.type(screen.getByLabelText('Password'), 'test-password')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByText('invitee@example.com')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Accept project invitation' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invitation already accepted.')
+    expect(accept).toHaveBeenCalledWith({ code })
   })
 
   it('shows the sign-in page at /login', () => {
@@ -73,7 +127,7 @@ describe('App', () => {
     )
   })
 
-  it('uses the homepage canonical for the duplicate start URL and clears it on a private page', async () => {
+  it('keeps the canonical URL on the start redirect and clears it on a private page', async () => {
     vi.stubEnv('VITE_SITE_URL', 'https://tenor.example')
     vi.stubGlobal(
       'fetch',
@@ -97,6 +151,17 @@ describe('App', () => {
     )
   })
 
+  it('renders the watch preview before loading the interactive study', () => {
+    renderApp(['/watch'])
+    expect(screen.getByRole('heading', { level: 1, name: /the meridian is milled/i })).toBeVisible()
+    expect(screen.getByRole('img', { name: 'Meridian 38 dial' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Open 3D study' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.queryByRole('status', { name: 'Loading the watch' })).not.toBeInTheDocument()
+  })
+
   it('redirects a signed-out visitor from /projects to /login', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
     renderApp(['/projects'])
@@ -117,7 +182,7 @@ describe('App', () => {
     async (nameLength, briefLength) => {
       const user = userEvent.setup()
       const fetchApi = vi.fn()
-      vi.stubGlobal('fetch', fetchApi)
+      stubDesignFetch(fetchApi)
       renderApp(['/start'])
       const name = screen.getByLabelText('Project name')
       const brief = screen.getByLabelText('Project brief')
@@ -143,7 +208,7 @@ describe('App', () => {
     async (nameLength, briefLength) => {
       const user = userEvent.setup()
       const fetchApi = vi.fn().mockResolvedValue(Response.json({}))
-      vi.stubGlobal('fetch', fetchApi)
+      stubDesignFetch(fetchApi)
       const title = 'a'.repeat(nameLength)
       const brief = 'b'.repeat(briefLength)
       saveProjectDraft({ title: ` ${title} `, brief: ` ${brief} ` })
@@ -168,7 +233,7 @@ describe('App', () => {
       .fn()
       .mockReturnValueOnce(pending)
       .mockRejectedValueOnce(new TypeError('offline'))
-    vi.stubGlobal('fetch', fetchApi)
+    stubDesignFetch(fetchApi)
     renderApp(['/start'])
     const title = 'Recording rooms'
     const brief = 'Members need to reserve recording rooms quickly.'
@@ -281,7 +346,19 @@ describe('App', () => {
       }
       if (url.endsWith('/projects/recording-rooms')) return Response.json(savedProject)
       if (url.endsWith('/requirements/from-trial')) return Response.json({ created_count: 2 })
-      if (url.endsWith('/projects/recording-rooms/requirements')) return Response.json([])
+      if (
+        new URL(url, 'http://localhost').pathname.endsWith(
+          '/projects/recording-rooms/requirements/page',
+        )
+      ) {
+        return Response.json({
+          items: [],
+          next_cursor: null,
+          active_count: 0,
+          pending_count: 0,
+          next_pending_ids: [],
+        })
+      }
       if (url.endsWith('/projects/recording-rooms/suggestions')) return Response.json([])
       if (url.endsWith('/projects/recording-rooms/intake')) {
         expect(JSON.parse(options.body)).toEqual({ text: reviewed })

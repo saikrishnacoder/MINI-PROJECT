@@ -250,18 +250,19 @@ The guest design form and `POST /api/v1/trial/design` use the same rules in
 After trimming, the project name must contain 3–80 characters and the brief
 40–5,000 characters. Invalid input returns HTTP 400 before any Gemini call.
 
-Set both `UPSTASH_REDIS_REST_URL` (HTTPS) and `UPSTASH_REDIS_REST_TOKEN`
-(write access) in the API environment before deploying or enabling guest
-designs. Keep them out of Vite variables. FastAPI calls Upstash over HTTPS.
+Apply the database migrations before deploying. The guest design quota uses
+Postgres by default in production. To use Upstash instead, set both
+`UPSTASH_REDIS_REST_URL` (HTTPS) and `UPSTASH_REDIS_REST_TOKEN` (write access)
+in the API environment. Keep the token out of Vite variables.
 The limit is five requests per client IP in a rolling 60-second window,
 including invalid submissions. HTTP 429 includes a `Retry-After` delay.
 Vercel uses its platform forwarding header. Other hosts use the ASGI client
 address, so configure the server to trust only your reverse proxy.
 
-If either setting is missing or Redis is unavailable, the design endpoint
-returns HTTP 503 without calling Gemini. Only local development and tests
-outside Vercel use an in-memory window when both settings are absent.
-The basic review remains available after a failed design request.
+A partial Upstash configuration or an unavailable quota store returns HTTP 503
+before calling Gemini. Local development and tests outside Vercel use an
+in-memory window when both Upstash settings are absent. The basic review is
+available directly on the form and preserves the brief without calling Gemini.
 
 The authentication rate limit counts requests per client IP and API worker.
 For a multi-worker deployment, enforce a shared limit at the reverse proxy
@@ -278,6 +279,8 @@ and loading, empty, and error states.
 Set `VITE_SITE_URL` to Tenor's public HTTPS origin before running `npm run build`.
 The build renders the public pages into HTML and generates `robots.txt` and `sitemap.xml`.
 Builds without a public origin use `noindex` for every page and omit the sitemap.
+The plain `/start` URL redirects to the homepage. Idea links keep their
+`/start?idea=…` URLs so a chosen brief survives a reload and can be shared.
 Serve the generated page directories first. Route nested `/projects/*` URLs to
 `app.html`, route `/api/*` to FastAPI, and serve `404.html` with HTTP 404 for unknown
 paths. Submit `/sitemap.xml` in Google Search Console after publishing the site.
@@ -288,9 +291,8 @@ homepage views and successful project creations in `tenor_engagement` log entrie
 
 ## Performance
 
-The browser loads workspace screens on demand. The landing illustration
-uses a CSS preview while the Three.js scene loads when it enters the
-viewport. Browsers that request data savings keep the CSS version.
+The browser loads workspace screens on demand. The architecture map and the
+`/watch` study show a lightweight preview until the visitor opens the 3D view.
 
 The project workspace requests 25 projects per page from
 `GET /api/v1/projects/page` and only fetches the next page when requested.

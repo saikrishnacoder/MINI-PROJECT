@@ -13,7 +13,13 @@ function previewPages() {
     configurePreviewServer(server) {
       server.middlewares.use(async (request, response, next) => {
         if (!['GET', 'HEAD'].includes(request.method)) return next()
-        const path = new URL(request.url, 'http://localhost').pathname.replace(/\/+$/, '') || '/'
+        const url = new URL(request.url, 'http://localhost')
+        const path = url.pathname.replace(/\/+$/, '') || '/'
+        if (path === '/start' && !url.searchParams.has('idea')) {
+          response.statusCode = 308
+          response.setHeader('Location', `/${url.search}`)
+          return response.end()
+        }
         if (
           path === '/api' ||
           path.startsWith('/api/') ||
