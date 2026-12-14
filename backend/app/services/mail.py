@@ -1,8 +1,10 @@
 """SMTP transport for invitations and workspace notifications."""
 
 import logging
+import re
 import smtplib
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 from ssl import create_default_context
 
 from app.config import Settings
@@ -15,6 +17,8 @@ def send_email(settings: Settings, email: str, subject: str, body: str) -> None:
     message["From"] = settings.invitation_from
     message["To"] = email
     message["Subject"] = subject
+    message["Date"] = formatdate(usegmt=True)
+    message["Message-ID"] = make_msgid(domain=message["From"].addresses[0].domain)
     message.set_content(body)
 
     stage = "connect"
@@ -35,11 +39,28 @@ def send_email(settings: Settings, email: str, subject: str, body: str) -> None:
         code = getattr(exc, "smtp_code", None)
         if isinstance(exc, smtplib.SMTPRecipientsRefused):
             code = next((code for code, _ in exc.recipients.values()), None)
+        raw_reply = getattr(exc, "smtp_error", b"")
+        reply = (
+            raw_reply.decode("ascii", errors="ignore").lower()
+            if isinstance(raw_reply, bytes)
+            else ""
+        )
+        enhanced = re.search(r"\b[245]\.\d{1,3}\.\d{1,3}\b", reply)
+        reason = next(
+            (
+                tag
+                for tag in ("message-id", "sender", "recipient", "sandbox", "relay", "spam")
+                if tag in reply
+            ),
+            "unknown",
+        )
         logger.warning(
-            "SMTP failed stage=%s error=%s code=%s",
+            "SMTP failed stage=%s error=%s code=%s enhanced=%s reason=%s",
             stage,
             type(exc).__name__,
             code if isinstance(code, int) else "unavailable",
+            enhanced.group() if enhanced else "unavailable",
+            reason,
         )
         raise
     finally:
