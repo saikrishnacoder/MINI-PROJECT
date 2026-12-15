@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Box } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileText,
+  GitPullRequest,
+  Layers,
+  LockKeyhole,
+  RotateCcw,
+} from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { api, getSessionEmail } from '../api/client.js'
@@ -10,6 +18,7 @@ import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
 import { briefCharacterCount, briefRules, briefSchema, designSchema } from '../lib/brief.js'
+import { demoProjectPath } from '../lib/demoProject.js'
 import {
   projectStartPath,
   projectTrialPath,
@@ -19,6 +28,7 @@ import {
 import { ideaDraft, startupIdeas } from '../lib/startupIdeas.js'
 import '../styles/project-start.css'
 import '../styles/welcome.css'
+import '../styles/brief-studio.css'
 
 export default function ProjectStartPage() {
   const { search, state } = useLocation()
@@ -57,6 +67,115 @@ function GeminiDraftStatus() {
         <span />
       </div>
     </div>
+  )
+}
+
+const outcomes = [
+  { title: 'Requirements', description: 'Define what to build', icon: Layers },
+  { title: 'Baseline', description: 'Record approved scope', icon: LockKeyhole },
+  { title: 'Change impact', description: 'Trace what needs review', icon: GitPullRequest },
+]
+const previewLabels = {
+  complete: 'Design ready to review',
+  drafting: 'Drafting the design',
+  failed: 'Draft needs a retry',
+  ready: 'Ready to draft',
+  empty: 'Waiting for a complete brief',
+}
+
+const BriefAssembly = lazy(() =>
+  import('../three/BriefAssemblyScene.jsx').catch(() => ({ default: () => null })),
+)
+
+function BriefPreview({ title, status }) {
+  const [motion, setMotion] = useState(false)
+  const [use3D, setUse3D] = useState(false)
+  const [replay, setReplay] = useState(0)
+
+  useEffect(() => {
+    const preference = window.matchMedia?.('(prefers-reduced-motion: no-preference)')
+    const desktop = window.matchMedia?.('(min-width: 921px) and (pointer: fine)')
+    if (!preference || !desktop) return
+    let frame
+
+    function update() {
+      cancelAnimationFrame(frame)
+      setMotion(preference.matches)
+      if (
+        preference.matches &&
+        desktop.matches &&
+        window.WebGL2RenderingContext &&
+        window.ResizeObserver &&
+        window.IntersectionObserver &&
+        !navigator.connection?.saveData
+      ) {
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => setUse3D(true))
+        })
+      } else {
+        setUse3D(false)
+      }
+    }
+
+    update()
+    preference.addEventListener('change', update)
+    desktop.addEventListener('change', update)
+    return () => {
+      cancelAnimationFrame(frame)
+      preference.removeEventListener('change', update)
+      desktop.removeEventListener('change', update)
+    }
+  }, [])
+
+  return (
+    <figure className="brief-preview" data-state={status}>
+      <div className="brief-preview-grid" aria-hidden="true" />
+      <div className="brief-preview-source">
+        <FileText size={20} aria-hidden="true" />
+        <div>
+          <span>Project brief</span>
+          <strong>{title.trim() || 'Untitled project'}</strong>
+        </div>
+      </div>
+      <div className="brief-preview-stage" data-depth={use3D || undefined}>
+        {use3D && (
+          <Suspense fallback={null}>
+            <BriefAssembly status={status} replay={replay} />
+          </Suspense>
+        )}
+        <div className="brief-preview-flow" key={`${status}:${replay}`}>
+          <div className="brief-preview-wire" aria-hidden="true">
+            <i />
+          </div>
+          <ul className="brief-preview-outcomes">
+            {outcomes.map(({ title, description, icon: Icon }) => (
+              <li key={title}>
+                <Icon size={18} aria-hidden="true" />
+                <strong>{title}</strong>
+                <span>{description}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <figcaption>
+        <span className="brief-preview-state">{previewLabels[status]}</span>
+        <span className="brief-preview-actions">
+          {motion && (
+            <button
+              className="brief-preview-replay"
+              type="button"
+              onClick={() => setReplay((value) => value + 1)}
+            >
+              <RotateCcw size={14} aria-hidden="true" /> Replay animation
+            </button>
+          )}
+          <Link to={demoProjectPath}>
+            See it in action <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </span>
+      </figcaption>
+    </figure>
   )
 }
 
@@ -110,6 +229,14 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
   const briefError = fieldError('brief')
   const empty = !draft.title.trim() && !draft.brief.trim()
   const writingState = titleError || briefError ? 'invalid' : empty ? 'empty' : 'writing'
+  const titleCount = briefCharacterCount(draft.title)
+  const briefCount = briefCharacterCount(draft.brief)
+  const isReady =
+    !needsChoice &&
+    titleCount >= briefRules.title.min &&
+    titleCount <= briefRules.title.max &&
+    briefCount >= briefRules.brief.min &&
+    briefCount <= briefRules.brief.max
   const draftState = generate.isPending
     ? 'drafting'
     : generate.isError
@@ -117,6 +244,8 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
       : draft.design
         ? 'ready'
         : null
+  const previewState =
+    draftState === 'ready' ? 'complete' : (draftState ?? (isReady ? 'ready' : 'empty'))
 
   function fieldError(field) {
     if (!touched[field] && !errors[field]) return undefined
@@ -173,11 +302,12 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
   }
 
   return (
-    <div className="studio">
+    <div className="studio brief-studio">
       <header className="studio-nav studio-wrap">
         <TenorBrand />
         <nav aria-label="Main navigation">
           <Link to="/product">How Tenor works</Link>
+          <Link to="/ideas">Startup ideas</Link>
           {signedIn && (
             <Button asChild variant="outline" size="small">
               <Link to="/projects">
@@ -187,37 +317,31 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
           )}
         </nav>
       </header>
-      <main className="project-start studio-wrap" id="main-content" tabIndex={-1}>
-        <ProjectStartStepper
-          step={draftState ? 'Draft' : 'Write'}
-          state={draftState ?? writingState}
-        />
-        <section className="project-start-intro" aria-labelledby="project-start-heading">
-          <h1 id="project-start-heading">Start a project</h1>
+      <main className="brief-studio-layout studio-wrap" id="main-content" tabIndex={-1}>
+        <section className="brief-studio-intro" aria-labelledby="project-start-heading">
+          <h1 id="project-start-heading">Start with a clear brief.</h1>
           <p>
-            Describe what you want to build. Use an early idea, a client brief, or requirements your
-            team already has.
+            Capture the people, the goal, and the constraints. Tenor carries that brief into
+            requirements, approved scope, and the changes you’ll need to trace.
           </p>
-          <div className="form-actions">
-            <Button asChild variant="outline">
-              <Link to="/product#homepage-map">
-                <Box size={16} aria-hidden="true" /> Edit the 3D map
-              </Link>
-            </Button>
-            <Link to="/ideas" className="project-start-ideas">
-              Browse startup ideas <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
         </section>
         <form
           ref={formRef}
-          className="project-start-form form"
+          className="project-start-form brief-studio-form form"
+          aria-labelledby="brief-studio-form-title"
           onSubmit={(event) => {
             event.preventDefault()
             reviewBrief()
           }}
           noValidate
         >
+          <div className="brief-form-heading">
+            <h2 id="brief-studio-form-title">Your project brief</h2>
+            <ProjectStartStepper
+              step={draftState ? 'Draft' : 'Write'}
+              state={draftState ?? writingState}
+            />
+          </div>
           <FormField id="start-idea" label="Start from an idea" optional>
             <select
               ref={ideaPicker}
@@ -280,7 +404,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
             label="Project name"
             error={titleError}
             hint={`${briefRules.title.min}–${briefRules.title.max} characters`}
-            count={{ used: briefCharacterCount(draft.title), max: briefRules.title.max }}
+            count={{ used: titleCount, max: briefRules.title.max }}
           >
             <input
               className="field-control"
@@ -288,6 +412,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
               onChange={(event) => update('title', event.target.value)}
               onBlur={() => touch('title')}
               disabled={generate.isPending || needsChoice}
+              placeholder="e.g. Appointment waitlist"
               required
             />
           </FormField>
@@ -296,14 +421,15 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
             label="Project brief"
             hint={`Who will use it and what should they be able to do? Use ${briefRules.brief.min}–${briefRules.brief.max} characters.`}
             error={briefError}
-            count={{ used: briefCharacterCount(draft.brief), max: briefRules.brief.max }}
+            count={{ used: briefCount, max: briefRules.brief.max }}
           >
             <textarea
               className="field-control"
               value={draft.brief}
               onChange={(event) => update('brief', event.target.value)}
               onBlur={() => touch('brief')}
-              rows={9}
+              rows={6}
+              placeholder="When an appointment is canceled, staff need to offer the slot to the next person on the waitlist…"
               disabled={generate.isPending || needsChoice}
               required
             />
@@ -349,6 +475,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
             </Button>
           </div>
         </form>
+        <BriefPreview title={draft.title} status={previewState} />
       </main>
     </div>
   )

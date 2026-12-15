@@ -208,7 +208,7 @@ describe('App', () => {
 
   it('redirects an empty trial to project setup', async () => {
     renderApp(['/trial'])
-    expect(await screen.findByRole('heading', { name: 'Start a project' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Start with a clear brief.' })).toBeVisible()
   })
 
   it('counts brief characters and validates fields after they are touched', async () => {
@@ -466,7 +466,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', fetchApi)
     renderApp(['/start'])
 
-    await screen.findByRole('heading', { name: 'Start a project' })
+    await screen.findByRole('heading', { name: 'Start with a clear brief.' })
     expect(screen.queryByRole('link', { name: /sign in/i })).not.toBeInTheDocument()
     await user.type(screen.getByLabelText('Project name'), 'Recording rooms')
     await user.click(screen.getByLabelText('Project brief'))
