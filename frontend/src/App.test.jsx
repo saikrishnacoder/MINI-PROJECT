@@ -47,19 +47,54 @@ describe('App', () => {
     vi.unstubAllEnvs()
   })
 
-  it('opens basic review with the existing brief without an AI request', async () => {
-    const fetchApi = vi.fn()
-    stubDesignFetch(fetchApi)
+  it('carries the existing brief through sign-in to the manual requirements editor', async () => {
     const brief = 'Members need to reserve recording rooms from their phones.'
+    const project = {
+      id: 'recording-rooms',
+      title: 'Recording rooms',
+      role: 'owner',
+      description: brief,
+    }
+    const fetchApi = vi.fn(async (url, options) => {
+      if (url.endsWith('/auth/session')) return Response.json({ email: 'planner@example.com' })
+      if (url.endsWith('/projects') && options.method === 'POST') {
+        expect(JSON.parse(options.body)).toEqual({ title: project.title, description: brief })
+        return Response.json(project, { status: 201 })
+      }
+      if (url.endsWith('/projects/recording-rooms')) return Response.json(project)
+      if (url.includes('/projects/recording-rooms/requirements/page?')) {
+        return Response.json({
+          items: [],
+          next_cursor: null,
+          active_count: 0,
+          pending_count: 0,
+          next_pending_ids: [],
+        })
+      }
+      throw new Error(`Unexpected request to ${url}`)
+    })
+    stubDesignFetch(fetchApi)
     saveProjectDraft({ title: 'Recording rooms', brief })
     renderApp(['/start'])
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Continue with basic review' }))
-    expect(await screen.findByRole('heading', { name: 'Review your brief' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Write requirements manually' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Write requirements manually' }),
+    ).toBeVisible()
     expect(
       within(screen.getByRole('region', { name: 'Your brief' })).getByText(brief),
     ).toBeVisible()
     expect(fetchApi).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Sign in to save project' }))
+    await user.type(screen.getByLabelText('Email'), 'planner@example.com')
+    await user.type(screen.getByLabelText('Password'), 'test-password')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Create project and open requirements' }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'New requirement' }))
+    expect(screen.getByRole('heading', { name: 'New requirement' })).toBeVisible()
+    expect(fetchApi.mock.calls.some(([url]) => url.endsWith('/trial/design'))).toBe(false)
   })
 
   it('keeps the invitation through an account switch and sends it on acceptance', async () => {
@@ -127,7 +162,7 @@ describe('App', () => {
     )
   })
 
-  it('keeps the canonical URL on the start redirect and clears it on a private page', async () => {
+  it('sets the canonical URL on the brief form and clears it on a private page', async () => {
     vi.stubEnv('VITE_SITE_URL', 'https://tenor.example')
     vi.stubGlobal(
       'fetch',
@@ -136,14 +171,16 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp(['/start?ref=example'])
     const canonical = () => document.querySelector('link[rel="canonical"]')
-    expect(canonical()).toHaveAttribute('href', 'https://tenor.example/')
+    expect(canonical()).toHaveAttribute('href', 'https://tenor.example/start')
 
     await user.type(screen.getByLabelText('Project name'), 'Project')
     await user.click(screen.getByLabelText('Project brief'))
     await user.paste('Members need to book available recording rooms.')
     await user.click(screen.getByRole('button', { name: /draft my design/i }))
-    await user.click(await screen.findByRole('button', { name: 'Continue with basic review' }))
-    expect(await screen.findByText('Created with Tenor’s basic review.')).toBeVisible()
+    await user.click(await screen.findByRole('button', { name: 'Write requirements manually' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Write requirements manually' }),
+    ).toBeVisible()
     expect(canonical()).toBeNull()
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
       'content',
@@ -172,6 +209,33 @@ describe('App', () => {
   it('redirects an empty trial to project setup', async () => {
     renderApp(['/trial'])
     expect(await screen.findByRole('heading', { name: 'Start a project' })).toBeVisible()
+  })
+
+  it('opens the sample from home and preserves the visitor’s brief', async () => {
+    const user = userEvent.setup()
+    const fetchApi = vi.fn()
+    stubDesignFetch(fetchApi)
+    saveProjectDraft({ title: 'Existing project', brief: 'A brief already in progress.' })
+    renderApp(['/'])
+
+    await user.click(screen.getByRole('link', { name: 'Try a sample project' }))
+    expect(screen.getByRole('heading', { name: 'Cancellation and waitlist manager' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Requirements' })).toHaveTextContent('REQ-03 · v1')
+    expect(screen.getByRole('region', { name: 'Baseline' })).toHaveTextContent('Sealed')
+    const impact = within(screen.getByRole('region', { name: 'Change impact' }))
+    expect(impact.getByText(/30 minutes/)).toBeVisible()
+    expect(impact.getByText(/15 minutes to confirm/)).toBeVisible()
+    expect(impact.getByText('Waitlist service')).toBeVisible()
+    expect(impact.getByText('Release expired offer')).toBeVisible()
+
+    await user.click(screen.getByRole('link', { name: 'Try the waitlist workflow' }))
+    await user.click(screen.getByRole('button', { name: 'Clickable workflow' }))
+    await user.type(screen.getByLabelText('Request details'), 'Tuesday afternoon')
+    await user.click(screen.getByRole('button', { name: 'Submit request' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Request saved')
+    await user.click(screen.getByRole('link', { name: 'Write your own brief' }))
+    expect(screen.getByLabelText('Project name')).toHaveValue('Existing project')
+    expect(fetchApi).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -240,15 +304,25 @@ describe('App', () => {
     const nameField = screen.getByLabelText('Project name')
     const briefField = screen.getByLabelText('Project brief')
     const submit = screen.getByRole('button', { name: 'Draft my design' })
+    const stepper = screen.getByRole('list', { name: 'Project workflow' })
+    const [write, draft, save] = within(stepper).getAllByRole('listitem')
+    expect(write).toHaveAttribute('aria-current', 'step')
+    expect(write).toHaveTextContent('Empty')
+    expect(save).toHaveTextContent('Waiting')
     await user.type(nameField, title)
+    expect(write).toHaveTextContent('In progress')
     await user.click(briefField)
     await user.paste(brief)
     await user.dblClick(submit)
     expect(submit).toBeDisabled()
     expect(fetchApi).toHaveBeenCalledTimes(1)
+    expect(draft).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByRole('status')).toHaveTextContent('Gemini is drafting your design')
 
     finish(Response.json({ detail: 'Too many requests. Try again in a minute.' }, { status: 429 }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/too many requests/i)
+    expect(draft).toHaveTextContent('Needs retry')
+    expect(screen.getByRole('button', { name: 'Write requirements manually' })).toBeEnabled()
     expect(submit).toBeEnabled()
     expect(nameField).toHaveValue(title)
     expect(briefField).toHaveValue(brief)
@@ -367,7 +441,7 @@ describe('App', () => {
       throw new Error(`Unexpected request to ${url}`)
     })
     vi.stubGlobal('fetch', fetchApi)
-    renderApp(['/'])
+    renderApp(['/start'])
 
     await screen.findByRole('heading', { name: 'Start a project' })
     expect(screen.queryByRole('link', { name: /sign in/i })).not.toBeInTheDocument()
@@ -376,6 +450,9 @@ describe('App', () => {
     await user.paste(brief)
     await user.click(screen.getByRole('button', { name: 'Draft my design' }))
     expect(await screen.findByRole('heading', { name: 'Review your brief' })).toBeVisible()
+    expect(
+      screen.getByRole('list', { name: 'Project workflow' }).querySelector('[aria-current="step"]'),
+    ).toHaveTextContent('Sign in to save')
     expect(screen.getByText('This design started with Gemini.')).toBeVisible()
     expect(screen.getByText(/clarify what “quickly”/i)).toBeVisible()
     await user.click(screen.getByLabelText(/How will you know it works/))
@@ -425,6 +502,9 @@ describe('App', () => {
     expect(attempts).toBe(0)
     await user.click(screen.getByRole('button', { name: 'Create project and open design' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Please retry.')
+    expect(
+      screen.getByRole('list', { name: 'Project workflow' }).querySelector('[aria-current="step"]'),
+    ).toHaveTextContent('Needs retry')
     expect(screen.getByLabelText(/How will you know it works/)).toHaveValue(scopeNote)
     await user.click(screen.getByRole('button', { name: 'Create project and open design' }))
     expect(await screen.findByRole('heading', { name: 'Draft project design' })).toBeVisible()

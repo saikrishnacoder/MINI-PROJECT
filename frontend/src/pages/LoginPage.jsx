@@ -8,7 +8,7 @@ import { TenorBrand } from '../components/TenorBrand.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
 import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
 import { invitationAfterAuth, workspaceAfterAuth } from '../lib/invitation.js'
-import { projectStartAuthQuery, projectTrialPath } from '../lib/projectStart.js'
+import { projectStartAuthQuery, projectStartPath, projectTrialPath } from '../lib/projectStart.js'
 
 /**
  * Email and password sign-in.
@@ -114,7 +114,9 @@ export default function LoginPage() {
           .
         </p>
         <p className="auth-switch">
-          <Link to="/">{projectStartQuery ? 'Back to your brief' : 'Start a project'}</Link>
+          <Link to={projectStartPath}>
+            {projectStartQuery ? 'Back to your brief' : 'Start a project'}
+          </Link>
         </p>
       </div>
     </main>

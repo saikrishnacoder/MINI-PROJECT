@@ -5,10 +5,14 @@ import { Link, Navigate, Route, Routes, useLocation, useOutletContext } from 're
 
 import { api, getSessionEmail, saveSession } from '../api/client.js'
 import PageState from '../components/PageState.jsx'
+import { demoProjectPath } from '../lib/demoProject.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
+import { projectStartPath } from '../lib/projectStart.js'
+import DemoProjectPage from '../pages/DemoProjectPage.jsx'
 import HomePage from '../pages/HomePage.jsx'
 import IdeaLibraryPage from '../pages/IdeaLibraryPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
+import ProductPage from '../pages/ProductPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
 import ProjectStartPage from '../pages/ProjectStartPage.jsx'
 import ProjectTrialPage from '../pages/ProjectTrialPage.jsx'
@@ -95,7 +99,7 @@ function PendingPage({ nested = false, session = false }) {
   )
 }
 
-function ProjectEntry({ legacy = false }) {
+function HomeEntry() {
   const { hash, search, state } = useLocation()
   if (
     hash === '#homepage-map' ||
@@ -104,10 +108,10 @@ function ProjectEntry({ legacy = false }) {
   ) {
     return <Navigate to={{ pathname: '/product', search, hash }} replace />
   }
-  if (legacy && !new URLSearchParams(search).has('idea')) {
-    return <Navigate to={{ pathname: '/', search, hash }} state={state} replace />
+  if (new URLSearchParams(search).has('idea') || state?.idea) {
+    return <Navigate to={{ pathname: projectStartPath, search, hash }} state={state} replace />
   }
-  return <ProjectStartPage />
+  return <HomePage />
 }
 
 function ProjectWorkspaceEntry() {
@@ -124,11 +128,12 @@ function ProjectWorkspaceEntry() {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<ProjectEntry />} />
-      <Route path="/product" element={<HomePage />} />
+      <Route path="/" element={<HomeEntry />} />
+      <Route path={demoProjectPath} element={<DemoProjectPage />} />
+      <Route path="/product" element={<ProductPage />} />
       <Route path="/ideas" element={<IdeaLibraryPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path="/start" element={<ProjectEntry legacy />} />
+      <Route path={projectStartPath} element={<ProjectStartPage />} />
       <Route path="/trial" element={<ProjectTrialPage />} />
       <Route
         path="/shared-prototype"
@@ -201,7 +206,7 @@ export default function AppRoutes() {
                 <Link to="/" className="button button--primary">
                   Go home
                 </Link>
-                <Link to="/" className="button">
+                <Link to={projectStartPath} className="button">
                   Start a project
                 </Link>
               </div>

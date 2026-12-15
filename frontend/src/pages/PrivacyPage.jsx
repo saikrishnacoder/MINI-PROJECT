@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import { TenorBrand } from '../components/TenorBrand.jsx'
+import { projectStartPath } from '../lib/projectStart.js'
 import '../styles/welcome.css'
 import '../styles/privacy.css'
 
@@ -10,7 +11,7 @@ export default function PrivacyPage() {
       <header className="studio-nav studio-wrap">
         <TenorBrand />
         <nav aria-label="Main navigation">
-          <Link to="/">Start a project</Link>
+          <Link to={projectStartPath}>Start a project</Link>
         </nav>
       </header>
       <main className="studio-wrap privacy-page" id="main-content" tabIndex={-1}>

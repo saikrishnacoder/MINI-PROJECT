@@ -1,115 +1,59 @@
-import { useState } from 'react'
-import { ArrowRight, ArrowUpRight, Brackets, ListChecks, Workflow } from 'lucide-react'
-import { useReducedMotion } from 'motion/react'
-import * as m from 'motion/react-m'
+import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { getSessionEmail } from '../api/client.js'
+import ChangeImpactDemo from '../components/ChangeImpactDemo.jsx'
+import LandingArchitectureMap from '../components/LandingArchitectureMap.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
-import HomepageMap from '../components/HomepageMap.jsx'
 import { Button } from '../components/ui/Button.jsx'
+import { demoProjectPath } from '../lib/demoProject.js'
+import { projectStartPath } from '../lib/projectStart.js'
 import '../styles/welcome.css'
-
-const workflow = [
-  {
-    icon: Brackets,
-    title: 'Capture the requirement',
-    text: 'Turn a brief into clear requirements with acceptance criteria your team can verify.',
-  },
-  {
-    icon: ListChecks,
-    title: 'Review and seal scope',
-    text: 'Find gaps, resolve questions, and record the exact requirements that were approved.',
-  },
-  {
-    icon: Workflow,
-    title: 'Follow the change',
-    text: 'Trace a proposed change to the architecture and tests that need to be reviewed.',
-  },
-]
+import '../styles/landing.css'
 
 export default function HomePage() {
-  const [signedIn, setSignedIn] = useState(() => Boolean(getSessionEmail()))
-  const reduceMotion = useReducedMotion()
+  const signedIn = Boolean(getSessionEmail())
 
   return (
-    <div className="welcome studio">
+    <div className="studio landing">
       <header className="studio-nav studio-wrap">
         <TenorBrand />
         <nav aria-label="Main navigation">
-          <Link to="/ideas">Startup ideas</Link>
-          <a href="#workflow">How it works</a>
-          {signedIn && (
-            <Button asChild variant="outline" size="small">
-              <Link to="/projects">My projects</Link>
-            </Button>
-          )}
+          <Link to={projectStartPath}>Write a brief</Link>
+          <Link to={signedIn ? '/projects' : '/login'}>{signedIn ? 'My projects' : 'Sign in'}</Link>
         </nav>
       </header>
-      <main id="main-content" tabIndex={-1}>
-        <section className="studio-hero studio-wrap" aria-labelledby="welcome-heading">
+      <main className="studio-wrap" id="main-content" tabIndex={-1}>
+        <div className="landing-hero">
           <div className="studio-copy">
             <p className="studio-kicker">
-              <span aria-hidden="true" /> Software requirements & change impact
+              <span aria-hidden="true" /> Requirements &amp; change impact
             </p>
-            <m.h1
-              id="welcome-heading"
-              initial={reduceMotion ? false : { y: 16 }}
-              animate={{ y: 0 }}
-              transition={{ duration: 0.55, ease: 'easeOut' }}
-            >
+            <h1>
               Know what <em>changes.</em>
-            </m.h1>
+            </h1>
             <p className="studio-lede">
-              Write and review requirements, seal an agreed baseline, and see which components and
-              tests a change affects.
+              Trace proposed changes from approved requirements to the components and tests your
+              team needs to review.
             </p>
             <div className="studio-actions">
               <Button asChild>
-                <Link to="/">
-                  Start a project <ArrowUpRight size={18} aria-hidden="true" />
+                <Link to={demoProjectPath}>
+                  Try a sample project <ArrowUpRight size={18} aria-hidden="true" />
                 </Link>
               </Button>
-              <Link to="/ideas">Browse startup ideas</Link>
             </div>
           </div>
-          <HomepageMap onAccountStatus={setSignedIn} />
-        </section>
-        <section
-          className="studio-workflow studio-wrap"
-          id="workflow"
-          aria-labelledby="workflow-heading"
-        >
-          <div>
-            <h2 id="workflow-heading">From brief to baseline.</h2>
-            <p>
-              Bring an idea or a set of requirements into one workspace for review, design, and
-              change tracking.
-            </p>
-            <Button asChild variant="outline">
-              <Link to="/">
-                Write a brief <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-          <div className="studio-workflow-list">
-            {workflow.map(({ icon: Icon, title, text }) => (
-              <article key={title}>
-                <Icon size={22} aria-hidden="true" />
-                <div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+          <LandingArchitectureMap />
+        </div>
+        <div className="landing-trace">
+          <ChangeImpactDemo />
+        </div>
       </main>
-      <footer className="studio-footer studio-wrap">
-        <TenorBrand />
-        <Link to="/">
-          Start a project <ArrowUpRight size={14} aria-hidden="true" />
-        </Link>
+      <footer className="landing-footer studio-wrap">
+        <Link to="/product">How Tenor works</Link>
+        <Link to="/ideas">Startup ideas</Link>
+        <Link to="/privacy">Privacy</Link>
       </footer>
     </div>
   )

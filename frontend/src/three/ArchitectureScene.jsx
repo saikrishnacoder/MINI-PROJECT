@@ -148,6 +148,7 @@ export default function ArchitectureScene({
       frame = requestAnimationFrame(() => {
         frame = undefined
         renderer.render(scene, camera)
+        host.dataset.rendered = ''
         for (const [id, marker] of markers.current) {
           const mesh = meshes.get(id)
           if (!mesh) continue
@@ -368,6 +369,7 @@ export default function ArchitectureScene({
       controls.dispose()
       observer.disconnect()
       if (frame !== undefined) cancelAnimationFrame(frame)
+      delete host.dataset.rendered
       grid.geometry.dispose()
       grid.material.dispose()
       geometry.dispose()

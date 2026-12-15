@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api, getSessionEmail } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
+import ProjectStartStepper from '../components/ProjectStartStepper.jsx'
 import TrialDesignEditor from '../components/TrialDesignEditor.jsx'
 import TrialDesignViews from '../components/TrialDesignViews.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
@@ -16,15 +17,58 @@ import {
   projectStartSignIn,
   readProjectDraft,
   reviewedBrief,
+  sampleProjectSlug,
   saveProjectDraft,
   trialFields,
 } from '../lib/projectStart.js'
+import { startupIdeas } from '../lib/startupIdeas.js'
 import { designTrial } from '../lib/trialDesign.js'
+import '../styles/project-start.css'
+import '../styles/welcome.css'
 
 const wordingPattern = /\b(quickly|easily|user[- ]friendly|as needed|reasonable)\b/gi
 const placeholderPattern = /\b(TBD|TODO|to be decided|to be determined)\b/gi
+const sampleWorkflow = [
+  'Customers must submit a waitlist request with their preferred time.',
+  'Staff must notify a matching customer when a slot opens.',
+  'Customers must reserve an offered slot before the hold expires.',
+]
 
 export default function ProjectTrialPage() {
+  const [params] = useSearchParams()
+  return params.get('sample') === sampleProjectSlug ? <SampleProject /> : <ProjectTrial />
+}
+
+function SampleProject() {
+  const idea = startupIdeas.find(({ slug }) => slug === sampleProjectSlug)
+  const design = designTrial({ title: idea.title, brief: sampleWorkflow.join('\n') })
+
+  return (
+    <div className="studio">
+      <header className="studio-nav studio-wrap">
+        <TenorBrand />
+        <Link to={projectStartPath}>Write your own brief</Link>
+      </header>
+      <main className="project-start project-trial studio-wrap" id="main-content" tabIndex={-1}>
+        <section className="project-start-intro" aria-labelledby="sample-title">
+          <h1 id="sample-title">{idea.title}</h1>
+          <p>{idea.problem}</p>
+          <section className="project-trial-brief" aria-label="Sample workflow">
+            <h2>Proposed workflow</h2>
+            <ol className="workspace-list">
+              {sampleWorkflow.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </section>
+        </section>
+        <TrialDesignViews design={design} />
+      </main>
+    </div>
+  )
+}
+
+function ProjectTrial() {
   const [draft, setDraft] = useState(readProjectDraft)
   const [message, setMessage] = useState('')
   const [creating, setCreating] = useState(false)
@@ -36,10 +80,12 @@ export default function ProjectTrialPage() {
   if (!draft?.title.trim() || !draft?.brief.trim())
     return <Navigate to={projectStartPath} replace />
 
+  const manualRequirements = draft.manualRequirements === true
   const description = reviewedBrief(draft)
-  const design = draft.design ?? designTrial(draft)
+  const design = manualRequirements ? undefined : (draft.design ?? designTrial(draft))
   const vagueWords = [...new Set(description.toLowerCase().match(wordingPattern) ?? [])]
   const placeholders = [...new Set(description.toLowerCase().match(placeholderPattern) ?? [])]
+  const saveState = creating ? 'saving' : message ? 'failed' : signedIn ? 'ready' : 'signIn'
 
   function update(key, value) {
     const next = { ...draft, trial: { ...draft.trial, [key]: value } }
@@ -73,12 +119,14 @@ export default function ProjectTrialPage() {
       const project = await api.post('/projects', {
         title: draft.title.trim(),
         description,
-        trial_design: design,
+        ...(design ? { trial_design: design } : {}),
       })
       saveProjectDraft(null)
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
       trackEvent('project_created')
-      navigate(`/projects/${project.id}/overview`, { replace: true })
+      navigate(`/projects/${project.id}/${manualRequirements ? 'requirements' : 'overview'}`, {
+        replace: true,
+      })
     } catch (error) {
       if (error.status === 401) navigate(projectStartSignIn, { replace: true })
       else setMessage(error.message)
@@ -98,14 +146,25 @@ export default function ProjectTrialPage() {
         </Button>
       </header>
       <main className="project-start project-trial studio-wrap" id="main-content" tabIndex={-1}>
+        <ProjectStartStepper
+          step={editingDesign ? 'Draft' : 'Save'}
+          state={editingDesign ? 'editing' : saveState}
+          manualRequirements={manualRequirements}
+        />
         <section className="project-start-intro" aria-labelledby="trial-heading">
-          <h1 id="trial-heading">Review your brief</h1>
-          <p>Explore a draft of your system, then try how people would use it.</p>
-          {draft.designOrigin === 'gemini' && (
+          <h1 id="trial-heading">
+            {manualRequirements ? 'Write requirements manually' : 'Review your brief'}
+          </h1>
+          <p>
+            {manualRequirements
+              ? 'Create a project to open the Requirements editor with your brief saved in Intake.'
+              : 'Explore a draft of your system, then try how people would use it.'}
+          </p>
+          {!manualRequirements && draft.designOrigin === 'gemini' && (
             <p className="note">This design started with Gemini.</p>
           )}
-          {draft.designOrigin === 'basic' && (
-            <p className="note">Created with Tenor’s basic review.</p>
+          {!manualRequirements && draft.designOrigin === 'basic' && (
+            <p className="note">Tenor drafted this design locally from your brief.</p>
           )}
           <section className="project-trial-brief" aria-label="Your brief">
             <h2>{draft.title}</h2>
@@ -132,7 +191,7 @@ export default function ProjectTrialPage() {
             </ul>
           </section>
         </section>
-        {editingDesign ? (
+        {manualRequirements ? null : editingDesign ? (
           <section className="trial-design panel stack" aria-labelledby="trial-edit-heading">
             <h2 id="trial-edit-heading">Edit design and workflow</h2>
             <TrialDesignEditor
@@ -148,7 +207,7 @@ export default function ProjectTrialPage() {
           />
         )}
         <form className="project-start-form form" onSubmit={submit}>
-          <h2>Scope notes</h2>
+          <h2>{manualRequirements ? 'Save your project' : 'Scope notes'}</h2>
           {trialFields.map(({ key, label, hint }) => (
             <FormField key={key} id={`trial-${key}`} label={label} hint={hint} optional>
               <textarea
@@ -162,20 +221,30 @@ export default function ProjectTrialPage() {
             </FormField>
           ))}
           <p className="note">
-            {signedIn
-              ? 'Your design opens in Overview. Your brief and notes are ready in Intake.'
-              : 'Save the design in your project and carry the brief and notes into Intake.'}
+            {manualRequirements
+              ? 'Your brief and scope notes are saved with the project.'
+              : signedIn
+                ? 'Your design opens in Overview. Your brief and notes are ready in Intake.'
+                : 'Save the design in your project and carry the brief and notes into Intake.'}
           </p>
           {message && (
             <p className="inline-message inline-message--error" role="alert">
               {message}
             </p>
           )}
+          {creating && (
+            <p className="project-workflow-feedback" role="status">
+              <span className="project-progress-spinner" aria-hidden="true" />
+              Saving the project to your workspace…
+            </p>
+          )}
           <Button type="submit" disabled={creating || editingDesign}>
             {creating
               ? 'Creating project…'
               : signedIn
-                ? 'Create project and open design'
+                ? manualRequirements
+                  ? 'Create project and open requirements'
+                  : 'Create project and open design'
                 : 'Sign in to save project'}{' '}
             <ArrowRight size={17} aria-hidden="true" />
           </Button>
