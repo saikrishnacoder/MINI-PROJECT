@@ -55,8 +55,8 @@ textarea.field-control {
 }
 
 .field-control:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
   border-color: var(--accent);
 }
 
@@ -67,6 +67,18 @@ textarea.field-control {
 .field-hint {
   color: var(--muted);
   font-size: var(--text-1);
+}
+
+.field-count {
+  justify-self: end;
+  color: var(--muted);
+  font-size: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.field-count[data-over-limit='true'] {
+  color: var(--danger);
+  font-weight: 650;
 }
 
 .field-error {

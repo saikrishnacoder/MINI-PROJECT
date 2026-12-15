@@ -10,15 +10,17 @@ import { cloneElement, isValidElement } from 'react'
  * @param {import('react').ReactNode} props.children
  * @param {string} [props.error]
  * @param {string} [props.hint]
+ * @param {{ used: number, max: number }} [props.count]
  * @param {boolean} [props.optional]
  * @returns {import('react').ReactElement}
  */
-export default function FormField({ id, label, children, error, hint, optional = false }) {
+export default function FormField({ id, label, children, error, hint, count, optional = false }) {
   const hintId = hint ? `${id}-hint` : undefined
+  const countId = count ? `${id}-count` : undefined
   const errorId = error ? `${id}-error` : undefined
   let control = children
   if (isValidElement(children)) {
-    const describedBy = [children.props['aria-describedby'], hintId, errorId]
+    const describedBy = [children.props['aria-describedby'], hintId, countId, errorId]
       .filter(Boolean)
       .join(' ')
     control = cloneElement(children, {
@@ -40,6 +42,15 @@ export default function FormField({ id, label, children, error, hint, optional =
           {hint}
         </p>
       ) : null}
+      {count && (
+        <p
+          className="field-count"
+          id={countId}
+          data-over-limit={count.used > count.max || undefined}
+        >
+          {count.used.toLocaleString('en-US')} of {count.max.toLocaleString('en-US')} characters
+        </p>
+      )}
       {error ? (
         <p className="field-error" id={errorId} role="alert">
           {error}

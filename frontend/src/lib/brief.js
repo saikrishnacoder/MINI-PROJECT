@@ -2,6 +2,7 @@ import { z } from 'zod'
 import rules from '../../../backend/app/schemas/brief.json'
 
 export const briefRules = rules
+export const briefCharacterCount = (value) => Array.from(value.trim()).length
 
 function field(rule) {
   return z
@@ -9,7 +10,7 @@ function field(rule) {
     .trim()
     .superRefine((text, ctx) => {
       // Count Unicode code points like Pydantic, including for non-BMP characters.
-      const length = Array.from(text).length
+      const length = briefCharacterCount(text)
       if (length < rule.min) ctx.addIssue({ code: 'custom', message: rule.short })
       if (length > rule.max) ctx.addIssue({ code: 'custom', message: rule.long })
     })

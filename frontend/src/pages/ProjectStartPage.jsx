@@ -9,7 +9,7 @@ import ProjectStartStepper from '../components/ProjectStartStepper.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
-import { briefRules, briefSchema, designSchema } from '../lib/brief.js'
+import { briefCharacterCount, briefRules, briefSchema, designSchema } from '../lib/brief.js'
 import {
   projectStartPath,
   projectTrialPath,
@@ -71,6 +71,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
     (idea.title !== saved.title || idea.brief !== saved.brief),
   )
   const { formRef, errors, setErrors } = useFieldErrors()
+  const [touched, setTouched] = useState({})
   const ideaPicker = useRef(null)
   const retryPanel = useRef(null)
 
@@ -98,8 +99,10 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
     if (generate.isError) retryPanel.current?.querySelector('button')?.focus()
   }, [generate.isError])
 
+  const titleError = fieldError('title')
+  const briefError = fieldError('brief')
   const empty = !draft.title.trim() && !draft.brief.trim()
-  const writingState = errors.title || errors.brief ? 'invalid' : empty ? 'empty' : 'writing'
+  const writingState = titleError || briefError ? 'invalid' : empty ? 'empty' : 'writing'
   const draftState = generate.isPending
     ? 'drafting'
     : generate.isError
@@ -108,9 +111,17 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
         ? 'ready'
         : null
 
+  function fieldError(field) {
+    if (!touched[field] && !errors[field]) return undefined
+    return briefSchema.shape[field].safeParse(draft[field]).error?.issues[0]?.message
+  }
+
+  function touch(field) {
+    if (!touched[field]) setTouched((previous) => ({ ...previous, [field]: true }))
+  }
+
   function update(field, value) {
     generate.reset()
-    if (errors[field]) setErrors({ ...errors, [field]: undefined })
     const next = { ...draft, [field]: value, design: undefined, designOrigin: undefined }
     setDraft(next)
     saveProjectDraft(next)
@@ -260,13 +271,15 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
           <FormField
             id="start-title"
             label="Project name"
-            error={errors.title}
+            error={titleError}
             hint={`${briefRules.title.min}–${briefRules.title.max} characters`}
+            count={{ used: briefCharacterCount(draft.title), max: briefRules.title.max }}
           >
             <input
               className="field-control"
               value={draft.title}
               onChange={(event) => update('title', event.target.value)}
+              onBlur={() => touch('title')}
               disabled={generate.isPending || needsChoice}
               required
             />
@@ -275,12 +288,14 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
             id="start-brief"
             label="Project brief"
             hint={`Who will use it and what should they be able to do? Use ${briefRules.brief.min}–${briefRules.brief.max} characters.`}
-            error={errors.brief}
+            error={briefError}
+            count={{ used: briefCharacterCount(draft.brief), max: briefRules.brief.max }}
           >
             <textarea
               className="field-control"
               value={draft.brief}
               onChange={(event) => update('brief', event.target.value)}
+              onBlur={() => touch('brief')}
               rows={9}
               disabled={generate.isPending || needsChoice}
               required

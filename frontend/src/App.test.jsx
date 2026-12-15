@@ -211,6 +211,29 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Start a project' })).toBeVisible()
   })
 
+  it('counts brief characters and validates fields after they are touched', async () => {
+    const user = userEvent.setup()
+    renderApp(['/start'])
+    const name = screen.getByLabelText('Project name')
+    const brief = screen.getByLabelText('Project brief')
+    expect(name).toHaveAccessibleDescription(/0 of 80 characters/)
+    expect(brief).toHaveAccessibleDescription(/0 of 5,000 characters/)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    await user.type(name, ' 🌱A ')
+    expect(name).toHaveAccessibleDescription(/2 of 80 characters/)
+    await user.tab()
+    expect(name).toBeInvalid()
+    expect(name).toHaveAccessibleDescription(/Enter at least 3 characters/)
+    expect(brief).toHaveFocus()
+
+    await user.clear(name)
+    await user.type(name, '🌱AB')
+    expect(name).toHaveAccessibleDescription(/3 of 80 characters/)
+    expect(name).not.toBeInvalid()
+    expect(name).toHaveFocus()
+  })
+
   it('opens the sample from home and preserves the visitor’s brief', async () => {
     const user = userEvent.setup()
     const fetchApi = vi.fn()

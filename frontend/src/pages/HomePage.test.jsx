@@ -28,6 +28,18 @@ describe('HomePage', () => {
       'aria-pressed',
       'true',
     )
+    const listView = screen.getByRole('button', { name: 'List view' })
+    listView.focus()
+    await user.keyboard('{Enter}')
+    expect(listView).toHaveFocus()
+    expect(listView).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('list', { name: 'Components' })).toHaveTextContent('Waitlist service')
+    expect(screen.getByRole('list', { name: 'Links' })).toHaveTextContent(
+      /Booking portal.*to.*Waitlist service/,
+    )
+    expect(screen.queryByRole('img', { name: /booking portal connects/i })).not.toBeInTheDocument()
+    await user.keyboard(' ')
+    expect(screen.getByRole('img', { name: /booking portal connects/i })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Pause demo' }))
     expect(screen.getByRole('figure', { name: 'Change impact' })).toHaveAttribute(
       'data-paused',

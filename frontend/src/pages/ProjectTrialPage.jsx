@@ -28,6 +28,7 @@ import '../styles/welcome.css'
 
 const wordingPattern = /\b(quickly|easily|user[- ]friendly|as needed|reasonable)\b/gi
 const placeholderPattern = /\b(TBD|TODO|to be decided|to be determined)\b/gi
+const scopeNoteLimit = 1000
 const sampleWorkflow = [
   'Customers must submit a waitlist request with their preferred time.',
   'Staff must notify a matching customer when a slot opens.',
@@ -209,11 +210,18 @@ function ProjectTrial() {
         <form className="project-start-form form" onSubmit={submit}>
           <h2>{manualRequirements ? 'Save your project' : 'Scope notes'}</h2>
           {trialFields.map(({ key, label, hint }) => (
-            <FormField key={key} id={`trial-${key}`} label={label} hint={hint} optional>
+            <FormField
+              key={key}
+              id={`trial-${key}`}
+              label={label}
+              hint={hint}
+              count={{ used: draft.trial?.[key]?.length ?? 0, max: scopeNoteLimit }}
+              optional
+            >
               <textarea
                 className="field-control"
                 rows={2}
-                maxLength={1000}
+                maxLength={scopeNoteLimit}
                 disabled={creating}
                 value={draft.trial?.[key] ?? ''}
                 onChange={(event) => update(key, event.target.value)}

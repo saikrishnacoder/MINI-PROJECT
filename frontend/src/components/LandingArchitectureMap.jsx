@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Box } from 'lucide-react'
+import { Box, List } from 'lucide-react'
 
 import { demoProject } from '../lib/demoProject.js'
+import ArchitectureMapList from './ArchitectureMapList.jsx'
 
 const desktopMotion =
   '(min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
@@ -66,8 +67,10 @@ export default function LandingArchitectureMap() {
   const [Scene, setScene] = useState(null)
   const [enabled, setEnabled] = useState(false)
   const [selected, setSelected] = useState('waitlist')
+  const [listView, setListView] = useState(false)
 
   useEffect(() => {
+    if (listView) return
     const media = window.matchMedia?.(desktopMotion)
     if (!media) return
     let cancelled = false
@@ -96,7 +99,7 @@ export default function LandingArchitectureMap() {
       cancelled = true
       media.removeEventListener('change', update)
     }
-  }, [])
+  }, [listView])
 
   return (
     <figure className="landing-map" aria-labelledby="landing-map-title">
@@ -104,37 +107,56 @@ export default function LandingArchitectureMap() {
         <h2 id="landing-map-title">
           <Box size={18} aria-hidden="true" /> Waitlist architecture map
         </h2>
-        <span className="landing-map-orbit">Drag to rotate</span>
+        <div className="landing-map-actions">
+          <span className="landing-map-orbit">Drag to rotate</span>
+          <button
+            className="landing-map-toggle"
+            type="button"
+            aria-pressed={listView}
+            aria-controls="landing-map-content"
+            onClick={() => setListView((open) => !open)}
+          >
+            <List size={16} aria-hidden="true" /> List view
+          </button>
+        </div>
       </header>
-      <div
-        className="landing-map-stage"
-        role="img"
-        aria-label={`The booking portal connects to the ${waitlist.toLowerCase()}, which connects to the offer store.`}
-      >
-        <MapPreview selected={selected} />
-        {enabled && Scene && (
-          <Scene
-            model={model}
-            positions={positions}
-            selected={selected}
-            onSelect={setSelected}
-            showLabels
-          />
+      <div id="landing-map-content">
+        {listView ? (
+          <ArchitectureMapList model={model} />
+        ) : (
+          <>
+            <div
+              className="landing-map-stage"
+              role="img"
+              aria-label={`The booking portal connects to the ${waitlist.toLowerCase()}, which connects to the offer store.`}
+            >
+              <MapPreview selected={selected} />
+              {enabled && Scene && (
+                <Scene
+                  model={model}
+                  positions={positions}
+                  selected={selected}
+                  onSelect={setSelected}
+                  showLabels
+                />
+              )}
+            </div>
+            <div className="landing-map-components" role="group" aria-label="Highlight a component">
+              {components.map(({ id, name, color }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={selected === id}
+                  onClick={() => setSelected(id)}
+                  style={{ '--map-node-color': color }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </>
         )}
       </div>
-      <figcaption className="landing-map-components">
-        {components.map(({ id, name, color }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={selected === id}
-            onClick={() => setSelected(id)}
-            style={{ '--map-node-color': color }}
-          >
-            {name}
-          </button>
-        ))}
-      </figcaption>
     </figure>
   )
 }

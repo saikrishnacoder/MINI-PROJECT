@@ -135,6 +135,43 @@
   box-shadow: 0 28px 72px -36px #000;
 }
 
+.homepage-map-list {
+  padding: 0.6rem 0.85rem;
+  border-top: 1px solid var(--studio-line);
+}
+
+.homepage-map-list summary {
+  width: fit-content;
+  padding-block: 0.3rem;
+  cursor: pointer;
+}
+
+.architecture-map-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-content: start;
+  gap: 1rem;
+  padding-block: 0.7rem;
+}
+
+.architecture-map-list h3 {
+  margin-bottom: 0.45rem;
+}
+
+.architecture-map-list ul {
+  padding-inline-start: 1.1rem;
+}
+
+.architecture-map-list li + li {
+  margin-top: 0.45rem;
+}
+
+.architecture-map-kind {
+  display: block;
+  color: var(--studio-muted);
+  font-size: 0.78rem;
+}
+
 .homepage-map-header,
 .homepage-map-tools {
   display: flex;

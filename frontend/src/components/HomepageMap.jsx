@@ -7,6 +7,7 @@ import { boundMapPosition, defaultNodePosition } from '../lib/architecture.js'
 import { loadGuestMap, saveGuestMap } from '../lib/guestMap.js'
 import { trackEvent } from '../lib/analytics.js'
 import { useAccountMap } from '../lib/useAccountMap.js'
+import ArchitectureMapList from './ArchitectureMapList.jsx'
 import { Button } from './ui/Button.jsx'
 
 const ArchitectureScene = lazy(() => import('../three/ArchitectureScene.jsx'))
@@ -326,6 +327,10 @@ export default function HomepageMap({ onAccountStatus }) {
           <div className="homepage-map-preview" aria-hidden="true" />
         )}
       </div>
+      <details className="homepage-map-list">
+        <summary>List view of components and links</summary>
+        <ArchitectureMapList model={model} />
+      </details>
       <div className="homepage-map-inspector">
         <label>
           <span>Selected component</span>
