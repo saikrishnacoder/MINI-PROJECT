@@ -1,15 +1,18 @@
 export const publicPages = {
   '/': {
+    image: '/tenor-map.png',
     title: 'Software Requirements & Change Impact | Tenor',
     description:
       'Turn a project brief into software requirements. Review scope, approve baselines, and trace changes to architecture and tests in Tenor.',
   },
   '/product': {
+    image: '/tenor-map.png',
     title: 'Requirements Management and Traceability | Tenor',
     description:
       'See how Tenor connects requirements, acceptance criteria, architecture, and tests so teams can review the impact of proposed changes.',
   },
   '/demo': {
+    image: '/tenor-map.png',
     title: 'Sample Project | Tenor',
     description:
       'Explore an example software project with approved requirements, a sealed baseline, and a change-impact report.',
@@ -66,6 +69,7 @@ export function pageMetadata(path, origin, label) {
     title: canonicalPage?.title ?? `${label ?? privateTitles[path] ?? 'Page not found'} | Tenor`,
     description: canonicalPage?.description ?? 'Tenor requirements and change-impact workspace.',
     canonical,
+    image: origin && canonicalPage?.image ? new URL(canonicalPage.image, origin).href : '',
     robots: canonical ? 'index, follow' : 'noindex, follow',
   }
 }

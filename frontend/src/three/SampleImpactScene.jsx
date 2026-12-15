@@ -105,7 +105,7 @@ export default function SampleImpactScene({
             transparent: true,
           }),
         )
-        mesh.position.set(x, ((group.length - 1) / 2 - index) * 1.75, index % 2 ? 0.75 : -0.38)
+        mesh.position.set(x, ((group.length - 1) / 2 - index) * 1.58, index % 2 ? 0.75 : -0.38)
         mesh.userData.id = id
         meshes.set(id, mesh)
         scene.add(mesh)
@@ -184,7 +184,7 @@ export default function SampleImpactScene({
     const resize = new ResizeObserver(() => {
       if (!element.clientWidth || !element.clientHeight) return
       camera.aspect = element.clientWidth / element.clientHeight
-      camera.zoom = Math.min(1, camera.aspect / 1.12)
+      camera.zoom = Math.min(2.18, camera.aspect / 1.16)
       camera.updateProjectionMatrix()
       renderer.setSize(element.clientWidth, element.clientHeight)
     })

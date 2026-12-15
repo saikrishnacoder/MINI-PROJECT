@@ -47,6 +47,7 @@ function documentFor(path, content = '') {
       `<meta property="og:description" content="${description}" />`,
       `<meta property="og:url" content="${canonical}" />`,
     )
+    if (page.image) metadata.push(`<meta property="og:image" content="${escape(page.image)}" />`)
   }
   if (path === '/' && origin) {
     const site = JSON.stringify({

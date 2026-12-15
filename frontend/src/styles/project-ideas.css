@@ -119,6 +119,22 @@
   background: #edf3ec;
 }
 
+.project-template-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+}
+
+.project-template-tags li {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid #c6d6ce;
+  border-radius: 1rem;
+  color: #225649;
+  font-size: var(--text-1);
+  font-weight: 700;
+}
+
 .project-template-preview span {
   display: flex;
   gap: 0.5rem;

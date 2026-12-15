@@ -7,7 +7,14 @@ import { ideaDraft } from '../lib/startupIdeas.js'
 export default function ProjectIdeaCard({ idea, template }) {
   return (
     <article className="project-idea-card">
-      {idea.category && <p className="project-idea-category">{idea.category}</p>}
+      {template ? (
+        <ul className="project-template-tags" aria-label="Template tags">
+          {idea.category && <li>{idea.category}</li>}
+          <li>{template.nodes.filter(({ kind }) => kind === 'requirement').length} requirements</li>
+        </ul>
+      ) : (
+        idea.category && <p className="project-idea-category">{idea.category}</p>
+      )}
       <h2>{idea.title}</h2>
       <p>{idea.problem}</p>
       {template && (

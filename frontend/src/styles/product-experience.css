@@ -225,6 +225,7 @@
 
 .sample-scene-label {
   position: absolute;
+  isolation: isolate;
   pointer-events: none;
   transform: translate(-50%, 0.65rem);
   max-width: 22%;
@@ -240,6 +241,15 @@
 
 .sample-scene-label[data-active='true'] {
   border-color: var(--node-color);
+}
+.sample-scene-label[data-active='true']::before {
+  position: absolute;
+  z-index: -1;
+  inset: -1.8rem 22% 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--node-color) 45%, transparent);
+  filter: blur(1.15rem);
+  content: '';
 }
 .sample-static-edge {
   fill: none;
@@ -585,7 +595,7 @@
     flex-wrap: wrap;
   }
   .sample-static-node text {
-    font-size: 18px;
+    font-size: 16px;
   }
   .sample-tabs {
     display: grid;

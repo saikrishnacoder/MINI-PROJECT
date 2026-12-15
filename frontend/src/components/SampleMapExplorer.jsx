@@ -33,7 +33,7 @@ function StaticMap({ workflow, impact, selected, onSelect }) {
   return (
     <svg
       className="sample-static"
-      viewBox="0 0 620 270"
+      viewBox="-26 0 672 270"
       aria-label={`${workflow.title} impact map`}
       role="img"
     >

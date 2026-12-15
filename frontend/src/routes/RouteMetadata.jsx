@@ -69,6 +69,7 @@ export default function RouteMetadata() {
     setMeta('property', 'og:title', page.title)
     setMeta('property', 'og:description', page.description)
     setMeta('property', 'og:url', page.canonical)
+    setMeta('property', 'og:image', page.image)
     setHead('link[rel="canonical"]', 'link', { rel: 'canonical' }, 'href', page.canonical)
     if (path !== '/') document.head.querySelector('#tenor-site-data')?.remove()
   }, [pathname])
