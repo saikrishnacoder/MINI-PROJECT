@@ -283,6 +283,8 @@ and loading, empty, and error states.
 Set `VITE_SITE_URL` to Tenor's public HTTPS origin before running `npm run build`.
 The build renders the public pages into HTML and generates `robots.txt` and `sitemap.xml`.
 Builds without a public origin use `noindex` for every page and omit the sitemap.
+Run `npm run seo:check` from `frontend` after the build with the same origin setting
+to check the generated page metadata, favicon, structured data, and sitemap.
 The brief form is available at `/start`. Idea links keep their
 `/start?idea=…` URLs so a chosen brief survives a reload and can be shared.
 Serve the generated page directories first. Route nested `/projects/*` URLs to

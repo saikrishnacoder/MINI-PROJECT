@@ -1,10 +1,17 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { cwd, env } from 'node:process'
 import { URL } from 'node:url'
 import { createServer, loadEnv } from 'vite'
 
-import { pageMetadata, privateTitles, publicPages, siteOrigin } from '../src/lib/seo.js'
+import {
+  pageMetadata,
+  privateTitles,
+  publicPages,
+  siteOrigin,
+  socialMetadata,
+  structuredData,
+} from '../src/lib/seo.js'
 
 const directory = resolve('dist')
 const origin = siteOrigin(loadEnv('production', cwd(), 'VITE_SITE_URL').VITE_SITE_URL)
@@ -12,6 +19,10 @@ const template = await readFile(resolve(directory, 'index.html'), 'utf8')
 const metadataBlock = /<!-- tenor:metadata -->[\s\S]*?<!-- \/tenor:metadata -->/
 const appRoot = '<div id="root"></div>'
 const hydratedPages = new Set(['/demo', '/privacy', '/watch'])
+const mapPages = new Set(['/', '/product', '/demo'])
+const headingFont = (await readdir(resolve(directory, 'assets'))).find((filename) =>
+  /^fraunces-latin-opsz-normal-.*\.woff2$/.test(filename),
+)
 if (!metadataBlock.test(template) || !template.includes(appRoot)) {
   throw new Error('The build template is missing its metadata markers or application root.')
 }
@@ -39,24 +50,21 @@ function documentFor(path, content = '') {
     `<meta name="description" content="${description}" />`,
     `<meta name="robots" content="${page.robots}" />`,
   ]
-  if (page.canonical) {
-    const canonical = escape(page.canonical)
+  if (mapPages.has(path) && headingFont) {
     metadata.push(
-      `<link rel="canonical" href="${canonical}" />`,
-      `<meta property="og:title" content="${title}" />`,
-      `<meta property="og:description" content="${description}" />`,
-      `<meta property="og:url" content="${canonical}" />`,
+      `<link rel="preload" href="/assets/${escape(headingFont)}" as="font" type="font/woff2" crossorigin />`,
     )
-    if (page.image) metadata.push(`<meta property="og:image" content="${escape(page.image)}" />`)
   }
-  if (path === '/' && origin) {
-    const site = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: 'Tenor',
-      url: page.canonical,
-    }).replaceAll('<', '\\u003c')
-    metadata.push(`<script id="tenor-site-data" type="application/ld+json">${site}</script>`)
+  if (page.canonical) {
+    metadata.push(`<link rel="canonical" href="${escape(page.canonical)}" />`)
+  }
+  for (const [key, name, content] of socialMetadata(page)) {
+    if (content) metadata.push(`<meta ${key}="${name}" content="${escape(content)}" />`)
+  }
+  const data = structuredData(path, page)
+  if (data) {
+    const json = JSON.stringify(data).replaceAll('<', '\\u003c')
+    metadata.push(`<script id="tenor-site-data" type="application/ld+json">${json}</script>`)
   }
   return template
     .replace(metadataBlock, () => metadata.join('\n    '))

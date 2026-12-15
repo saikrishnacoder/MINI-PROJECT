@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.sample.json",
+    "seo:check": "node scripts/check-seo.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest",

@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 
 import { trackEvent } from '../lib/analytics.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
-import { pageMetadata, siteOrigin } from '../lib/seo.js'
+import { pageMetadata, siteOrigin, socialMetadata, structuredData } from '../lib/seo.js'
 
 function setHead(selector, tag, identity, field, value) {
   const existing = document.head.querySelector(selector)
@@ -19,6 +19,19 @@ function setHead(selector, tag, identity, field, value) {
 
 function setMeta(key, name, content) {
   setHead(`meta[${key}="${name}"]`, 'meta', { [key]: name }, 'content', content)
+}
+
+function setStructuredData(data) {
+  const existing = document.head.querySelector('#tenor-site-data')
+  if (!data) {
+    existing?.remove()
+    return
+  }
+  const script = existing ?? document.createElement('script')
+  script.id = 'tenor-site-data'
+  script.type = 'application/ld+json'
+  script.textContent = JSON.stringify(data)
+  if (!existing) document.head.appendChild(script)
 }
 
 export default function RouteMetadata() {
@@ -66,12 +79,11 @@ export default function RouteMetadata() {
     document.title = page.title
     setMeta('name', 'description', page.description)
     setMeta('name', 'robots', page.robots)
-    setMeta('property', 'og:title', page.title)
-    setMeta('property', 'og:description', page.description)
-    setMeta('property', 'og:url', page.canonical)
-    setMeta('property', 'og:image', page.image)
+    for (const [key, name, content] of socialMetadata(page)) {
+      setMeta(key, name, content)
+    }
     setHead('link[rel="canonical"]', 'link', { rel: 'canonical' }, 'href', page.canonical)
-    if (path !== '/') document.head.querySelector('#tenor-site-data')?.remove()
+    setStructuredData(structuredData(path, page))
   }, [pathname])
 
   return null

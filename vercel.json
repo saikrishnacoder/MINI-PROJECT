@@ -24,6 +24,19 @@
       }
     }
   },
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    {
+      "source": "/:page(demo|product|ideas|privacy|start)/index.html",
+      "destination": "/:page",
+      "permanent": true
+    },
+    {
+      "source": "/:page(demo|product|ideas|privacy|start)/",
+      "destination": "/:page",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/", "destination": { "service": "web", "path": "/index.html" } },
     { "source": "/api/v1/:path*", "destination": { "service": "api" } },

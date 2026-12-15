@@ -1,21 +1,29 @@
+const mapImage = {
+  path: '/tenor-map.png',
+  type: 'image/png',
+  width: 1200,
+  height: 630,
+  alt: 'Tenor map connecting amber requirements, blue software components, and mint tests.',
+}
+
 export const publicPages = {
   '/': {
-    image: '/tenor-map.png',
+    image: mapImage,
     title: 'Software Requirements & Change Impact | Tenor',
     description:
       'Turn a project brief into software requirements. Review scope, approve baselines, and trace changes to architecture and tests in Tenor.',
   },
   '/product': {
-    image: '/tenor-map.png',
+    image: mapImage,
     title: 'Requirements Management and Traceability | Tenor',
     description:
       'See how Tenor connects requirements, acceptance criteria, architecture, and tests so teams can review the impact of proposed changes.',
   },
   '/demo': {
-    image: '/tenor-map.png',
-    title: 'Sample Project | Tenor',
+    image: mapImage,
+    title: 'Interactive Change Impact Demo | Tenor',
     description:
-      'Explore an example software project with approved requirements, a sealed baseline, and a change-impact report.',
+      'Shorten a sample waitlist hold from 30 to 15 minutes and trace the impact on software components and tests in a 3D map. No signup needed.',
   },
   '/ideas': {
     title: 'Startup Ideas with Workflows and Pilot Plans | Tenor',
@@ -28,9 +36,9 @@ export const publicPages = {
       'How Tenor handles project briefs, Gemini design drafts, saved projects and deletion requests.',
   },
   '/start': {
-    title: 'Start a Project | Tenor',
+    title: 'Turn a Project Brief Into Requirements | Tenor',
     description:
-      'Write or choose a project brief and review a draft of your system, workflow, and success checks in Tenor.',
+      'Turn a project brief into software requirements. Draft a workflow and success checks with Tenor, or write the requirements yourself.',
   },
 }
 
@@ -43,6 +51,8 @@ export const privateTitles = {
   '/watch': 'Meridian 38',
   '/projects': 'Projects',
 }
+
+const sharedLinks = new Set(['/join', '/shared-prototype'])
 
 export function siteOrigin(value) {
   if (!value) return ''
@@ -69,7 +79,59 @@ export function pageMetadata(path, origin, label) {
     title: canonicalPage?.title ?? `${label ?? privateTitles[path] ?? 'Page not found'} | Tenor`,
     description: canonicalPage?.description ?? 'Tenor requirements and change-impact workspace.',
     canonical,
-    image: origin && canonicalPage?.image ? new URL(canonicalPage.image, origin).href : '',
-    robots: canonical ? 'index, follow' : 'noindex, follow',
+    image:
+      canonical && canonicalPage.image
+        ? { ...canonicalPage.image, url: new URL(canonicalPage.image.path, origin).href }
+        : null,
+    robots: canonical
+      ? 'index, follow'
+      : sharedLinks.has(path)
+        ? 'noindex, nofollow'
+        : 'noindex, follow',
   }
+}
+
+export function structuredData(path, { canonical, title, description, image }) {
+  if (!canonical) return null
+  const home = new URL('/', canonical).href
+  if (path === '/') {
+    return { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Tenor', url: home }
+  }
+  if (path === '/product') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Tenor',
+      url: canonical,
+      description,
+      image: image?.url,
+      applicationCategory: 'DeveloperApplication',
+    }
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    url: canonical,
+    name: title,
+    description,
+    isPartOf: { '@type': 'WebSite', name: 'Tenor', url: home },
+  }
+}
+
+export function socialMetadata({ title, description, canonical, image }) {
+  return [
+    ['property', 'og:title', canonical ? title : ''],
+    ['property', 'og:description', canonical ? description : ''],
+    ['property', 'og:url', canonical],
+    ['property', 'og:image', image?.url],
+    ['property', 'og:image:type', image?.type],
+    ['property', 'og:image:width', image && String(image.width)],
+    ['property', 'og:image:height', image && String(image.height)],
+    ['property', 'og:image:alt', image?.alt],
+    ['name', 'twitter:card', canonical ? (image ? 'summary_large_image' : 'summary') : ''],
+    ['name', 'twitter:title', canonical ? title : ''],
+    ['name', 'twitter:description', canonical ? description : ''],
+    ['name', 'twitter:image', image?.url],
+    ['name', 'twitter:image:alt', image?.alt],
+  ]
 }

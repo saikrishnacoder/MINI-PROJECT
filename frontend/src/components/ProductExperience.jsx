@@ -10,7 +10,7 @@ import { TenorBrand } from './TenorBrand.jsx'
 import '../styles/product-experience.css'
 
 const themeKey = 'tenor.product-theme'
-const steps = [
+const defaultSteps = [
   [
     'Write the brief',
     'Describe who will use the project, what they need to do, and how you’ll know it works.',
@@ -30,6 +30,7 @@ export default function ProductExperience({
   accountSignedIn = false,
   heading = 'Know what changes.',
   description = 'Select a requirement and watch the impact reach the components and tests that depend on it.',
+  guide = { heading: 'How it works', steps: defaultSteps },
   children,
 }) {
   const [light, setLight] = useState(false)
@@ -93,9 +94,9 @@ export default function ProductExperience({
           <SampleMapExplorer light={light} rehearsal={demo} />
         </section>
         <section className="experience-how" id="workflow" aria-labelledby="experience-how-title">
-          <h2 id="experience-how-title">How it works</h2>
+          <h2 id="experience-how-title">{guide.heading}</h2>
           <div>
-            {steps.map(([title, copy]) => (
+            {guide.steps.map(([title, copy]) => (
               <article key={title}>
                 <h3>{title}</h3>
                 <p>{copy}</p>
@@ -119,16 +120,26 @@ export default function ProductExperience({
             <div>
               <p id="footer-explore">Explore</p>
               <ul aria-labelledby="footer-explore">
-                <li><Link to="/product">Product overview</Link></li>
-                <li><Link to={demoProjectPath}>Interactive demo</Link></li>
-                <li><Link to="/ideas">Startup ideas</Link></li>
+                <li>
+                  <Link to="/product">Product overview</Link>
+                </li>
+                <li>
+                  <Link to={demoProjectPath}>Interactive demo</Link>
+                </li>
+                <li>
+                  <Link to="/ideas">Startup ideas</Link>
+                </li>
               </ul>
             </div>
             <div>
               <p id="footer-resources">Resources</p>
               <ul aria-labelledby="footer-resources">
-                <li><Link to={projectStartPath}>Start a project</Link></li>
-                <li><Link to="/privacy">Privacy</Link></li>
+                <li>
+                  <Link to={projectStartPath}>Start a project</Link>
+                </li>
+                <li>
+                  <Link to="/privacy">Privacy</Link>
+                </li>
                 <li>
                   <a href="https://github.com/saikrishnacoder/MINI-PROJECT">
                     GitHub <ArrowUpRight size={14} aria-hidden="true" />
