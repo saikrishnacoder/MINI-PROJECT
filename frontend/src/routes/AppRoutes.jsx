@@ -103,7 +103,6 @@ function HomeEntry() {
   const { hash, search, state } = useLocation()
   if (
     hash === '#homepage-map' ||
-    hash === '#workflow' ||
     new URLSearchParams(search).get('map') === 'save'
   ) {
     return <Navigate to={{ pathname: '/product', search, hash }} replace />
