@@ -9,6 +9,11 @@ export const publicPages = {
     description:
       'See how Tenor connects requirements, acceptance criteria, architecture, and tests so teams can review the impact of proposed changes.',
   },
+  '/demo': {
+    title: 'Sample Project | Tenor',
+    description:
+      'Explore an example software project with approved requirements, a sealed baseline, and a change-impact report.',
+  },
   '/ideas': {
     title: 'Startup Ideas with Workflows and Pilot Plans | Tenor',
     description:
@@ -20,7 +25,9 @@ export const publicPages = {
       'How Tenor handles project briefs, Gemini design drafts, saved projects and deletion requests.',
   },
   '/start': {
-    canonicalPath: '/',
+    title: 'Start a Project | Tenor',
+    description:
+      'Write or choose a project brief and review a draft of your system, workflow, and success checks in Tenor.',
   },
 }
 

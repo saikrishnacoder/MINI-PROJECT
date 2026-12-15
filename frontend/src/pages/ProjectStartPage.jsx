@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Box, ClipboardList, Layers, ListChecks } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Box } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { api, getSessionEmail } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
+import ProjectStartStepper from '../components/ProjectStartStepper.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
@@ -34,6 +35,24 @@ export default function ProjectStartPage() {
   )
 }
 
+function GeminiDraftStatus() {
+  const [stillWorking, setStillWorking] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setStillWorking(true), 10000)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  return (
+    <p className="project-workflow-feedback" role="status">
+      <span className="project-progress-spinner" aria-hidden="true" />
+      {stillWorking
+        ? 'Gemini is still drafting your design. Your brief is saved in this tab.'
+        : 'Gemini is drafting your design. This can take a while.'}
+    </p>
+  )
+}
+
 function StartForm({ idea, unknownIdea, focusIdea }) {
   const navigate = useNavigate()
   const [saved] = useState(readProjectDraft)
@@ -58,7 +77,6 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
   useEffect(() => {
     if (focusIdea) ideaPicker.current?.focus()
   }, [focusIdea])
-  const action = draft.design ? 'Open my design' : 'Draft my design'
   const signedIn = Boolean(getSessionEmail())
 
   const inFlight = useRef(false)
@@ -68,8 +86,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
     mutationFn: async (input) => {
       const result = await api.post('/trial/design', input, { auth: false })
       const parsed = designSchema.safeParse(result)
-      if (!parsed.success)
-        throw new Error('The design could not be read. Your text is still here. Try again.')
+      if (!parsed.success) throw new Error('The design could not be read. Try again.')
       return parsed.data
     },
     onSettled: () => {
@@ -80,6 +97,16 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
   useEffect(() => {
     if (generate.isError) retryPanel.current?.querySelector('button')?.focus()
   }, [generate.isError])
+
+  const empty = !draft.title.trim() && !draft.brief.trim()
+  const writingState = errors.title || errors.brief ? 'invalid' : empty ? 'empty' : 'writing'
+  const draftState = generate.isPending
+    ? 'drafting'
+    : generate.isError
+      ? 'failed'
+      : draft.design
+        ? 'ready'
+        : null
 
   function update(field, value) {
     generate.reset()
@@ -94,10 +121,10 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
     navigate(projectTrialPath)
   }
 
-  function reviewBrief(basic = false) {
+  function reviewBrief(manualRequirements = false) {
     if (inFlight.current || generate.isPending || needsChoice) return
-    if (draft.design && !basic) {
-      openTrial(draft)
+    if (draft.design && !manualRequirements) {
+      openTrial({ ...draft, manualRequirements: false })
       return
     }
     const parsed = briefSchema.safeParse(draft)
@@ -108,15 +135,22 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
       return
     }
     setErrors({})
-    if (basic) {
-      openTrial({ ...draft, ...parsed.data, design: undefined, designOrigin: 'basic' })
+    if (manualRequirements) {
+      openTrial({ ...draft, ...parsed.data, manualRequirements: true })
       return
     }
     // Lock synchronously, before React renders the disabled button.
     inFlight.current = true
+    saveProjectDraft({ ...draft, ...parsed.data })
     generate.mutate(parsed.data, {
       onSuccess: (design) =>
-        openTrial({ ...draft, ...parsed.data, design, designOrigin: 'gemini' }),
+        openTrial({
+          ...draft,
+          ...parsed.data,
+          design,
+          designOrigin: 'gemini',
+          manualRequirements: false,
+        }),
     })
   }
 
@@ -136,6 +170,10 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
         </nav>
       </header>
       <main className="project-start studio-wrap" id="main-content" tabIndex={-1}>
+        <ProjectStartStepper
+          step={draftState ? 'Draft' : 'Write'}
+          state={draftState ?? writingState}
+        />
         <section className="project-start-intro" aria-labelledby="project-start-heading">
           <h1 id="project-start-heading">Start a project</h1>
           <p>
@@ -152,29 +190,6 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
               Browse startup ideas <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
-          <ol className="project-start-steps" aria-label="Project workflow">
-            <li aria-current="step">
-              <ClipboardList aria-hidden="true" />
-              <div>
-                <strong>Write the brief</strong>
-                <p>Capture the users, goal, and constraints.</p>
-              </div>
-            </li>
-            <li>
-              <ListChecks aria-hidden="true" />
-              <div>
-                <strong>{action}</strong>
-                <p>Review the proposed users, workflow steps and success checks.</p>
-              </div>
-            </li>
-            <li>
-              <Layers aria-hidden="true" />
-              <div>
-                <strong>Save your project</strong>
-                <p>Save the brief and design to your workspace after you sign in.</p>
-              </div>
-            </li>
-          </ol>
         </section>
         <form
           ref={formRef}
@@ -284,12 +299,13 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
             )}{' '}
             <Link to="/privacy">Privacy</Link>
           </p>
-          {generate.isPending && <p role="status">Gemini is drafting your design…</p>}
+          {generate.isPending && <GeminiDraftStatus />}
           {generate.isError && (
             <p className="inline-message inline-message--error" role="alert">
               {generate.error.status === 0
-                ? 'Check your connection and try again. Your text is still here.'
-                : generate.error.message}
+                ? 'Check your connection and try again.'
+                : generate.error.message}{' '}
+              Your brief is ready to retry or use to write requirements manually.
             </p>
           )}
           <div className="form-actions" ref={retryPanel}>
@@ -298,19 +314,17 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
               aria-describedby="ai-note"
               disabled={generate.isPending || needsChoice}
             >
-              {generate.isPending ? 'Drafting your design…' : action}
+              {generate.isPending ? 'Drafting your design…' : 'Draft my design'}
               <ArrowRight size={17} aria-hidden="true" />
             </Button>
-            {!draft.design && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={generate.isPending || needsChoice}
-                onClick={() => reviewBrief(true)}
-              >
-                Continue with basic review
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={generate.isPending || needsChoice}
+              onClick={() => reviewBrief(true)}
+            >
+              Write requirements manually
+            </Button>
           </div>
         </form>
       </main>

@@ -9,7 +9,7 @@
       "rewrites": [
         { "source": "/", "destination": "/index.html" },
         {
-          "source": "/:page(product|ideas|privacy|start|login|register|join|trial|shared-prototype|watch|projects)",
+          "source": "/:page(demo|product|ideas|privacy|start|login|register|join|trial|shared-prototype|watch|projects)",
           "destination": "/:page/index.html"
         },
         { "source": "/projects/:path+", "destination": "/app.html" }
@@ -24,14 +24,6 @@
       }
     }
   },
-  "redirects": [
-    {
-      "source": "/start",
-      "destination": "/",
-      "permanent": true,
-      "missing": [{ "type": "query", "key": "idea" }]
-    }
-  ],
   "rewrites": [
     { "source": "/", "destination": { "service": "web", "path": "/index.html" } },
     { "source": "/api/v1/:path*", "destination": { "service": "api" } },

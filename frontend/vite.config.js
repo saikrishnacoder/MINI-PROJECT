@@ -15,11 +15,6 @@ function previewPages() {
         if (!['GET', 'HEAD'].includes(request.method)) return next()
         const url = new URL(request.url, 'http://localhost')
         const path = url.pathname.replace(/\/+$/, '') || '/'
-        if (path === '/start' && !url.searchParams.has('idea')) {
-          response.statusCode = 308
-          response.setHeader('Location', `/${url.search}`)
-          return response.end()
-        }
         if (
           path === '/api' ||
           path.startsWith('/api/') ||

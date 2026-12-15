@@ -11,7 +11,7 @@ const origin = siteOrigin(loadEnv('production', cwd(), 'VITE_SITE_URL').VITE_SIT
 const template = await readFile(resolve(directory, 'index.html'), 'utf8')
 const metadataBlock = /<!-- tenor:metadata -->[\s\S]*?<!-- \/tenor:metadata -->/
 const appRoot = '<div id="root"></div>'
-const hydratedPages = new Set(['/privacy', '/watch'])
+const hydratedPages = new Set(['/demo', '/privacy', '/watch'])
 if (!metadataBlock.test(template) || !template.includes(appRoot)) {
   throw new Error('The build template is missing its metadata markers or application root.')
 }
@@ -81,8 +81,7 @@ const server = await createServer({
 try {
   const { default: renderPublicPage } = await server.ssrLoadModule('/src/renderPublicPage.jsx')
   for (const path of new Set([...Object.keys(publicPages), ...hydratedPages])) {
-    const requestPath = path === '/start' ? '/start?idea=' : path
-    await writePage(path, renderPublicPage(requestPath))
+    await writePage(path, renderPublicPage(path))
   }
 } finally {
   await server.close()

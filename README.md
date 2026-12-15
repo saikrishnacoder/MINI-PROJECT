@@ -94,9 +94,12 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [Tenor locally](http://localhost:5173/) to write a project brief. Use **Try the
-brief review** to explore a system overview, proposed components, and a clickable
-workflow based on actions in your brief. You can add scope notes before signing in.
+Open [Tenor locally](http://localhost:5173/) to watch a change-impact trace and try
+a sample project. The guest demo at `/demo` opens with approved requirements, a
+sealed baseline, and an impact report for shortening a waitlist offer.
+Use **Write a brief** to open `/start` and draft a system overview,
+proposed components, and a clickable workflow based on actions in your brief.
+You can add scope notes before signing in.
 The private project opens the saved design in Overview and the reviewed brief is
 ready in Intake. Private projects use the `/api` proxy to the local backend.
 
@@ -261,8 +264,9 @@ address, so configure the server to trust only your reverse proxy.
 
 A partial Upstash configuration or an unavailable quota store returns HTTP 503
 before calling Gemini. Local development and tests outside Vercel use an
-in-memory window when both Upstash settings are absent. The basic review is
-available directly on the form and preserves the brief without calling Gemini.
+in-memory window when both Upstash settings are absent. **Write requirements
+manually** preserves the brief and opens the Requirements editor after you save
+the project, without calling Gemini.
 
 The authentication rate limit counts requests per client IP and API worker.
 For a multi-worker deployment, enforce a shared limit at the reverse proxy
@@ -279,7 +283,7 @@ and loading, empty, and error states.
 Set `VITE_SITE_URL` to Tenor's public HTTPS origin before running `npm run build`.
 The build renders the public pages into HTML and generates `robots.txt` and `sitemap.xml`.
 Builds without a public origin use `noindex` for every page and omit the sitemap.
-The plain `/start` URL redirects to the homepage. Idea links keep their
+The brief form is available at `/start`. Idea links keep their
 `/start?idea=…` URLs so a chosen brief survives a reload and can be shared.
 Serve the generated page directories first. Route nested `/projects/*` URLs to
 `app.html`, route `/api/*` to FastAPI, and serve `404.html` with HTTP 404 for unknown
@@ -319,7 +323,7 @@ The React workspace uses shared form, dialog, and table components in
 `frontend/src/components/`, theme tokens in `frontend/src/styles/tokens.css`,
 and the API client in `frontend/src/api/client.js`. The project architecture
 map uses the reviewed revision for components and links and keeps layout positions
-in the browser. The homepage map can also be saved to an account.
+in the browser. The map at `/product` can also be saved to an account.
 
 ## Licence
 

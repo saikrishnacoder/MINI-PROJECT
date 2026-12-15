@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import ProjectIdeaCard from '../components/ProjectIdeaCard.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
+import { projectStartPath } from '../lib/projectStart.js'
 import { startupIdeas } from '../lib/startupIdeas.js'
 import '../styles/project-ideas.css'
 
@@ -13,7 +14,7 @@ export default function IdeaLibraryPage() {
       <header className="studio-nav studio-wrap">
         <TenorBrand />
         <Button asChild variant="outline" size="small">
-          <Link to="/">
+          <Link to={projectStartPath}>
             <ArrowLeft size={15} aria-hidden="true" /> Home
           </Link>
         </Button>
@@ -25,7 +26,7 @@ export default function IdeaLibraryPage() {
             <p>Pick a workflow you could build and turn it into an editable project brief.</p>
           </div>
           <Button asChild variant="outline">
-            <Link to="/">
+            <Link to={projectStartPath}>
               Bring your own brief <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </Button>
