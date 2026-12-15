@@ -1,8 +1,17 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Box, List, LockKeyhole, Pause, Play } from 'lucide-react'
+import {
+  ArrowRight,
+  Box,
+  FlaskConical,
+  List,
+  LockKeyhole,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react'
 
 import { fingerprintRequirements, traceSampleImpact } from '../lib/sampleImpact.js'
-import { defaultWorkflowIndex, sampleWorkflows } from '../lib/sampleWorkflows.js'
+import { defaultWorkflowIndex, sampleWorkflows, waitlistRehearsal } from '../lib/sampleWorkflows.js'
 
 const Scene = lazy(() =>
   import('../three/SampleImpactScene.jsx').catch(() => ({ default: () => null })),
@@ -190,14 +199,17 @@ function useSampleBaseline(workflow, proposed) {
   return { baseline, difference, notice, sealing, seal }
 }
 
-function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId }) {
+function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId, rehearse }) {
   const [trace, setTrace] = useState({ id: workflow.nodes[0].id, version: 0, automatic: false })
   const [proposed, setProposed] = useState(null)
+  const [reviewTest, setReviewTest] = useState(null)
   const [list, setList] = useState(false)
   const [optIn, setOptIn] = useState(false)
   const [afterPaint, setAfterPaint] = useState(false)
   const [mobileSheet, setMobileSheet] = useState(true)
   const root = useRef(null)
+  const reviewHeading = useRef(null)
+  const revealReview = useRef(false)
   const lastInteraction = useRef(0)
   const reduceMotion = useMedia('(prefers-reduced-motion: reduce)')
   const desktop = useMedia('(min-width: 900px) and (pointer: fine)')
@@ -210,6 +222,22 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId })
     [workflow, trace],
   )
   const baseline = useSampleBaseline(workflow, proposed)
+  const hold = waitlistRehearsal.requirementId
+  const shortened = rehearse && proposed === hold
+  const affectedTests =
+    shortened && trace.id === hold
+      ? workflow.nodes.filter(({ id, kind }) => kind === 'test' && impact.depth.has(id))
+      : []
+  const reviewing = affectedTests.find(({ id }) => id === reviewTest)
+  const review = reviewing && waitlistRehearsal.tests[reviewing.id]
+  const reviewPanelId = `${panelId}-test-review`
+
+  useEffect(() => {
+    if (!reviewing || !revealReview.current) return
+    revealReview.current = false
+    reviewHeading.current?.focus({ preventScroll: true })
+    reviewHeading.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [reviewing])
 
   useEffect(() => {
     let second
@@ -232,7 +260,7 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId })
   }, [])
 
   useEffect(() => {
-    if (!use3D || !playing) return
+    if (!use3D || !playing || rehearse) return
     const interval = window.setInterval(() => {
       if (
         document.hidden ||
@@ -253,7 +281,7 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId })
       })
     }, 6500)
     return () => window.clearInterval(interval)
-  }, [playing, use3D, workflow])
+  }, [playing, rehearse, use3D, workflow])
 
   function interact() {
     lastInteraction.current = Date.now()
@@ -261,7 +289,23 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId })
 
   function select(id) {
     interact()
+    if (affectedTests.some((test) => test.id === id)) {
+      setReviewTest((previous) => (previous === id ? null : id))
+      setMobileSheet(true)
+      return
+    }
+    setReviewTest(null)
     setTrace((previous) => ({ id, version: previous.version + 1, automatic: false }))
+  }
+
+  function changeHold(nextShortened) {
+    setProposed(nextShortened ? hold : null)
+    select(hold)
+  }
+
+  function selectFromMap(id) {
+    revealReview.current = reviewTest !== id && affectedTests.some((test) => test.id === id)
+    select(id)
   }
 
   return (
@@ -275,7 +319,37 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId })
       onKeyDown={interact}
     >
       <div className="sample-visual">
-        <div className="sample-visual-actions">
+        {rehearse && (
+          <fieldset className="sample-rehearsal">
+            <legend>Rehearse a hold change</legend>
+            <div className="sample-hold-options">
+              {[waitlistRehearsal.approvedMinutes, waitlistRehearsal.proposedMinutes].map(
+                (minutes) => {
+                  const isProposed = minutes === waitlistRehearsal.proposedMinutes
+                  return (
+                    <label key={minutes}>
+                      <input
+                        type="radio"
+                        name={`${panelId}-hold`}
+                        value={minutes}
+                        checked={shortened === isProposed}
+                        onChange={() => changeHold(isProposed)}
+                      />
+                      <strong>{minutes} minutes</strong>
+                      <span>{isProposed ? 'Proposed' : 'Approved'}</span>
+                    </label>
+                  )
+                },
+              )}
+            </div>
+            {shortened && (
+              <button className="sample-replay" type="button" onClick={() => select(hold)}>
+                <RotateCcw size={15} aria-hidden="true" /> Replay ripple
+              </button>
+            )}
+          </fieldset>
+        )}
+        <div className="sample-visual-toolbar">
           <button type="button" aria-pressed={list} onClick={() => setList(!list)}>
             <List size={16} aria-hidden="true" /> List view
           </button>
@@ -284,7 +358,7 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId })
               <Box size={16} aria-hidden="true" /> 3D view
             </button>
           )}
-          {use3D && (
+          {use3D && !rehearse && (
             <button type="button" onClick={() => setPlaying(!playing)}>
               {playing ? (
                 <Pause size={16} aria-hidden="true" />
@@ -294,40 +368,45 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId })
               {playing ? 'Pause autoplay' : 'Resume autoplay'}
             </button>
           )}
+          <div className="sample-legend" aria-label="Map legend">
+            {Object.entries(kindLabels).map(([kind, label]) => (
+              <span key={kind} data-kind={kind}>
+                <i className="sample-node-dot" aria-hidden="true" />
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
         {list ? (
-          <TopologyList workflow={workflow} selected={trace.id} impact={impact} onSelect={select} />
+          <TopologyList
+            workflow={workflow}
+            selected={reviewTest ?? trace.id}
+            impact={impact}
+            onSelect={selectFromMap}
+          />
         ) : (
           <div className="sample-graph">
             <StaticMap
               key={trace.version}
               workflow={workflow}
-              selected={trace.id}
+              selected={reviewTest ?? trace.id}
               impact={impact}
-              onSelect={select}
+              onSelect={selectFromMap}
             />
             {use3D && (
               <Suspense fallback={null}>
                 <Scene
                   workflow={workflow}
                   impact={impact}
-                  selected={trace.id}
-                  onSelect={select}
-                  playing={playing}
+                  selected={reviewTest ?? trace.id}
+                  onSelect={selectFromMap}
+                  playing={playing && !rehearse}
                   light={light}
                 />
               </Suspense>
             )}
           </div>
         )}
-        <div className="sample-legend" aria-label="Map legend">
-          {Object.entries(kindLabels).map(([kind, label]) => (
-            <span key={kind} data-kind={kind}>
-              <i className="sample-node-dot" aria-hidden="true" />
-              {label}
-            </span>
-          ))}
-        </div>
       </div>
       <section className="sample-side" aria-label="Explore impact">
         <button
@@ -374,7 +453,44 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId })
               </p>
             )}
           </div>
-          {selected.proposed && (
+          {affectedTests.length > 0 && (
+            <div className="sample-test-reviews">
+              <h3>Tests to review</h3>
+              <div className="sample-test-actions">
+                {affectedTests.map(({ id, title }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-expanded={reviewTest === id}
+                    aria-controls={reviewPanelId}
+                    onClick={() => select(id)}
+                  >
+                    <FlaskConical size={15} aria-hidden="true" />
+                    {title}
+                  </button>
+                ))}
+              </div>
+              <div className="sample-test-detail" id={reviewPanelId} aria-live="polite">
+                {reviewing && review && (
+                  <>
+                    <h4 ref={reviewHeading} tabIndex={-1}>
+                      {reviewing.title}
+                    </h4>
+                    <p>{review.reason}</p>
+                    <dl>
+                      {review.checks.map(({ when, expected }) => (
+                        <div key={when}>
+                          <dt>{when}</dt>
+                          <dd>{expected}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+          {selected.proposed && (!rehearse || selected.id !== hold) && (
             <button
               className="sample-proposal"
               type="button"
@@ -410,7 +526,7 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId })
   )
 }
 
-export default function SampleMapExplorer({ light }) {
+export default function SampleMapExplorer({ light, rehearsal = false }) {
   const [index, setIndex] = useState(defaultWorkflowIndex)
   const [playing, setPlaying] = useState(true)
   const id = useId()
@@ -460,6 +576,7 @@ export default function SampleMapExplorer({ light }) {
         setPlaying={setPlaying}
         panelId={`${id}-panel`}
         tabId={`${id}-${workflow.slug}`}
+        rehearse={rehearsal && workflow.slug === waitlistRehearsal.workflowSlug}
       />
     </section>
   )

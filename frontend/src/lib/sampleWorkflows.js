@@ -237,3 +237,34 @@ export const sampleWorkflows = [
 ]
 
 export const defaultWorkflowIndex = 2
+
+export const waitlistRehearsal = {
+  workflowSlug: 'appointment-waitlist',
+  requirementId: 'hold',
+  approvedMinutes: 30,
+  proposedMinutes: 15,
+  tests: {
+    expiry: {
+      reason:
+        'The expiry check currently expects a 30-minute hold. Update it to verify both sides of the new cutoff.',
+      checks: [
+        { when: 'At 14:59', expected: 'The unconfirmed slot is still held.' },
+        {
+          when: 'At 15:00',
+          expected: 'The slot is available and the expired offer can no longer be confirmed.',
+        },
+      ],
+    },
+    single: {
+      reason:
+        'A shorter hold changes when an expired offer can overlap with a new one. Recheck that only one customer gets the slot.',
+      checks: [
+        { when: 'Before expiry', expected: 'Two confirmation attempts produce only one booking.' },
+        {
+          when: 'After expiry',
+          expected: 'The old offer cannot confirm a slot offered to another customer.',
+        },
+      ],
+    },
+  },
+}

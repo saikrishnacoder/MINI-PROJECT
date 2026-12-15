@@ -46,6 +46,17 @@
   color: var(--text);
 }
 
+.idea-library .project-idea-card {
+  --focus: var(--public-link-ink);
+  --surface: var(--public-white);
+  --surface-muted: var(--public-mist);
+  --text: var(--public-black);
+  --muted: var(--public-muted-light);
+  --accent: var(--public-link-ink);
+  --accent-hover: #163f50;
+  --border: var(--public-light-line);
+}
+
 .project-idea-card h2 {
   font: 700 clamp(1.25rem, 3vw, 1.75rem)/1.12 var(--font-display);
   letter-spacing: -0.035em;
@@ -104,6 +115,17 @@
   color: var(--surface);
 }
 
+.idea-library .project-idea-card .button--primary {
+  border-color: var(--public-gold);
+  background: var(--public-gold);
+  color: var(--public-black);
+}
+
+.idea-library .project-idea-card .button--primary:hover {
+  border-color: var(--public-gold-hover);
+  background: var(--public-gold-hover);
+}
+
 @media (max-width: 670px) {
   .idea-library .project-idea-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -114,9 +136,9 @@
   gap: 0.28rem;
   margin-block: 0.35rem;
   padding: 0.65rem;
-  border: 1px solid #c6d6ce;
+  border: 1px solid var(--public-light-line);
   border-radius: 0.5rem;
-  background: #edf3ec;
+  background: var(--public-mist);
 }
 
 .project-template-tags {
@@ -128,9 +150,9 @@
 
 .project-template-tags li {
   padding: 0.2rem 0.5rem;
-  border: 1px solid #c6d6ce;
+  border: 1px solid var(--public-light-line);
   border-radius: 1rem;
-  color: #225649;
+  color: var(--public-link-ink);
   font-size: var(--text-1);
   font-weight: 700;
 }
@@ -140,7 +162,7 @@
   gap: 0.5rem;
   align-items: center;
   font-size: 0.82rem;
-  color: #183b37;
+  color: var(--public-muted-light);
 }
 
 .project-template-preview span::before {
@@ -148,16 +170,16 @@
   height: 0.56rem;
   flex: none;
   border-radius: 0.15rem;
-  background: #975416;
+  background: var(--map-requirement);
   content: '';
 }
 
 .project-template-preview [data-kind='component']::before {
   border-radius: 50%;
-  background: #255e9b;
+  background: var(--map-component);
 }
 
 .project-template-preview [data-kind='test']::before {
   transform: rotate(45deg);
-  background: #1b7558;
+  background: var(--map-test);
 }

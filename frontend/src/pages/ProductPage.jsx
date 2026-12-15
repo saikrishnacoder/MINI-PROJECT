@@ -7,7 +7,11 @@ import '../styles/welcome.css'
 export default function ProductPage() {
   const [signedIn, setSignedIn] = useState(false)
   return (
-    <ProductExperience accountSignedIn={signedIn}>
+    <ProductExperience
+      accountSignedIn={signedIn}
+      heading="Trace every change."
+      description="Connect software requirements to components and tests, then see what a proposed change puts in scope."
+    >
       <div className="studio studio-wrap experience-account">
         <HomepageMap onAccountStatus={setSignedIn} />
       </div>

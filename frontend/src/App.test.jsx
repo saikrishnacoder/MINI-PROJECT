@@ -234,6 +234,36 @@ describe('App', () => {
     expect(name).toHaveFocus()
   })
 
+  it('rehearses the shorter waitlist hold and opens the affected test without replacing the trace', async () => {
+    const user = userEvent.setup()
+    renderApp(['/demo'])
+    const panel = within(screen.getByRole('tabpanel', { name: 'Waitlist' }))
+    const approved = panel.getByRole('radio', { name: /30 minutes/ })
+    const proposed = panel.getByRole('radio', { name: /15 minutes/ })
+    expect(approved).toBeChecked()
+    expect(panel.queryByRole('button', { name: 'Release expired offer' })).not.toBeInTheDocument()
+
+    await user.click(proposed)
+    expect(proposed).toBeChecked()
+    expect(panel.getByText('3 components, 2 tests')).toBeVisible()
+    expect(panel.getByText(/customers have 15 minutes to confirm/i)).toBeVisible()
+    const expiry = panel.getByRole('button', { name: 'Release expired offer' })
+    await user.click(expiry)
+    expect(expiry).toHaveAttribute('aria-expanded', 'true')
+    expect(panel.getByText('At 14:59')).toBeVisible()
+    expect(panel.getByText('At 15:00')).toBeVisible()
+    expect(panel.getByRole('button', { name: 'Confirm an offered slot' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    await user.click(panel.getByRole('button', { name: 'Replay ripple' }))
+    expect(expiry).toHaveAttribute('aria-expanded', 'false')
+    await user.click(approved)
+    expect(panel.getByText(/customers have 30 minutes to confirm/i)).toBeVisible()
+    expect(panel.queryByRole('button', { name: 'Release expired offer' })).not.toBeInTheDocument()
+  })
+
   it('opens the sample from home and preserves the visitor’s brief', async () => {
     const user = userEvent.setup()
     const fetchApi = vi.fn()

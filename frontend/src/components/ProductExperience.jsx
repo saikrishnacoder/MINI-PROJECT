@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Moon, Sun } from 'lucide-react'
+import { ArrowRight, ArrowUp, ArrowUpRight, Moon, Sun } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { getSessionEmail } from '../api/client.js'
@@ -25,7 +25,13 @@ const steps = [
   ],
 ]
 
-export default function ProductExperience({ demo = false, accountSignedIn = false, children }) {
+export default function ProductExperience({
+  demo = false,
+  accountSignedIn = false,
+  heading = 'Know what changes.',
+  description = 'Select a requirement and watch the impact reach the components and tests that depend on it.',
+  children,
+}) {
   const [light, setLight] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
   useEffect(() => {
@@ -48,7 +54,7 @@ export default function ProductExperience({ demo = false, accountSignedIn = fals
 
   return (
     <div className="product-experience" data-theme={light ? 'light' : 'dark'}>
-      <header className="product-experience-nav">
+      <header className="product-experience-nav" id="top" tabIndex={-1}>
         <TenorBrand />
         <nav aria-label="Main navigation">
           <a href="#workflow">How it works</a>
@@ -73,17 +79,18 @@ export default function ProductExperience({ demo = false, accountSignedIn = fals
       <main id="main-content" tabIndex={-1}>
         <section className="experience-hero" aria-labelledby="experience-title">
           <div className="experience-intro">
-            <h1 id="experience-title">{demo ? 'Try a change.' : 'Know what changes.'}</h1>
+            <h1 id="experience-title">{demo ? 'Try a change.' : heading}</h1>
             <p>
-              Select a requirement and watch the impact reach the components and tests that depend
-              on it.
+              {demo
+                ? 'Shorten the waitlist hold from 30 to 15 minutes. Follow the ripple, then open a test to see what needs review.'
+                : description}
             </p>
             <Link className="experience-action" to={demo ? projectStartPath : demoProjectPath}>
               {demo ? 'Start a project' : 'Try a sample project'}{' '}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
-          <SampleMapExplorer light={light} />
+          <SampleMapExplorer light={light} rehearsal={demo} />
         </section>
         <section className="experience-how" id="workflow" aria-labelledby="experience-how-title">
           <h2 id="experience-how-title">How it works</h2>
@@ -102,21 +109,50 @@ export default function ProductExperience({ demo = false, accountSignedIn = fals
         {children}
       </main>
       <footer className="experience-footer">
-        <p>Tenor · Know what changes.</p>
-        <nav aria-label="Footer">
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/ideas">Startup ideas</Link>
-          <a href="https://github.com/saikrishnacoder/MINI-PROJECT">GitHub</a>
+        <div className="experience-footer-content">
+          <div className="experience-footer-brand">
+            <TenorBrand />
+            <h2>From brief to baseline.</h2>
+            <p>Trace requirement changes to the software components and tests they affect.</p>
+          </div>
+          <nav className="experience-footer-links" aria-label="Footer">
+            <div>
+              <p id="footer-explore">Explore</p>
+              <ul aria-labelledby="footer-explore">
+                <li><Link to="/product">Product overview</Link></li>
+                <li><Link to={demoProjectPath}>Interactive demo</Link></li>
+                <li><Link to="/ideas">Startup ideas</Link></li>
+              </ul>
+            </div>
+            <div>
+              <p id="footer-resources">Resources</p>
+              <ul aria-labelledby="footer-resources">
+                <li><Link to={projectStartPath}>Start a project</Link></li>
+                <li><Link to="/privacy">Privacy</Link></li>
+                <li>
+                  <a href="https://github.com/saikrishnacoder/MINI-PROJECT">
+                    GitHub <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <div className="experience-footer-bottom">
           <button
-            className="experience-theme"
+            className="experience-footer-theme"
             type="button"
             aria-label="Light theme"
             aria-pressed={light}
             onClick={toggleTheme}
           >
             {light ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
+            Theme
           </button>
-        </nav>
+          <a href="#top">
+            Back to top <ArrowUp size={16} aria-hidden="true" />
+          </a>
+        </div>
       </footer>
     </div>
   )

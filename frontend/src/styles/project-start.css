@@ -146,10 +146,10 @@
   align-items: center;
   width: 100%;
   padding: 0.65rem 0.8rem;
-  border: 1px solid #a8c8b0;
+  border: 1px solid var(--public-light-line);
   border-radius: var(--radius);
-  background: #edf6ea;
-  color: #27563f;
+  background: var(--public-mist);
+  color: var(--public-link-ink);
 }
 
 .project-draft-pending {
@@ -179,7 +179,13 @@
 }
 
 .project-start-form {
-  --focus: #237353;
+  --focus: var(--public-link-ink);
+  --surface: var(--public-paper);
+  --surface-muted: var(--public-mist);
+  --border: var(--public-light-line);
+  --border-strong: var(--public-light-line);
+  --text: var(--public-black);
+  --muted: var(--public-muted-light);
   display: grid;
   justify-items: start;
   width: 100%;
@@ -201,7 +207,7 @@
   }
 }
 .studio .project-start-form #ai-note a {
-  color: #237353;
+  color: var(--public-link-ink);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }

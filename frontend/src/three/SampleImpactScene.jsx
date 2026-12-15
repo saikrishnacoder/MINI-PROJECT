@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  AmbientLight,
   BoxGeometry,
+  BufferAttribute,
   BufferGeometry,
   Color,
+  EdgesGeometry,
   Line,
   LineBasicMaterial,
+  LineSegments,
   Mesh,
-  MeshStandardMaterial,
+  MeshBasicMaterial,
   OctahedronGeometry,
   PerspectiveCamera,
-  PointLight,
   Points,
   PointsMaterial,
   Raycaster,
@@ -23,8 +24,23 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 const colors = { requirement: 0xffb35c, component: 0x6fb7ff, test: 0x6ee7b7 }
-const columns = { requirement: -4.6, component: 0, test: 4.6 }
+const columns = { requirement: -5.1, component: 0, test: 5.1 }
 const interval = 480
+
+// Shade the faces without adding white light to the semantic node colors.
+function shadeGeometry(geometry) {
+  const normals = geometry.getAttribute('normal')
+  const shades = new Float32Array(normals.count * 3)
+  const lightDirection = new Vector3(-0.4, 0.7, 0.6).normalize()
+  const normal = new Vector3()
+  for (let index = 0; index < normals.count; index++) {
+    normal.fromBufferAttribute(normals, index)
+    const shade = 0.74 + 0.26 * Math.max(0, normal.dot(lightDirection))
+    shades.fill(shade, index * 3, index * 3 + 3)
+  }
+  geometry.setAttribute('color', new BufferAttribute(shades, 3))
+  return geometry
+}
 
 export default function SampleImpactScene({
   workflow,
@@ -65,12 +81,6 @@ export default function SampleImpactScene({
     controls.autoRotateSpeed = 0.28
     controls.update()
 
-    const left = new PointLight(0xffdfb9, 85)
-    left.position.set(-5, 4, 5)
-    const right = new PointLight(0x9adfff, 76)
-    right.position.set(5, 1, 4)
-    scene.add(new AmbientLight(0xdceeff, 1.75), left, right)
-
     const starPoints = Array.from(
       { length: 95 },
       (_, index) =>
@@ -79,7 +89,7 @@ export default function SampleImpactScene({
     const stars = new Points(
       new BufferGeometry().setFromPoints(starPoints),
       new PointsMaterial({
-        color: 0x9db3b0,
+        color: 0x87a6b3,
         size: 0.035,
         opacity: 0.45,
         transparent: true,
@@ -88,31 +98,46 @@ export default function SampleImpactScene({
     scene.add(stars)
 
     const geometries = {
-      requirement: new BoxGeometry(0.8, 0.62, 0.54),
-      component: new SphereGeometry(0.44, 24, 16),
-      test: new OctahedronGeometry(0.5),
+      requirement: shadeGeometry(new BoxGeometry(0.8, 0.62, 0.54)),
+      component: shadeGeometry(new SphereGeometry(0.44, 24, 16)),
+      test: shadeGeometry(new OctahedronGeometry(0.5)),
     }
+    const outlineGeometry = new EdgesGeometry(geometries.requirement)
+    const outlineMaterial = new LineBasicMaterial({
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      toneMapped: false,
+    })
     const meshes = new Map()
+    const outlines = new Map()
     for (const [kind, x] of Object.entries(columns)) {
       const group = workflow.nodes.filter((node) => node.kind === kind)
       group.forEach(({ id }, index) => {
         const mesh = new Mesh(
           geometries[kind],
-          new MeshStandardMaterial({
+          new MeshBasicMaterial({
             color: colors[kind],
-            emissive: colors[kind],
-            roughness: 0.45,
             transparent: true,
+            toneMapped: false,
+            vertexColors: true,
           }),
         )
-        mesh.position.set(x, ((group.length - 1) / 2 - index) * 1.58, index % 2 ? 0.75 : -0.38)
+        mesh.position.set(x, ((group.length - 1) / 2 - index) * 1.43, index % 2 ? 0.75 : -0.38)
         mesh.userData.id = id
+        mesh.userData.kind = kind
+        if (kind === 'requirement') {
+          const outline = new LineSegments(outlineGeometry, outlineMaterial)
+          outline.renderOrder = 1
+          mesh.add(outline)
+          outlines.set(id, outline)
+        }
         meshes.set(id, mesh)
         scene.add(mesh)
       })
     }
 
-    const packetGeometry = new SphereGeometry(0.075, 10, 6)
+    const packetGeometry = new SphereGeometry(0.095, 10, 6)
     const edges = workflow.links.map(({ from, to }) => {
       const a = meshes.get(from).position
       const b = meshes.get(to).position
@@ -123,14 +148,7 @@ export default function SampleImpactScene({
           toneMapped: false,
         }),
       )
-      const packet = new Mesh(
-        packetGeometry,
-        new MeshStandardMaterial({
-          color: 0xbdfff0,
-          emissive: 0xbdfff0,
-          emissiveIntensity: 1,
-        }),
-      )
+      const packet = new Mesh(packetGeometry, new MeshBasicMaterial({ toneMapped: false }))
       scene.add(line, packet)
       return { from, to, a, b, line, packet }
     })
@@ -138,7 +156,9 @@ export default function SampleImpactScene({
     const ray = new Raycaster()
     const point = new Vector2()
     const projected = new Vector3()
-    const ambient = new Color()
+    const idleWire = new Color()
+    const activeWire = new Color()
+    const requirementColor = new Color()
     let pointerStart
     let pointerOver = false
     let lastInput = performance.now()
@@ -169,7 +189,7 @@ export default function SampleImpactScene({
         1 - ((event.clientY - bounds.top) / bounds.height) * 2,
       )
       ray.setFromCamera(point, camera)
-      const hit = ray.intersectObjects([...meshes.values()])[0]
+      const hit = ray.intersectObjects([...meshes.values()], false)[0]
       if (hit) latest.current.onSelect(hit.object.userData.id)
     }
     const pointerCancel = () => {
@@ -184,8 +204,10 @@ export default function SampleImpactScene({
     const resize = new ResizeObserver(() => {
       if (!element.clientWidth || !element.clientHeight) return
       camera.aspect = element.clientWidth / element.clientHeight
-      camera.zoom = Math.min(2.18, camera.aspect / 1.16)
+      camera.zoom = Math.min(2.72, camera.aspect / 0.95)
       camera.updateProjectionMatrix()
+      const labelOffset = Math.max(10, element.clientHeight * camera.zoom * 0.034)
+      element.style.setProperty('--label-offset', `${labelOffset}px`)
       renderer.setSize(element.clientWidth, element.clientHeight)
     })
     resize.observe(element)
@@ -195,6 +217,7 @@ export default function SampleImpactScene({
     let entrance = 0
     let traceStart = 0
     let previousImpact
+    let previousTheme
     let inView = true
     let lost = false
     const request = () => {
@@ -232,19 +255,40 @@ export default function SampleImpactScene({
       controls.autoRotate = idle && !pointerOver && !pointerStart && now - lastInput > 4000
       controls.update(Math.min(0.05, (now - previousFrame) / 1000))
       previousFrame = now
-      ambient.set(day ? 0x31747e : 0xa0c7c6)
+      if (day !== previousTheme) {
+        previousTheme = day
+        const palette = getComputedStyle(element)
+        for (const mesh of meshes.values()) {
+          const kind = mesh.userData.kind
+          const color = palette.getPropertyValue(`--${kind}`).trim() || colors[kind]
+          mesh.material.color.set(color)
+        }
+        requirementColor.set(palette.getPropertyValue('--requirement').trim() || colors.requirement)
+        outlineMaterial.color.set(
+          palette.getPropertyValue('--experience-inactive-requirement').trim() || 0xadc4cb,
+        )
+        idleWire.set(palette.getPropertyValue('--experience-edge').trim() || 0xc3d3d9)
+        activeWire.set(palette.getPropertyValue('--experience-link').trim() || 0xd0edf4)
+        for (const { packet } of edges) {
+          packet.material.color.copy(activeWire)
+        }
+      }
       let order = 0
       for (const [id, mesh] of meshes) {
         const depth = current.depth.get(id)
         const active = depth !== undefined && elapsed >= depth * interval
         const enter = Math.max(0.05, Math.min(1, (now - entrance - order++ * 62) / 360))
         mesh.scale.setScalar((1 - (1 - enter) ** 3) * (id === origin ? 1.22 : 1))
-        mesh.material.opacity = active ? 1 : day ? 0.48 : 0.3
-        mesh.material.emissiveIntensity = active ? 0.72 : 0.15
+        mesh.material.opacity = active ? 1 : 0.25
+        const outline = outlines.get(id)
+        if (outline) {
+          outline.visible = !active
+          mesh.material.color.copy(active ? requirementColor : outlineMaterial.color)
+        }
         const marker = markers.current.get(id)
         if (marker) {
           projected.copy(mesh.position).project(camera)
-          marker.style.left = `${(projected.x + 1) * 50}%`
+          marker.style.setProperty('--label-x', `${(projected.x + 1) * 50}%`)
           marker.style.top = `${(1 - projected.y) * 50}%`
           marker.dataset.active = String(active)
           marker.hidden = Math.abs(projected.x) > 0.97 || Math.abs(projected.y) > 0.92
@@ -255,8 +299,8 @@ export default function SampleImpactScene({
         const to = current.depth.get(edge.to)
         const forward = from !== undefined && to !== undefined && from < to
         const phase = forward ? (elapsed - from * interval) / interval : -1
-        edge.line.material.color.copy(ambient)
-        edge.line.material.opacity = phase >= 0 ? 0.92 : 0.22
+        edge.line.material.color.copy(phase >= 0 ? activeWire : idleWire)
+        edge.line.material.opacity = phase >= 0 ? 0.98 : 0.18
         edge.packet.visible = phase >= 0 && phase < 1
         if (edge.packet.visible) edge.packet.position.lerpVectors(edge.a, edge.b, phase)
       }
@@ -278,6 +322,8 @@ export default function SampleImpactScene({
       canvas.removeEventListener('pointerup', pointerUp)
       canvas.removeEventListener('pointercancel', pointerCancel)
       for (const geometry of Object.values(geometries)) geometry.dispose()
+      outlineGeometry.dispose()
+      outlineMaterial.dispose()
       packetGeometry.dispose()
       stars.geometry.dispose()
       stars.material.dispose()

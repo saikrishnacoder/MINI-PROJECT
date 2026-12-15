@@ -65,8 +65,14 @@
 }
 
 .studio {
-  --button-line: #456254;
-  --button-outline-hover: #263d32;
+  --button-line: var(--public-dark-line);
+  --button-outline-hover: var(--public-raised);
+}
+
+.studio .ui-button {
+  --button-main: var(--public-gold);
+  --button-hover: var(--public-gold-hover);
+  --button-ink: var(--public-black);
 }
 
 .trial-shell {
@@ -106,6 +112,10 @@
 
 .ui-button--primary:active {
   background: #b7e575;
+}
+
+.studio .ui-button--primary:active {
+  background: #d3a656;
 }
 
 .ui-button--outline,

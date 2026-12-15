@@ -1,5 +1,8 @@
 .demo-project {
   --muted: var(--experience-muted);
+  --ok: var(--experience-link);
+  --warn: var(--experience-link);
+  --warn-border: var(--experience-line);
   color: var(--experience-text);
 }
 
