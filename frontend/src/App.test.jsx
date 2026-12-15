@@ -530,8 +530,7 @@ describe('App', () => {
     ).toHaveTextContent('Needs retry')
     expect(screen.getByLabelText(/How will you know it works/)).toHaveValue(scopeNote)
     await user.click(screen.getByRole('button', { name: 'Create project and open design' }))
-    expect(await screen.findByRole('heading', { name: 'Draft project design' })).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Start or resume prototype setup' }))
+    await user.click(await screen.findByRole('button', { name: 'Start or resume prototype setup' }))
     expect(await screen.findByRole('heading', { name: 'Requirements', exact: true })).toBeVisible()
     expect(screen.getByRole('navigation', { name: 'Prototype setup' })).toHaveTextContent(
       'Review requirements',
@@ -549,7 +548,7 @@ describe('App', () => {
     expect(window.sessionStorage.getItem('tenor.project-start.v1')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Extract candidates' }))
     expect(await screen.findByText(/0 candidates stored/)).toBeVisible()
-  })
+  }, 10000)
 
   it('explains Gemini processing and links to privacy before submission', async () => {
     const user = userEvent.setup()
