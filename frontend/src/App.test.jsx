@@ -242,7 +242,7 @@ describe('App', () => {
     renderApp(['/'])
 
     await user.click(screen.getByRole('link', { name: 'Try a sample project' }))
-    expect(screen.getByRole('heading', { name: 'Cancellation and waitlist manager' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Cancellation and waitlist manager' })).toBeVisible()
     expect(screen.getByRole('region', { name: 'Requirements' })).toHaveTextContent('REQ-03 · v1')
     expect(screen.getByRole('region', { name: 'Baseline' })).toHaveTextContent('Sealed')
     const impact = within(screen.getByRole('region', { name: 'Change impact' }))
@@ -568,7 +568,7 @@ describe('App', () => {
     ['ai-draft-review', 'Team review inbox for AI drafts', 'Staff must be able'],
   ])('opens %s from the link alone', async (slug, title, brief) => {
     const library = renderApp(['/ideas'])
-    const link = await screen.findByRole('link', { name: `Use idea: ${title}` })
+    const link = await screen.findByRole('link', { name: `Open this template: ${title}` })
     const href = link.getAttribute('href')
     expect(href).toBe(`/start?idea=${slug}`)
     library.unmount()
@@ -596,7 +596,7 @@ describe('App', () => {
     )
     await user.click(card.getByText('View workflow and first pilot'))
     expect(card.getByText(/Volunteers must be able to claim/)).toBeVisible()
-    const link = card.getByRole('link', { name: /Use idea/ })
+    const link = card.getByRole('link', { name: /Open this template/ })
     expect(link).toHaveAttribute('href', '/start?idea=food-rescue')
     await user.click(link)
     expect(screen.getByLabelText('Project name')).toHaveValue('Food rescue pickup coordinator')
@@ -633,33 +633,18 @@ describe('App', () => {
     expect(screen.getByLabelText('Project name')).toHaveValue('Keep this title')
   })
 
-  it('saves homepage changes and reopens the edited map', async () => {
-    const user = userEvent.setup()
-    const view = renderApp(['/product'])
-    const map = within(screen.getByRole('region', { name: 'Architecture map' }))
-    await user.click(map.getByRole('button', { name: 'Connect' }))
-    await user.click(map.getByRole('button', { name: 'Start from selected' }))
-    await user.selectOptions(map.getByLabelText('Selected component'), 'REQ-02')
-    expect(map.getByText('Connected Catalogue search to Reservations service.')).toBeInTheDocument()
-
-    const name = map.getByRole('textbox', { name: 'Component name' })
-    await user.clear(name)
-    await user.type(name, 'Search index')
-    await user.click(map.getByRole('button', { name: 'Save map' }))
-    expect(map.getByText('Map saved in this browser.')).toBeInTheDocument()
-
-    view.unmount()
-    renderApp(['/product'])
-    const reopened = within(screen.getByRole('region', { name: 'Architecture map' }))
-    expect(reopened.getByRole('textbox', { name: 'Component name' })).toHaveValue('Search index')
-    expect(
-      reopened.getByRole('button', {
-        name: 'Remove connection from Search index to Reservations service',
-      }),
-    ).toBeInTheDocument()
+  it('keeps the sample public and requires sign-in for personal maps', () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
+    renderApp(['/product#homepage-map'])
+    expect(screen.getByRole('tab', { name: 'Waitlist' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Sign in to edit your map' })).toHaveAttribute(
+      'href',
+      '/login?returnTo=home-map',
+    )
+    expect(screen.queryByRole('textbox', { name: 'Component name' })).not.toBeInTheDocument()
   })
 
-  it('hands a guest map through sign-in and reopens it with empty browser storage', async () => {
+  it('edits and saves an authenticated map and reopens it with empty browser storage', async () => {
     const user = userEvent.setup()
     const email = 'editor@example.com'
     let signedIn = false
@@ -681,7 +666,12 @@ describe('App', () => {
     })
     vi.stubGlobal('fetch', fetchApi)
     const view = renderApp(['/product'])
-    const map = within(screen.getByRole('region', { name: 'Architecture map' }))
+    await user.click(screen.getByRole('link', { name: 'Sign in to edit your map' }))
+    await screen.findByRole('heading', { name: 'Sign in' })
+    await user.type(screen.getByLabelText('Email'), email)
+    await user.type(screen.getByLabelText('Password'), 'test-password')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    const map = within(await screen.findByRole('region', { name: 'Architecture map' }))
     await user.click(map.getByRole('button', { name: 'Connect' }))
     await user.click(map.getByRole('button', { name: 'Start from selected' }))
     await user.selectOptions(map.getByLabelText('Selected component'), 'REQ-02')
@@ -694,10 +684,6 @@ describe('App', () => {
     await user.type(coordinate, '4.25')
     await user.tab()
     await user.click(map.getByRole('button', { name: 'Save to account' }))
-    await screen.findByRole('heading', { name: 'Sign in' })
-    await user.type(screen.getByLabelText('Email'), email)
-    await user.type(screen.getByLabelText('Password'), 'test-password')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(await screen.findByText('Map saved to your account.')).toBeInTheDocument()
     expect(account.map.layout['REQ-01'].x).toBe(4.25)
     expect(window.sessionStorage.length).toBe(0)
@@ -706,7 +692,7 @@ describe('App', () => {
     view.unmount()
     clearSession()
     renderApp(['/product'])
-    const reopened = within(screen.getByRole('region', { name: 'Architecture map' }))
+    const reopened = within(await screen.findByRole('region', { name: 'Architecture map' }))
     const reopenedName = reopened.getByRole('textbox', { name: 'Component name' })
     await waitFor(() => expect(reopenedName).toHaveValue('Portable search'))
     expect(

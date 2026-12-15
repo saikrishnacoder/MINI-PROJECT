@@ -109,3 +109,39 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.project-template-preview {
+  display: grid;
+  gap: 0.28rem;
+  margin-block: 0.35rem;
+  padding: 0.65rem;
+  border: 1px solid #c6d6ce;
+  border-radius: 0.5rem;
+  background: #edf3ec;
+}
+
+.project-template-preview span {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.82rem;
+  color: #183b37;
+}
+
+.project-template-preview span::before {
+  width: 0.56rem;
+  height: 0.56rem;
+  flex: none;
+  border-radius: 0.15rem;
+  background: #975416;
+  content: '';
+}
+
+.project-template-preview [data-kind='component']::before {
+  border-radius: 50%;
+  background: #255e9b;
+}
+
+.project-template-preview [data-kind='test']::before {
+  transform: rotate(45deg);
+  background: #1b7558;
+}

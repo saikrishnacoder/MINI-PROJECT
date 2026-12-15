@@ -5,6 +5,7 @@ import ProjectIdeaCard from '../components/ProjectIdeaCard.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { projectStartPath } from '../lib/projectStart.js'
+import { sampleWorkflows } from '../lib/sampleWorkflows.js'
 import { startupIdeas } from '../lib/startupIdeas.js'
 import '../styles/project-ideas.css'
 
@@ -14,7 +15,7 @@ export default function IdeaLibraryPage() {
       <header className="studio-nav studio-wrap">
         <TenorBrand />
         <Button asChild variant="outline" size="small">
-          <Link to={projectStartPath}>
+          <Link to="/">
             <ArrowLeft size={15} aria-hidden="true" /> Home
           </Link>
         </Button>
@@ -33,7 +34,11 @@ export default function IdeaLibraryPage() {
         </header>
         <div className="project-idea-grid">
           {startupIdeas.map((idea) => (
-            <ProjectIdeaCard idea={idea} key={idea.slug} />
+            <ProjectIdeaCard
+              idea={idea}
+              key={idea.slug}
+              template={sampleWorkflows.find(({ slug }) => slug === idea.slug)}
+            />
           ))}
         </div>
       </main>

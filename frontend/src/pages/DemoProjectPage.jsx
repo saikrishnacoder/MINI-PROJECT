@@ -2,10 +2,9 @@ import { ArrowRight, Box, FileText, FlaskConical, GitPullRequest, LockKeyhole } 
 import { Link } from 'react-router-dom'
 
 import StatusLabel from '../components/StatusLabel.jsx'
-import { TenorBrand } from '../components/TenorBrand.jsx'
+import ProductExperience from '../components/ProductExperience.jsx'
 import { demoProject } from '../lib/demoProject.js'
-import { projectStartPath, sampleProjectPath } from '../lib/projectStart.js'
-import '../styles/welcome.css'
+import { sampleProjectPath } from '../lib/projectStart.js'
 import '../styles/demo-project.css'
 
 const { title, requirements, baseline, change } = demoProject
@@ -13,17 +12,14 @@ const changedRequirement = requirements.find(({ id }) => id === change.requireme
 
 export default function DemoProjectPage() {
   return (
-    <div className="demo-project">
-      <header className="studio demo-project-masthead">
-        <div className="studio-nav studio-wrap">
-          <TenorBrand />
-          <Link to={projectStartPath}>Write your own brief</Link>
-        </div>
-      </header>
-      <main className="studio-wrap demo-project-main" id="main-content" tabIndex={-1}>
+    <ProductExperience demo>
+      <section
+        className="demo-project studio-wrap demo-project-main"
+        aria-labelledby="example-report-title"
+      >
         <header className="demo-project-intro">
           <p>Sample project</p>
-          <h1>{title}</h1>
+          <h2 id="example-report-title">{title}</h2>
           <p>See what the team approved, then trace a proposed change to a component and a test.</p>
         </header>
         <nav className="demo-project-nav" aria-label="Sample project sections">
@@ -143,7 +139,7 @@ export default function DemoProjectPage() {
             Try the waitlist workflow <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </footer>
-      </main>
-    </div>
+      </section>
+    </ProductExperience>
   )
 }

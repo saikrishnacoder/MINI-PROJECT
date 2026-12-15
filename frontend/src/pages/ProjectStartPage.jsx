@@ -44,12 +44,19 @@ function GeminiDraftStatus() {
   }, [])
 
   return (
-    <p className="project-workflow-feedback" role="status">
-      <span className="project-progress-spinner" aria-hidden="true" />
-      {stillWorking
-        ? 'Gemini is still drafting your design. Your brief is saved in this tab.'
-        : 'Gemini is drafting your design. This can take a while.'}
-    </p>
+    <div className="project-draft-pending">
+      <p className="project-workflow-feedback" role="status">
+        <span className="project-progress-spinner" aria-hidden="true" />
+        {stillWorking
+          ? 'Gemini is still drafting your design. Your brief is saved in this tab.'
+          : 'Gemini is drafting your design. This can take a while.'}
+      </p>
+      <div className="project-draft-skeleton" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+    </div>
   )
 }
 
@@ -320,7 +327,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
               {generate.error.status === 0
                 ? 'Check your connection and try again.'
                 : generate.error.message}{' '}
-              Your brief is ready to retry or use to write requirements manually.
+              Choose Draft my design to retry, or write requirements manually.
             </p>
           )}
           <div className="form-actions" ref={retryPanel}>

@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
 import HomePage from './HomePage.jsx'
 
 describe('HomePage', () => {
-  it('renders the static map preview and keeps the sample, trace, and brief accessible', async () => {
+  it('opens a sample without a brief and supports keyboard workflow and component selection', async () => {
     const user = userEvent.setup()
     render(
       <MemoryRouter>
@@ -13,42 +13,32 @@ describe('HomePage', () => {
       </MemoryRouter>,
     )
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: /know what changes/i }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Know what changes.' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Try a sample project' })).toHaveAttribute(
       'href',
       '/demo',
     )
-    expect(screen.getByRole('link', { name: 'Write a brief' })).toHaveAttribute('href', '/start')
     expect(screen.queryByLabelText('Project brief')).not.toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /booking portal connects/i })).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Offer store' }))
-    expect(screen.getByRole('button', { name: 'Offer store' })).toHaveAttribute(
-      'aria-pressed',
+
+    screen.getByRole('tab', { name: 'Waitlist' }).focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('tab', { name: 'Service requests' })).toHaveFocus()
+    expect(screen.getByRole('tab', { name: 'Service requests' })).toHaveAttribute(
+      'aria-selected',
       'true',
     )
-    const listView = screen.getByRole('button', { name: 'List view' })
-    listView.focus()
+    expect(screen.getByRole('heading', { name: 'Neighborhood service requests' })).toBeVisible()
+    expect(
+      screen.getByRole('img', { name: /neighborhood service requests impact map/i }),
+    ).toBeVisible()
+
+    screen.getByRole('button', { name: 'List view' }).focus()
     await user.keyboard('{Enter}')
-    expect(listView).toHaveFocus()
-    expect(listView).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('list', { name: 'Components' })).toHaveTextContent('Waitlist service')
-    expect(screen.getByRole('list', { name: 'Links' })).toHaveTextContent(
-      /Booking portal.*to.*Waitlist service/,
+    expect(screen.getByRole('list', { name: 'Directed links' })).toHaveTextContent(
+      /Request intake.*leads to.*Crew queue/,
     )
-    expect(screen.queryByRole('img', { name: /booking portal connects/i })).not.toBeInTheDocument()
-    await user.keyboard(' ')
-    expect(screen.getByRole('img', { name: /booking portal connects/i })).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Pause demo' }))
-    expect(screen.getByRole('figure', { name: 'Change impact' })).toHaveAttribute(
-      'data-paused',
-      'true',
-    )
-    await user.click(screen.getByRole('button', { name: 'Resume demo' }))
-    expect(screen.getByRole('figure', { name: 'Change impact' })).toHaveAttribute(
-      'data-paused',
-      'false',
-    )
+    const nodes = within(screen.getByRole('list', { name: 'Components and tests' }))
+    await user.click(nodes.getByRole('button', { name: /Status page/ }))
+    expect(screen.getByText('1 component, 1 test')).toBeVisible()
   })
 })

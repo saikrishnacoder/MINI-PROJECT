@@ -29,7 +29,8 @@
   --requirement: #ffb35c;
   --component: #6fb7ff;
   --test: #6ee7b7;
-  --focus: #f7d28e;
+  --experience-focus: #f7d28e;
+  --focus: var(--experience-focus);
   min-height: 100vh;
   color: var(--experience-text);
   background:
@@ -50,7 +51,7 @@
   --experience-action-text: #f0f5e4;
   --experience-link: #155357;
   --experience-wire: #3c6b74;
-  --focus: #216578;
+  --experience-focus: #216578;
   color-scheme: light;
 }
 
@@ -292,9 +293,11 @@
 }
 
 .sample-visual-actions {
-  margin-bottom: 0.35rem;
+  order: 1;
+  margin-top: 0.35rem;
 }
 .sample-legend {
+  order: 2;
   padding-block: 0.5rem;
   color: var(--experience-muted);
   font-size: 0.85rem;
@@ -477,6 +480,18 @@
 .experience-account {
   margin: auto auto 2rem;
   padding: 1rem;
+}
+
+.experience-account.studio {
+  --focus: var(--experience-focus);
+  --studio-bg: var(--experience-bg);
+  --studio-panel: var(--experience-panel);
+  --studio-line: var(--experience-line);
+  --studio-ink: var(--experience-text);
+  --studio-muted: var(--experience-muted);
+  --studio-lime: var(--experience-link);
+  min-height: auto;
+  color-scheme: inherit;
 }
 
 @media (prefers-reduced-motion: no-preference) {

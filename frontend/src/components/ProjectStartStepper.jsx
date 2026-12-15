@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 
 const steps = ['Write', 'Draft', 'Save']
+const labels = { Write: 'Write the brief', Draft: 'Draft my design', Save: 'Save your project' }
 const states = {
   empty: 'Empty',
   writing: 'In progress',
@@ -47,7 +48,7 @@ export default function ProjectStartStepper({ step, state, manualRequirements = 
               )}
             </span>
             <span>
-              <strong>{label}</strong>
+              <strong>{labels[label]}</strong>
               <span className="project-step-status">{status}</span>
             </span>
           </li>

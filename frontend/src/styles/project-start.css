@@ -152,6 +152,32 @@
   color: #27563f;
 }
 
+.project-draft-pending {
+  width: 100%;
+}
+
+.project-draft-skeleton {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.project-draft-skeleton span {
+  min-height: 0.6rem;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.project-draft-skeleton span:first-child {
+  width: 45%;
+}
+.project-draft-skeleton span:last-child {
+  width: 75%;
+}
+
 .project-start-form {
   --focus: #237353;
   display: grid;

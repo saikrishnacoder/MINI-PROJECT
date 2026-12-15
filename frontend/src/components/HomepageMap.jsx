@@ -1,10 +1,10 @@
 import { lazy, Suspense, useCallback, useRef, useState } from 'react'
-import { Box, CloudUpload, Link2, Move, Plus, Scan, Save, Trash2 } from 'lucide-react'
+import { Box, CloudUpload, Link2, Move, Plus, Scan, Trash2 } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { openMapSignIn, readPendingMap } from '../lib/accountMap.js'
 import { boundMapPosition, defaultNodePosition } from '../lib/architecture.js'
-import { loadGuestMap, saveGuestMap } from '../lib/guestMap.js'
+import { loadGuestMap } from '../lib/guestMap.js'
 import { trackEvent } from '../lib/analytics.js'
 import { useAccountMap } from '../lib/useAccountMap.js'
 import ArchitectureMapList from './ArchitectureMapList.jsx'
@@ -185,17 +185,21 @@ export default function HomepageMap({ onAccountStatus }) {
     if (validateNames()) void account.save(replace)
   }
 
-  function save() {
-    if (!validateNames()) return
-    try {
-      saveGuestMap(model, positions)
-      trackEvent('map_local_save_succeeded')
-      setMap((state) => ({ ...state, saved: true }))
-      setFeedback('Map saved in this browser.')
-    } catch {
-      trackEvent('map_local_save_failed')
-      setFeedback('Browser storage is unavailable. Your changes are still open here.')
-    }
+  if (!account.signedIn) {
+    return (
+      <section
+        className="homepage-map homepage-map-header"
+        id="homepage-map"
+        aria-labelledby="homepage-map-heading"
+      >
+        <h2 id="homepage-map-heading" tabIndex={-1}>
+          <Box size={17} aria-hidden="true" /> Your architecture map
+        </h2>
+        <Button asChild size="small" variant="outline">
+          <Link to={openMapSignIn}>Sign in to edit your map</Link>
+        </Button>
+      </section>
+    )
   }
 
   return (
@@ -212,16 +216,6 @@ export default function HomepageMap({ onAccountStatus }) {
           <Box size={17} aria-hidden="true" /> Architecture map
         </h2>
         <div className="homepage-map-actions">
-          {!account.signedIn && (
-            <Button asChild size="small" variant="ghost">
-              <Link to={openMapSignIn}>Open account map</Link>
-            </Button>
-          )}
-          {!account.signedIn && (
-            <Button onClick={save} size="small" variant="outline" title="Save in this browser">
-              <Save size={15} aria-hidden="true" /> Save map
-            </Button>
-          )}
           <Button onClick={() => saveToAccount()} size="small" disabled={account.busy}>
             <CloudUpload size={15} aria-hidden="true" />
             {account.busy ? 'Saving…' : 'Save to account'}

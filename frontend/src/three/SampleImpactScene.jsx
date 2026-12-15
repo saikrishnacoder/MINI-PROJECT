@@ -140,7 +140,15 @@ export default function SampleImpactScene({
     const projected = new Vector3()
     const ambient = new Color()
     let pointerStart
+    let pointerOver = false
     let lastInput = performance.now()
+    const pointerEnter = () => {
+      pointerOver = true
+    }
+    const pointerLeave = () => {
+      pointerOver = false
+      lastInput = performance.now()
+    }
     const pointerDown = (event) => {
       if (!event.isPrimary || event.button !== 0) return
       lastInput = performance.now()
@@ -168,6 +176,8 @@ export default function SampleImpactScene({
       pointerStart = undefined
     }
     canvas.addEventListener('pointerdown', pointerDown)
+    canvas.addEventListener('pointerenter', pointerEnter)
+    canvas.addEventListener('pointerleave', pointerLeave)
     canvas.addEventListener('pointerup', pointerUp)
     canvas.addEventListener('pointercancel', pointerCancel)
 
@@ -219,7 +229,7 @@ export default function SampleImpactScene({
         traceStart = now
       }
       const elapsed = now - traceStart
-      controls.autoRotate = idle && !pointerStart && now - lastInput > 4000
+      controls.autoRotate = idle && !pointerOver && !pointerStart && now - lastInput > 4000
       controls.update(Math.min(0.05, (now - previousFrame) / 1000))
       previousFrame = now
       ambient.set(day ? 0x31747e : 0xa0c7c6)
@@ -263,6 +273,8 @@ export default function SampleImpactScene({
       document.removeEventListener('visibilitychange', request)
       canvas.removeEventListener('webglcontextlost', onLoss)
       canvas.removeEventListener('pointerdown', pointerDown)
+      canvas.removeEventListener('pointerenter', pointerEnter)
+      canvas.removeEventListener('pointerleave', pointerLeave)
       canvas.removeEventListener('pointerup', pointerUp)
       canvas.removeEventListener('pointercancel', pointerCancel)
       for (const geometry of Object.values(geometries)) geometry.dispose()

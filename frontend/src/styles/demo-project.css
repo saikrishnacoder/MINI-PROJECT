@@ -1,15 +1,6 @@
 .demo-project {
-  min-height: 100vh;
-  background: #f3f6ef;
-}
-
-.demo-project-masthead {
-  min-height: 0;
-}
-
-.demo-project-masthead .studio-nav {
-  min-height: 64px;
-  border: 0;
+  --muted: var(--experience-muted);
+  color: var(--experience-text);
 }
 
 .demo-project-main {
@@ -22,9 +13,12 @@
   gap: 0.45rem;
 }
 
-.demo-project-intro h1 {
-  font: 650 clamp(2.2rem, 5vw, 3.85rem)/1.03 var(--font-display);
-  letter-spacing: -0.055em;
+.demo-project-intro h2 {
+  font:
+    600 clamp(2.2rem, 5vw, 3.85rem)/1.03 'Fraunces Variable',
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
 }
 
 .demo-project-intro p {
@@ -33,7 +27,7 @@
 
 .demo-project-intro p:first-child,
 .demo-project-id {
-  color: #3e6752;
+  color: var(--experience-muted);
   font: 700 0.73rem/1.5 var(--font-mono);
 }
 
@@ -46,8 +40,8 @@
   gap: 0.35rem clamp(0.65rem, 2.4vw, 1.6rem);
   margin-top: 1rem;
   padding-block: 0.4rem;
-  border-bottom: 1px solid #c8d5c8;
-  background: #f3f6ef;
+  border-bottom: 1px solid var(--experience-line);
+  background: var(--experience-bg);
 }
 
 .demo-project-nav a,
@@ -56,7 +50,7 @@
   align-items: center;
   gap: 0.35rem;
   min-height: 2.4rem;
-  color: #205840;
+  color: var(--experience-link);
   font-weight: 750;
 }
 
@@ -70,14 +64,14 @@
 
 .demo-project-card {
   scroll-margin-top: 5.5rem;
-  border: 1px solid #c8d5c8;
+  border: 1px solid var(--experience-line);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--experience-panel);
 }
 
 .demo-project-card:target,
 .demo-project-records li:target {
-  outline: 2px solid #24714d;
+  outline: 2px solid var(--experience-focus);
   outline-offset: 2px;
 }
 
@@ -87,7 +81,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem 1rem;
-  border-bottom: 1px solid #dce4da;
+  border-bottom: 1px solid var(--experience-line);
 }
 
 .demo-project-card h2 {
@@ -118,7 +112,7 @@
 
 .demo-project-records li + li,
 .demo-project-included li {
-  border-top: 1px solid #dce4da;
+  border-top: 1px solid var(--experience-line);
 }
 
 .demo-project-included {
@@ -135,7 +129,7 @@
 }
 
 .demo-project-card a {
-  color: #205840;
+  color: var(--experience-link);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -155,12 +149,12 @@
 .demo-project-comparison > div,
 .demo-project-affected > li {
   padding: 0.7rem 0.8rem;
-  border: 1px solid #dce4da;
+  border: 1px solid var(--experience-line);
   border-radius: 0.45rem;
 }
 
 .demo-project-comparison > div:last-child {
-  background: #edf5e7;
+  background: var(--experience-end);
 }
 
 .demo-project-comparison dt {
@@ -176,7 +170,7 @@
 
 .demo-project-affected svg {
   flex: none;
-  color: #286c4c;
+  color: var(--experience-link);
 }
 
 .demo-project-affected h4 {
