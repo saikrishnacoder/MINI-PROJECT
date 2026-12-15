@@ -8,6 +8,7 @@
     "build": "vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.sample.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest",

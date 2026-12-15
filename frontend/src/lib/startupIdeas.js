@@ -70,6 +70,9 @@ export const startupIdeas = [
   },
 ]
 
+/**
+ * @param {{title: string, problem: string, workflow: string[], pilot: string, source?: {url: string}}} idea
+ */
 export function ideaDraft(idea) {
   return {
     title: idea.title,
