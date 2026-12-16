@@ -31,6 +31,7 @@ export default function ProductExperience({
   heading = 'Know what changes.',
   description = 'Select a requirement and watch the impact reach the components and tests that depend on it.',
   guide = { heading: 'How it works', steps: defaultSteps },
+  heroPreview,
   children,
 }) {
   const [signedIn, setSignedIn] = useState(false)
@@ -54,7 +55,12 @@ export default function ProductExperience({
         </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
-        <section className="experience-hero" aria-labelledby="experience-title">
+        <section
+          className={
+            heroPreview ? 'experience-hero experience-hero-with-preview' : 'experience-hero'
+          }
+          aria-labelledby="experience-title"
+        >
           <div className="experience-intro">
             <h1 id="experience-title">{demo ? 'Try a change.' : heading}</h1>
             <p>
@@ -67,8 +73,15 @@ export default function ProductExperience({
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
-          <SampleMapExplorer rehearsal={demo} preferListOnPhone={preferListOnPhone} />
+          {heroPreview ?? (
+            <SampleMapExplorer rehearsal={demo} preferListOnPhone={preferListOnPhone} />
+          )}
         </section>
+        {heroPreview && (
+          <div className="experience-hero experience-preview-map">
+            <SampleMapExplorer preferListOnPhone={preferListOnPhone} />
+          </div>
+        )}
         <section className="experience-how" id="workflow" aria-labelledby="experience-how-title">
           <h2 id="experience-how-title">{guide.heading}</h2>
           <div>

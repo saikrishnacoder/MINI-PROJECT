@@ -5,6 +5,32 @@ import { MemoryRouter } from 'react-router-dom'
 import HomePage from './HomePage.jsx'
 
 describe('HomePage', () => {
+  it('previews and restores the waitlist hold with the traced components and tests', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    )
+
+    const preview = within(screen.getByRole('region', { name: 'Change the waitlist hold' }))
+    const approved = preview.getByRole('radio', { name: '30 minutes Approved' })
+    const proposed = preview.getByRole('radio', { name: '15 minutes Proposed' })
+    expect(approved).toBeChecked()
+    expect(preview.getByText(/customers have 30 minutes/i)).toBeVisible()
+
+    await user.click(proposed)
+    expect(proposed).toBeChecked()
+    expect(preview.getByText(/customers have 15 minutes/i)).toBeVisible()
+    expect(preview.getByText('Booking portal · Waitlist service · Offer store')).toBeVisible()
+    expect(preview.getByText('Release expired offer · Confirm only once')).toBeVisible()
+    expect(preview.getByRole('status')).toHaveTextContent('Review 3 components and rerun 2 tests.')
+
+    await user.click(approved)
+    expect(preview.getByText(/customers have 30 minutes/i)).toBeVisible()
+    expect(preview.getByRole('status')).toHaveTextContent('Choose 15 minutes')
+  })
+
   it('opens a sample without a brief and supports keyboard workflow and component selection', async () => {
     const user = userEvent.setup()
     render(

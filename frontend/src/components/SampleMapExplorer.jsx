@@ -13,6 +13,7 @@ import {
 import { fingerprintRequirements, traceSampleImpact } from '../lib/sampleImpact.js'
 import { defaultWorkflowIndex, sampleWorkflows, waitlistRehearsal } from '../lib/sampleWorkflows.js'
 import { phoneWidthQuery, useMedia } from '../lib/useMedia.js'
+import WaitlistHoldOptions from './WaitlistHoldOptions.jsx'
 
 const Scene = lazy(() =>
   import('../three/SampleImpactScene.jsx').catch(() => ({ default: () => null })),
@@ -309,34 +310,13 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
     >
       <div className="sample-visual">
         {rehearse && (
-          <fieldset className="sample-rehearsal">
-            <legend>Rehearse a hold change</legend>
-            <div className="sample-hold-options">
-              {[waitlistRehearsal.approvedMinutes, waitlistRehearsal.proposedMinutes].map(
-                (minutes) => {
-                  const isProposed = minutes === waitlistRehearsal.proposedMinutes
-                  return (
-                    <label key={minutes}>
-                      <input
-                        type="radio"
-                        name={`${panelId}-hold`}
-                        value={minutes}
-                        checked={shortened === isProposed}
-                        onChange={() => changeHold(isProposed)}
-                      />
-                      <strong>{minutes} minutes</strong>
-                      <span>{isProposed ? 'Proposed' : 'Approved'}</span>
-                    </label>
-                  )
-                },
-              )}
-            </div>
+          <WaitlistHoldOptions shortened={shortened} onChange={changeHold}>
             {shortened && (
               <button className="sample-replay" type="button" onClick={() => select(hold)}>
                 <RotateCcw size={15} aria-hidden="true" /> Replay ripple
               </button>
             )}
-          </fieldset>
+          </WaitlistHoldOptions>
         )}
         <div className="sample-visual-toolbar">
           <button type="button" aria-pressed={list} onClick={() => setListPreference(!list)}>
