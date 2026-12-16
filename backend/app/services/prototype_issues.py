@@ -119,8 +119,14 @@ def report_issue(
             "The prototype changed. Open the latest version before flagging this screen."
         )
     issue = capture_issue(
-        session, revision_id, prototype.revision, prototype.model,
-        payload.screen_id, payload.title, payload.description, actor_id=actor_id,
+        session,
+        revision_id,
+        prototype.revision,
+        prototype.model,
+        payload.screen_id,
+        payload.title,
+        payload.description,
+        actor_id=actor_id,
     )
     return summarize(_detail(issue, prototype.baseline_id, None))
 

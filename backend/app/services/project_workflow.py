@@ -53,9 +53,7 @@ def project_stage(session: Session, project_id: uuid.UUID) -> str:
         for item in scope
     ):
         has_feedback = session.scalar(
-            select(BaselineFeedback.id)
-            .where(BaselineFeedback.project_id == project_id)
-            .limit(1)
+            select(BaselineFeedback.id).where(BaselineFeedback.project_id == project_id).limit(1)
         )
         if has_feedback and any(
             reason.code == "candidate_returned"

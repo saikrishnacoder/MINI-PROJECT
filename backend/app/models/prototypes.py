@@ -63,9 +63,7 @@ class PrototypeIssue(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     __tablename__ = "prototype_issues"
     __table_args__ = (
         CheckConstraint("prototype_revision >= 0", name="revision"),
-        CheckConstraint(
-            "(reported_by_id IS NULL) <> (share_id IS NULL)", name="one_report_source"
-        ),
+        CheckConstraint("(reported_by_id IS NULL) <> (share_id IS NULL)", name="one_report_source"),
         Index("ix_prototype_issues_architecture_revision_id", "architecture_revision_id"),
         Index("ix_prototype_issues_share_id", "share_id"),
     )

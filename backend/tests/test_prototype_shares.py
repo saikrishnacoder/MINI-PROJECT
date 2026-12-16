@@ -162,9 +162,10 @@ def test_guest_feedback_uses_frozen_screen_and_can_be_analyzed_after_scope_advan
     failure = client.post(retest_path, headers=owner, json=retest)
     assert failure.status_code == 201, failure.text
     assert failure.json()["latest_retest"]["outcome"] == "failed"
-    assert client.get(change_path, headers=owner).json()["prototype_issue"]["latest_retest"][
-        "outcome"
-    ] == "failed"
+    assert (
+        client.get(change_path, headers=owner).json()["prototype_issue"]["latest_retest"]["outcome"]
+        == "failed"
+    )
 
     # A removed screen needs explicit evidence about its replacement, even after a valid path.
     replacement_id = str(uuid4())
