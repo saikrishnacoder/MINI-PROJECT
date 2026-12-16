@@ -10,23 +10,23 @@ import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import { projectStartPath } from '../lib/projectStart.js'
 import DemoProjectPage from '../pages/DemoProjectPage.jsx'
 import HomePage from '../pages/HomePage.jsx'
-import IdeaDetailPage from '../pages/IdeaDetailPage.jsx'
-import IdeaLibraryPage from '../pages/IdeaLibraryPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import ProductPage from '../pages/ProductPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
-import ProjectStartPage from '../pages/ProjectStartPage.jsx'
-import ProjectTrialPage from '../pages/ProjectTrialPage.jsx'
 
 const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.jsx'))
 const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
 const JoinProjectPage = lazy(() => import('../pages/JoinProjectPage.jsx'))
 const ProjectTeamPage = lazy(() => import('../pages/ProjectTeamPage.jsx'))
 const EstimatesPage = lazy(() => import('../pages/EstimatesPage.jsx'))
+const IdeaDetailPage = lazy(() => import('../pages/IdeaDetailPage.jsx'))
+const IdeaLibraryPage = lazy(() => import('../pages/IdeaLibraryPage.jsx'))
 const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'))
 const ProjectIdeasPage = lazy(() => import('../pages/ProjectIdeasPage.jsx'))
 const ProjectLayout = lazy(() => import('../pages/ProjectLayout.jsx'))
+const ProjectStartPage = lazy(() => import('../pages/ProjectStartPage.jsx'))
+const ProjectTrialPage = lazy(() => import('../pages/ProjectTrialPage.jsx'))
 const SharedPrototypePage = lazy(() => import('../pages/SharedPrototypePage.jsx'))
 
 const WORKSPACE_PAGES = {
@@ -92,8 +92,8 @@ function RequireAuth({ children }) {
   return children
 }
 
-function PendingPage({ nested = false, session = false }) {
-  const message = <p role="status">{session ? 'Checking your session…' : 'Loading workspace…'}</p>
+function PendingPage({ nested = false, session = false, label = 'Loading workspace…' }) {
+  const message = <p role="status">{session ? 'Checking your session…' : label}</p>
   if (nested) return message
   return (
     <main className="page" id="main-content" tabIndex={-1}>
@@ -130,11 +130,39 @@ export default function AppRoutes() {
       <Route path="/" element={<HomeEntry />} />
       <Route path={demoProjectPath} element={<DemoProjectPage />} />
       <Route path="/product" element={<ProductPage />} />
-      <Route path="/ideas" element={<IdeaLibraryPage />} />
-      <Route path="/ideas/:slug" element={<IdeaDetailPage />} />
+      <Route
+        path="/ideas"
+        element={
+          <Suspense fallback={<PendingPage label="Loading ideas…" />}>
+            <IdeaLibraryPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/ideas/:slug"
+        element={
+          <Suspense fallback={<PendingPage label="Loading idea…" />}>
+            <IdeaDetailPage />
+          </Suspense>
+        }
+      />
       <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path={projectStartPath} element={<ProjectStartPage />} />
-      <Route path="/trial" element={<ProjectTrialPage />} />
+      <Route
+        path={projectStartPath}
+        element={
+          <Suspense fallback={<PendingPage label="Loading your brief…" />}>
+            <ProjectStartPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/trial"
+        element={
+          <Suspense fallback={<PendingPage label="Loading your brief…" />}>
+            <ProjectTrialPage />
+          </Suspense>
+        }
+      />
       <Route
         path="/shared-prototype"
         element={

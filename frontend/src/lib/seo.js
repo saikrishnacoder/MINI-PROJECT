@@ -1,5 +1,3 @@
-import { startupIdeas } from './startupIdeas.js'
-
 const mapImage = {
   path: '/tenor-map.png',
   type: 'image/png',
@@ -42,12 +40,6 @@ export const publicPages = {
     description:
       'Turn a project brief into software requirements. Draft a workflow and success checks with Tenor, or write the requirements yourself.',
   },
-  ...Object.fromEntries(
-    startupIdeas.map(({ slug, title, problem }) => [
-      `/ideas/${slug}`,
-      { title: `${title} — Startup Idea | Tenor`, description: problem },
-    ]),
-  ),
 }
 
 export const privateTitles = {
@@ -77,11 +69,11 @@ export function siteOrigin(value) {
   return url.origin
 }
 
-export function pageMetadata(path, origin, label) {
-  const page = Object.hasOwn(publicPages, path) ? publicPages[path] : null
+export function pageMetadata(path, origin, label, ideaPage = null) {
+  const page = ideaPage ?? (Object.hasOwn(publicPages, path) ? publicPages[path] : null)
   const canonicalPath = page?.canonicalPath ?? path
   const canonical = page && origin ? new URL(canonicalPath, origin).href : ''
-  const canonicalPage = page ? publicPages[canonicalPath] : null
+  const canonicalPage = page?.canonicalPath ? publicPages[canonicalPath] : page
   return {
     title: canonicalPage?.title ?? `${label ?? privateTitles[path] ?? 'Page not found'} | Tenor`,
     description: canonicalPage?.description ?? 'Tenor requirements and change-impact workspace.',

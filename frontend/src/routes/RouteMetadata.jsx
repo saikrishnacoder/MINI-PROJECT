@@ -75,15 +75,31 @@ export default function RouteMetadata() {
       : undefined
     const label = section?.title ?? (path.startsWith('/projects/') ? 'Projects' : undefined)
     const origin = siteOrigin(import.meta.env.VITE_SITE_URL)
-    const page = pageMetadata(path, origin, label)
-    document.title = page.title
-    setMeta('name', 'description', page.description)
-    setMeta('name', 'robots', page.robots)
-    for (const [key, name, content] of socialMetadata(page)) {
-      setMeta(key, name, content)
+    let active = true
+
+    function updateMetadata(idea) {
+      if (!active) return
+      const page = pageMetadata(path, origin, label, idea)
+      document.title = page.title
+      setMeta('name', 'description', page.description)
+      setMeta('name', 'robots', page.robots)
+      for (const [key, name, content] of socialMetadata(page)) {
+        setMeta(key, name, content)
+      }
+      setHead('link[rel="canonical"]', 'link', { rel: 'canonical' }, 'href', page.canonical)
+      setStructuredData(structuredData(path, page))
     }
-    setHead('link[rel="canonical"]', 'link', { rel: 'canonical' }, 'href', page.canonical)
-    setStructuredData(structuredData(path, page))
+
+    if (path.startsWith('/ideas/')) {
+      import('../lib/ideaPageMetadata.js').then(
+        ({ ideaPageMetadata }) => updateMetadata(ideaPageMetadata[path]),
+        () => updateMetadata(),
+      )
+      return () => {
+        active = false
+      }
+    }
+    updateMetadata()
   }, [pathname])
 
   return null

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import FormField from './FormField.jsx'
 
 const emptyOperation = {
@@ -193,6 +194,9 @@ export default function ChangeProposalEditor({
       editorId: crypto.randomUUID(),
     })),
   )
+  const draft = JSON.stringify([title, rationale, includeEstimate, estimate, operations])
+  const [originalDraft] = useState(draft)
+  useUnsavedChanges(draft !== originalDraft)
 
   function submit(event) {
     event.preventDefault()

@@ -8,6 +8,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import ReleaseReadiness from '../components/ReleaseReadiness.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
 import WorkTaskReview from '../components/WorkTaskReview.jsx'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 
 const statuses = [
   { value: 'todo', label: 'To do', variant: 'draft' },
@@ -129,6 +130,7 @@ function WorkTask({
   })
   const dirty =
     title.trim() !== task.title || assignee !== (task.assignee_id ?? '') || status !== task.status
+  useUnsavedChanges(editable && (canEdit || isAssignee) && dirty)
   return (
     <article className="panel stack" aria-labelledby={`task-${task.id}`}>
       <h3 id={`task-${task.id}`} tabIndex={-1}>

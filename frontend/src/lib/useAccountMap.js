@@ -207,6 +207,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
     busy,
     save,
     openSaved,
+    hasEdits: editing.current > 0,
     markEdited: () => {
       editing.current += 1
     },

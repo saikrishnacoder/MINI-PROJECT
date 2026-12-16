@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 
+import { ideaPageMetadata } from './src/lib/ideaPageMetadata.js'
 import { privateTitles, publicPages, siteOrigin } from './src/lib/seo.js'
 
 function previewPages() {
@@ -22,7 +23,10 @@ function previewPages() {
           /\.[^/]+$/.test(path)
         )
           return next()
-        const staticPage = Object.hasOwn(publicPages, path) || Object.hasOwn(privateTitles, path)
+        const staticPage =
+          Object.hasOwn(publicPages, path) ||
+          Object.hasOwn(ideaPageMetadata, path) ||
+          Object.hasOwn(privateTitles, path)
         const workspace = path.startsWith('/projects/')
         const file = staticPage ? `.${path}/index.html` : workspace ? 'app.html' : '404.html'
         try {

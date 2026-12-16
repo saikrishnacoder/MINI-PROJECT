@@ -4,6 +4,7 @@ import { cwd, env } from 'node:process'
 import { URL } from 'node:url'
 import { createServer, loadEnv } from 'vite'
 
+import { ideaPageMetadata } from '../src/lib/ideaPageMetadata.js'
 import {
   pageMetadata,
   privateTitles,
@@ -19,6 +20,7 @@ const template = await readFile(resolve(directory, 'index.html'), 'utf8')
 const metadataBlock = /<!-- tenor:metadata -->[\s\S]*?<!-- \/tenor:metadata -->/
 const appRoot = '<div id="root"></div>'
 const hydratedPages = new Set(['/demo', '/privacy'])
+const builtPublicPages = { ...publicPages, ...ideaPageMetadata }
 const mapPages = new Set(['/', '/product', '/demo'])
 const headingFont = (await readdir(resolve(directory, 'assets'))).find((filename) =>
   /^fraunces-latin-opsz-normal-.*\.woff2$/.test(filename),
@@ -42,7 +44,7 @@ function escape(value) {
 }
 
 function documentFor(path, content = '') {
-  const page = pageMetadata(path, origin)
+  const page = pageMetadata(path, origin, undefined, ideaPageMetadata[path])
   const title = escape(page.title)
   const description = escape(page.description)
   const metadata = [
@@ -89,10 +91,13 @@ const server = await createServer({
 })
 try {
   const { default: renderPublicPage } = await server.ssrLoadModule('/src/renderPublicPage.jsx')
-  for (const path of new Set([...Object.keys(publicPages), ...hydratedPages])) {
-    await writePage(path, renderPublicPage(path))
+  for (const path of new Set([...Object.keys(builtPublicPages), ...hydratedPages])) {
+    await writePage(path, await renderPublicPage(path))
   }
-  await writeFile(resolve(directory, '404.html'), documentFor('/404', renderPublicPage('/404')))
+  await writeFile(
+    resolve(directory, '404.html'),
+    documentFor('/404', await renderPublicPage('/404')),
+  )
 } finally {
   await server.close()
 }
@@ -104,7 +109,7 @@ await writeFile(resolve(directory, 'app.html'), documentFor('/projects'))
 
 const robots = ['User-agent: *', 'Allow: /']
 if (origin) {
-  const urls = Object.entries(publicPages)
+  const urls = Object.entries(builtPublicPages)
     .filter(([, page]) => !page.canonicalPath)
     .map(([path]) => `  <url><loc>${escape(new URL(path, origin).href)}</loc></url>`)
   await writeFile(

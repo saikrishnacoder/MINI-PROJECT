@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import FormField from './FormField.jsx'
 
 const stepFields = [
@@ -27,6 +28,9 @@ export default function TrialDesignEditor({ design, onApply, onCancel }) {
     design.workflow.map((step) => ({ ...step, editorId: crypto.randomUUID() })),
   )
   const [error, setError] = useState('')
+  const draft = JSON.stringify([goal, users, success, steps])
+  const [originalDraft] = useState(draft)
+  useUnsavedChanges(draft !== originalDraft)
 
   function update(id, field, value) {
     setSteps((current) =>

@@ -12,6 +12,7 @@ import PrototypePlayer from '../components/PrototypePlayer.jsx'
 import PrototypeRetest from '../components/PrototypeRetest.jsx'
 import PrototypeSharePanel from '../components/PrototypeSharePanel.jsx'
 import useArchitecture from '../hooks/useArchitecture.js'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import { prototypeRetestSearch } from '../lib/prototypeIssues.js'
 import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 import '../styles/prototype.css'
@@ -79,6 +80,9 @@ function PrototypeWorkspace({
   const issuesKey = ['prototype-issues', projectId, revision.id]
   const issues = useQuery({ queryKey: issuesKey, queryFn: () => api.get(`${path}/issues`) })
   const [draft, setDraft] = useState(null)
+  useUnsavedChanges(
+    Boolean(draft && JSON.stringify(draft.model) !== JSON.stringify(query.data?.model)),
+  )
   const [editing, setEditing] = useState(false)
   const [screenId, setScreenId] = useState(null)
   const [flaggedScreen, setFlaggedScreen] = useState(null)

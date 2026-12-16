@@ -1,5 +1,4 @@
 // @ts-check
-import { startupIdeas } from './startupIdeas.js'
 
 /** @typedef {'requirement' | 'component' | 'test'} NodeKind */
 /** @typedef {{ id: string, kind: NodeKind, title: string, detail: string, proposed?: string }} SampleNode */
@@ -19,16 +18,16 @@ const node = (kind, id, title, detail, proposed) => ({ kind, id, title, detail, 
 /**
  * @param {string} slug
  * @param {string} tab
+ * @param {string} title
  * @param {SampleNode[]} nodes
  * @param {[string, string][]} connections
  * @returns {SampleWorkflow}
  */
-function workflow(slug, tab, nodes, connections) {
-  const idea = startupIdeas.find((item) => item.slug === slug)
+function workflow(slug, tab, title, nodes, connections) {
   return {
     slug,
     tab,
-    title: idea?.title ?? tab,
+    title,
     nodes,
     links: connections.map(([from, to]) => ({ from, to })),
   }
@@ -38,6 +37,7 @@ export const sampleWorkflows = [
   workflow(
     'food-rescue',
     'Food rescue',
+    'Food rescue pickup coordinator',
     [
       node(
         'requirement',
@@ -79,6 +79,7 @@ export const sampleWorkflows = [
   workflow(
     'neighborhood-requests',
     'Service requests',
+    'Neighborhood service requests',
     [
       node(
         'requirement',
@@ -130,6 +131,7 @@ export const sampleWorkflows = [
   workflow(
     'appointment-waitlist',
     'Waitlist',
+    'Cancellation and waitlist manager',
     [
       node(
         'requirement',
@@ -186,6 +188,7 @@ export const sampleWorkflows = [
   workflow(
     'ai-draft-review',
     'Draft review',
+    'Team review inbox for AI drafts',
     [
       node(
         'requirement',

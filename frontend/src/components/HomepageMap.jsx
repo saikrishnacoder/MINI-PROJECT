@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useRef, useState } from 'react'
 import { Box, CloudUpload, Link2, Move, Plus, Scan, Trash2 } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import { openMapSignIn, readPendingMap } from '../lib/accountMap.js'
 import { boundMapPosition, defaultNodePosition } from '../lib/architecture.js'
 import { loadGuestMap } from '../lib/guestMap.js'
@@ -29,6 +30,7 @@ export default function HomepageMap({ onAccountStatus }) {
     setSource(null)
   }, [])
   const account = useAccountMap({ draft, pending, restore, notify: setFeedback, onAccountStatus })
+  useUnsavedChanges(account.signedIn && !saved && Boolean(pending || account.hasEdits))
   const nameInput = useRef(null)
   const componentPicker = useRef(null)
   const selected = model.nodes.find(({ id }) => id === selectedId) ?? model.nodes[0]

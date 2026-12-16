@@ -77,7 +77,7 @@ describe('App', () => {
     saveProjectDraft({ title: 'Recording rooms', brief })
     renderApp(['/start'])
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Write requirements manually' }))
+    await user.click(await screen.findByRole('button', { name: 'Write requirements manually' }))
     expect(
       await screen.findByRole('heading', { name: 'Write requirements manually' }),
     ).toBeVisible()
@@ -636,10 +636,15 @@ describe('App', () => {
     ['ai-draft-review', 'Team review inbox for AI drafts', 'Staff must be able'],
   ])('opens %s from the link alone', async (slug, title, brief) => {
     const library = renderApp(['/ideas'])
-    const link = await screen.findByRole('link', { name: `Open this template: ${title}` })
-    const href = link.getAttribute('href')
-    expect(href).toBe(`/start?idea=${slug}`)
+    const link = await screen.findByRole('link', { name: `View idea: ${title}` })
+    expect(link).toHaveAttribute('href', `/ideas/${slug}`)
+    const path = link.getAttribute('href')
     library.unmount()
+    const detail = renderApp([path])
+    const template = await screen.findByRole('link', { name: 'Open this template' })
+    const href = template.getAttribute('href')
+    expect(href).toBe(`/start?idea=${slug}`)
+    detail.unmount()
     renderApp([href])
     expect(await screen.findByLabelText('Project name')).toHaveValue(title)
     expect(screen.getByLabelText('Project brief').value).toContain(brief)
@@ -657,14 +662,11 @@ describe('App', () => {
     saveProjectDraft({ title: 'My existing project', brief: 'Keep this draft.' })
     renderApp(['/ideas'])
 
-    const card = within(
-      (await screen.findByRole('heading', { name: 'Food rescue pickup coordinator' })).closest(
-        'article',
-      ),
+    await user.click(
+      await screen.findByRole('link', { name: 'View idea: Food rescue pickup coordinator' }),
     )
-    await user.click(card.getByText('View workflow and first pilot'))
-    expect(card.getByText(/Volunteers must be able to claim/)).toBeVisible()
-    const link = card.getByRole('link', { name: /Open this template/ })
+    expect(await screen.findByText(/Volunteers must be able to claim/)).toBeVisible()
+    const link = screen.getByRole('link', { name: 'Open this template' })
     expect(link).toHaveAttribute('href', '/start?idea=food-rescue')
     await user.click(link)
     expect(screen.getByLabelText('Project name')).toHaveValue('Food rescue pickup coordinator')
@@ -679,13 +681,13 @@ describe('App', () => {
   it('finds an idea by search and opens its standalone page and editable brief', async () => {
     const user = userEvent.setup()
     renderApp(['/ideas'])
-    await user.type(screen.getByRole('searchbox', { name: 'Search ideas' }), 'grain storage')
-    expect(screen.getByRole('status')).toHaveTextContent('1 of 36 ideas')
+    await user.type(await screen.findByRole('searchbox', { name: 'Search ideas' }), 'grain storage')
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 1 ideas')
     await user.click(
-      screen.getByRole('link', { name: 'Grain storage inspection log', exact: true }),
+      screen.getByRole('link', { name: 'View idea: Grain storage inspection log', exact: true }),
     )
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Grain storage inspection log' }),
+      await screen.findByRole('heading', { level: 1, name: 'Grain storage inspection log' }),
     ).toBeVisible()
     expect(screen.getByRole('heading', { name: 'What to measure' })).toBeVisible()
     await user.click(screen.getByRole('link', { name: 'Open this template' }))
@@ -693,22 +695,25 @@ describe('App', () => {
     expect(screen.getByLabelText('Project brief').value).toContain('Who it serves')
   })
 
-  it('prefills every public idea from its URL on a fresh visit and reload', () => {
-    const library = renderApp(['/ideas'])
-    for (const idea of startupIdeas) {
-      expect(
-        screen.getByRole('link', { name: `Open this template: ${idea.title}` }),
-      ).toHaveAttribute('href', `/start?idea=${idea.slug}`)
-    }
-    library.unmount()
+  it('shows ten idea cards, expands the list, and filters by category', async () => {
+    const user = userEvent.setup()
+    renderApp(['/ideas'])
+    expect(await screen.findAllByRole('article')).toHaveLength(10)
+    await user.click(screen.getByRole('button', { name: 'Show more' }))
+    expect(screen.getAllByRole('article')).toHaveLength(20)
+    await user.click(screen.getByRole('button', { name: 'Agriculture' }))
+    expect(screen.getAllByRole('article')).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+  })
 
+  it('prefills every public idea from its URL on a fresh visit and reload', async () => {
     for (const idea of startupIdeas) {
       const expected = ideaDraft(idea)
       for (const slug of [idea.slug, idea.legacySlug].filter(Boolean)) {
         const url = `/start?idea=${slug}`
         for (let visit = 0; visit < 2; visit += 1) {
           const view = renderApp([url])
-          expect(screen.getByLabelText('Project name')).toHaveValue(expected.title)
+          expect(await screen.findByLabelText('Project name')).toHaveValue(expected.title)
           expect(screen.getByLabelText('Project brief')).toHaveValue(expected.brief)
           view.unmount()
         }

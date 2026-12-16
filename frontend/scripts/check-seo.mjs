@@ -7,6 +7,7 @@ import { JSDOM } from 'jsdom'
 import { loadEnv } from 'vite'
 
 import { privateTitles, publicPages, siteOrigin } from '../src/lib/seo.js'
+import { ideaPageMetadata } from '../src/lib/ideaPageMetadata.js'
 import { startupIdeas } from '../src/lib/startupIdeas.js'
 
 const dist = resolve('dist')
@@ -23,13 +24,25 @@ async function readPage(file) {
   return new JSDOM(html).window
 }
 
-for (const [route, page] of Object.entries(publicPages)) {
+for (const [route, page] of Object.entries({ ...publicPages, ...ideaPageMetadata })) {
   const window = await readPage(`.${route === '/' ? '' : route}/index.html`)
   const { document } = window
   try {
     assert.equal(document.documentElement.lang, 'en', route)
     assert.equal(document.querySelector('link[rel="icon"]')?.getAttribute('href'), '/favicon.ico')
     assert.equal(document.querySelectorAll('main h1').length, 1, route)
+    if (route === '/ideas') {
+      const indexLinks = new Set(
+        [...document.querySelectorAll('.idea-library-index a')].map((link) =>
+          link.getAttribute('href'),
+        ),
+      )
+      assert.deepEqual(
+        indexLinks,
+        new Set(ideaPages.keys()),
+        'all idea links are present in the prerendered library',
+      )
+    }
     const idea = ideaPages.get(route)
     if (idea) {
       assert.equal(document.querySelector('main h1').textContent, idea.title, route)

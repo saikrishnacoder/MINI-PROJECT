@@ -8,6 +8,7 @@ import CursorPagination from '../components/CursorPagination.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import { inPrototypeSetup, prototypeSetupSearch } from '../lib/prototypeSetup.js'
 
 const TYPES = {
@@ -39,6 +40,9 @@ function DraftForm({ draft, pending, onSubmit, onCancel }) {
   const [type, setType] = useState(draft?.type ?? 'functional')
   const [priority, setPriority] = useState(draft?.priority ?? 'medium')
   const [rationale, setRationale] = useState('')
+  const fields = JSON.stringify([text, criterion, type, priority, rationale])
+  const [originalFields] = useState(fields)
+  useUnsavedChanges(fields !== originalFields)
   const textField = useRef(null)
 
   useEffect(() => {

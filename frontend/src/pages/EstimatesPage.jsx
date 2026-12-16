@@ -5,6 +5,7 @@ import { Link, useOutletContext, useParams, useSearchParams } from 'react-router
 import { api } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 
 const EMPTY = {
   low_hours: '',
@@ -144,6 +145,7 @@ function Feasibility({ report }) {
 function EstimateEditor({ report, path, queryKey, reload }) {
   const queryClient = useQueryClient()
   const [inputs, setInputs] = useState(() => report.estimate?.inputs ?? EMPTY)
+  useUnsavedChanges(JSON.stringify(inputs) !== JSON.stringify(report.estimate?.inputs ?? EMPTY))
   const [revision, setRevision] = useState(() => report.estimate?.revision ?? 0)
   const save = useMutation({
     mutationFn: () => api.put(path, { expected_revision: revision, inputs }),

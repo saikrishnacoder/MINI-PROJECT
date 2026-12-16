@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import { NODE_KINDS } from '../lib/architecture.js'
 import ArchitectureMap from './ArchitectureMap.jsx'
 import FormField from './FormField.jsx'
@@ -141,6 +142,8 @@ export default function ArchitectureEditor({
       editorId: crypto.randomUUID(),
     })),
   }))
+  const [originalDraft] = useState(draft)
+  useUnsavedChanges(JSON.stringify(draft) !== JSON.stringify(originalDraft))
   const [selectedId, setSelectedId] = useState(initialSelection ?? model?.nodes[0]?.id)
   const [validation, setValidation] = useState('')
   const selected = draft.nodes.find(({ id }) => id === selectedId) ?? draft.nodes[0]

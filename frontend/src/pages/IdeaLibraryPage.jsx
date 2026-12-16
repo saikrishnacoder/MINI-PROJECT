@@ -2,20 +2,26 @@ import { useState } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import ProjectIdeaCard from '../components/ProjectIdeaCard.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { projectStartPath } from '../lib/projectStart.js'
-import { sampleWorkflows } from '../lib/sampleWorkflows.js'
 import { startupIdeas } from '../lib/startupIdeas.js'
 import '../styles/project-ideas.css'
 
+const pageSize = 10
+const categories = [...new Set(startupIdeas.map(({ category }) => category))].sort()
+
 export default function IdeaLibraryPage() {
   const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('')
+  const [visibleCount, setVisibleCount] = useState(pageSize)
   const query = search.trim().toLowerCase()
-  const results = startupIdeas.filter(({ title, category, problem }) =>
-    `${title} ${category} ${problem}`.toLowerCase().includes(query),
+  const results = startupIdeas.filter(
+    (idea) =>
+      (!category || idea.category === category) &&
+      `${idea.title} ${idea.category} ${idea.problem}`.toLowerCase().includes(query),
   )
+  const visibleIdeas = results.slice(0, visibleCount)
 
   return (
     <div className="studio">
@@ -46,23 +52,63 @@ export default function IdeaLibraryPage() {
             className="field-control"
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setVisibleCount(pageSize)
+            }}
           />
-          <p role="status">
-            {results.length
-              ? `${results.length} of ${startupIdeas.length} ideas`
-              : 'No ideas match your search.'}
-          </p>
         </div>
-        <div className="project-idea-grid">
-          {results.map((idea) => (
-            <ProjectIdeaCard
-              idea={idea}
-              key={idea.slug}
-              template={sampleWorkflows.find(({ slug }) => slug === idea.slug)}
-            />
+        <div className="idea-library-filters" role="group" aria-label="Filter by category">
+          {['', ...categories].map((value) => (
+            <button
+              key={value}
+              type="button"
+              className="button"
+              aria-pressed={category === value}
+              onClick={() => {
+                setCategory(value)
+                setVisibleCount(pageSize)
+              }}
+            >
+              {value || 'All categories'}
+            </button>
           ))}
         </div>
+        <div className="idea-library-results">
+          <p role="status">
+            {results.length
+              ? `${visibleIdeas.length} of ${results.length} ideas`
+              : 'No ideas match your search.'}
+          </p>
+          <div className="project-idea-grid">
+            {visibleIdeas.map((idea) => (
+              <article className="project-idea-card idea-library-card" key={idea.slug}>
+                <h2>{idea.title}</h2>
+                <p>{idea.problem}</p>
+                <Button asChild variant="outline" size="small">
+                  <Link to={`/ideas/${idea.slug}`} aria-label={`View idea: ${idea.title}`}>
+                    View idea <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                </Button>
+              </article>
+            ))}
+          </div>
+          {visibleIdeas.length < results.length && (
+            <Button variant="outline" onClick={() => setVisibleCount(visibleCount + pageSize)}>
+              Show more
+            </Button>
+          )}
+        </div>
+        <details className="idea-library-index">
+          <summary>All idea pages</summary>
+          <ul>
+            {startupIdeas.map(({ slug, title }) => (
+              <li key={slug}>
+                <Link to={`/ideas/${slug}`}>{title}</Link>
+              </li>
+            ))}
+          </ul>
+        </details>
       </main>
     </div>
   )
