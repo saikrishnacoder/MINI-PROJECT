@@ -23,6 +23,102 @@
   font-size: var(--text-5);
 }
 
+.idea-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  grid-template-areas: 'intro workflow' 'action workflow';
+  align-items: center;
+  justify-items: start;
+  gap: 0.8rem clamp(1.25rem, 4vw, 3rem);
+  margin-bottom: clamp(1.25rem, 4vw, 2.5rem);
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid color-mix(in srgb, var(--public-gold) 38%, var(--border));
+  border-radius: 0.85rem;
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in srgb, var(--public-gold) 12%, transparent),
+      transparent 65%
+    ),
+    var(--surface);
+}
+
+.idea-feature-intro {
+  grid-area: intro;
+}
+
+.idea-feature-intro h2 {
+  margin-block: 0.18rem 0.35rem;
+  font: 700 clamp(1.65rem, 4vw, 3.15rem)/1 var(--font-display);
+  letter-spacing: -0.045em;
+}
+
+.idea-feature-intro p:last-child {
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.idea-feature-label {
+  color: var(--public-gold);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+.idea-feature-steps {
+  display: grid;
+  grid-area: workflow;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1.25rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea-feature-steps li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.7rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--public-black);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.idea-feature-icon {
+  display: grid;
+  width: 2.15rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--public-gold);
+}
+
+.idea-feature-arrow {
+  position: absolute;
+  right: -0.65rem;
+  top: 50%;
+  transform: translate(50%, -50%);
+  color: var(--public-gold);
+}
+
+.idea-feature-action {
+  grid-area: action;
+}
+
 .idea-library-search {
   display: grid;
   gap: 0.35rem;
@@ -42,8 +138,16 @@
 }
 
 .idea-library-filters .button {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 0.4rem;
   border-radius: 999px;
+}
+
+.idea-library-filters .button svg {
+  flex: none;
+  color: var(--public-gold);
 }
 
 .idea-library-filters .button[aria-pressed='true'] {
@@ -191,6 +295,45 @@
 }
 
 @media (max-width: 670px) {
+  .idea-library {
+    padding-block-start: 1.25rem;
+  }
+
+  .idea-library-heading {
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .idea-library-heading p {
+    margin-top: 0.6rem;
+    font-size: 1rem;
+  }
+
+  .idea-feature {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'intro' 'workflow' 'action';
+    gap: 0.65rem;
+  }
+
+  .idea-feature-intro p:last-child {
+    display: none;
+  }
+
+  .idea-feature-steps {
+    gap: 0.75rem;
+  }
+
+  .idea-feature-steps li {
+    gap: 0.3rem;
+    padding: 0.4rem 0.15rem;
+    font-size: 0.75rem;
+  }
+
+  .idea-feature-arrow {
+    right: -0.4rem;
+    width: 10px;
+  }
+
   .idea-library .project-idea-grid {
     grid-template-columns: minmax(0, 1fr);
   }

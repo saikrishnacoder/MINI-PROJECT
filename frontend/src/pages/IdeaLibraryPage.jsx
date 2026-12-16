@@ -1,5 +1,30 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import {
+  Accessibility,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CircleCheck,
+  ClipboardCheck,
+  Code2,
+  Droplets,
+  GraduationCap,
+  HandHeart,
+  Landmark,
+  LayoutGrid,
+  Leaf,
+  Map,
+  Package,
+  PawPrint,
+  Recycle,
+  Sprout,
+  Store,
+  Truck,
+  Users,
+  Utensils,
+  Wind,
+  Zap,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { TenorBrand } from '../components/TenorBrand.jsx'
@@ -10,6 +35,69 @@ import '../styles/project-ideas.css'
 
 const pageSize = 10
 const categories = [...new Set(startupIdeas.map(({ category }) => category))].sort()
+const categoryIcons = {
+  Accessibility,
+  Agriculture: Sprout,
+  'Animal welfare': PawPrint,
+  'Circular economy': Recycle,
+  'Civic operations': Landmark,
+  'Civic tools': Landmark,
+  'Community logistics': Package,
+  'Community services': HandHeart,
+  'Developer tools': Code2,
+  Education: GraduationCap,
+  'Energy operations': Zap,
+  'Environmental monitoring': Wind,
+  Facilities: Building2,
+  'Food operations': Utensils,
+  'Real estate tools': Building2,
+  'Small business': Store,
+  Sustainability: Leaf,
+  'Team productivity': Users,
+  'Transport operations': Truck,
+  'Transport planning': Map,
+  'Urban logistics': Truck,
+  'Waste management': Recycle,
+  'Water conservation': Droplets,
+  'Workforce training': ClipboardCheck,
+  'Workplace learning': GraduationCap,
+}
+
+const foodRescueSteps = [
+  { label: 'Store posts surplus', Icon: Store },
+  { label: 'Volunteer claims it', Icon: HandHeart },
+  { label: 'Pickup confirmed', Icon: CircleCheck },
+]
+
+function FoodRescueFeature() {
+  return (
+    <section className="idea-feature" aria-labelledby="idea-feature-title">
+      <div className="idea-feature-intro">
+        <p className="idea-feature-label">Featured workflow</p>
+        <h2 id="idea-feature-title">Food Rescue</h2>
+        <p>Get surplus food from local stores to volunteers who can collect it.</p>
+      </div>
+      <ol className="idea-feature-steps" aria-label="Food Rescue workflow" role="list">
+        {foodRescueSteps.map(({ label, Icon }, index) => (
+          <li key={label}>
+            <span className="idea-feature-icon">
+              <Icon size={21} aria-hidden="true" />
+            </span>
+            <span>{label}</span>
+            {index < foodRescueSteps.length - 1 && (
+              <ArrowRight className="idea-feature-arrow" size={14} aria-hidden="true" />
+            )}
+          </li>
+        ))}
+      </ol>
+      <Button asChild size="small" className="idea-feature-action">
+        <Link to="/ideas/food-rescue" aria-label="Explore this idea: Food Rescue">
+          Explore this idea <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      </Button>
+    </section>
+  )
+}
 
 export default function IdeaLibraryPage() {
   const [search, setSearch] = useState('')
@@ -45,6 +133,7 @@ export default function IdeaLibraryPage() {
             </Link>
           </Button>
         </header>
+        <FoodRescueFeature />
         <div className="idea-library-search">
           <label htmlFor="idea-search">Search ideas</label>
           <input
@@ -59,20 +148,24 @@ export default function IdeaLibraryPage() {
           />
         </div>
         <div className="idea-library-filters" role="group" aria-label="Filter by category">
-          {['', ...categories].map((value) => (
-            <button
-              key={value}
-              type="button"
-              className="button"
-              aria-pressed={category === value}
-              onClick={() => {
-                setCategory(value)
-                setVisibleCount(pageSize)
-              }}
-            >
-              {value || 'All categories'}
-            </button>
-          ))}
+          {['', ...categories].map((value) => {
+            const Icon = categoryIcons[value] ?? LayoutGrid
+            return (
+              <button
+                key={value}
+                type="button"
+                className="button"
+                aria-pressed={category === value}
+                onClick={() => {
+                  setCategory(value)
+                  setVisibleCount(pageSize)
+                }}
+              >
+                <Icon size={16} aria-hidden="true" />
+                {value || 'All categories'}
+              </button>
+            )
+          })}
         </div>
         <div className="idea-library-results">
           <p role="status">
