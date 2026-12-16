@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { api, saveSession } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
+import PasswordInput from '../components/PasswordInput.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
 import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
@@ -117,9 +118,7 @@ export default function RegisterPage() {
             hint="At least 8 characters."
             error={errors.password}
           >
-            <input
-              className="field-control"
-              type="password"
+            <PasswordInput
               autoComplete="new-password"
               value={values.password}
               onChange={update('password')}
@@ -127,9 +126,8 @@ export default function RegisterPage() {
           </FormField>
 
           <FormField id="register-confirm" label="Confirm password" error={errors.confirm}>
-            <input
-              className="field-control"
-              type="password"
+            <PasswordInput
+              toggleSubject="password confirmation"
               autoComplete="new-password"
               value={values.confirm}
               onChange={update('confirm')}

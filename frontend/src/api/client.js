@@ -48,10 +48,9 @@ export function clearSession() {
  * Turn a FastAPI error body into one readable message.
  *
  * @param {unknown} payload
- * @param {number} status
  * @returns {string}
  */
-function errorMessage(payload, status) {
+function errorMessage(payload) {
   if (payload && typeof payload === 'object' && 'detail' in payload) {
     const { detail } = payload
     if (typeof detail === 'string') return detail
@@ -63,7 +62,7 @@ function errorMessage(payload, status) {
       if (parts.length > 0) return parts.join('. ')
     }
   }
-  return `Request failed with status ${status}`
+  return 'Something went wrong on our side. Try again in a moment.'
 }
 
 /**
@@ -106,7 +105,7 @@ async function apiRequest(path, { method = 'GET', body, auth = true } = {}) {
 
   if (!response.ok) {
     if (auth && response.status === 401 && getSessionEmail() === requestEmail) clearSession()
-    throw new ApiError(errorMessage(payload, response.status), response.status, payload)
+    throw new ApiError(errorMessage(payload), response.status, payload)
   }
 
   return payload

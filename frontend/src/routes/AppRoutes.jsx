@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
 
 import { api, getSessionEmail, saveSession } from '../api/client.js'
-import PageState from '../components/PageState.jsx'
+import ErrorScreen from '../components/ErrorScreen.jsx'
 import { demoProjectPath } from '../lib/demoProject.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import { projectStartPath } from '../lib/projectStart.js'
@@ -16,7 +16,6 @@ import ProductPage from '../pages/ProductPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
 import ProjectStartPage from '../pages/ProjectStartPage.jsx'
 import ProjectTrialPage from '../pages/ProjectTrialPage.jsx'
-import WatchPage from '../pages/WatchPage.jsx'
 
 const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.jsx'))
 const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
@@ -76,14 +75,16 @@ function RequireAuth({ children }) {
   }
   if (session.isError) {
     return (
-      <main className="page" id="main-content" tabIndex={-1}>
-        <h1>Workspace unavailable</h1>
-        <PageState title="Your session could not be checked" message={session.error.message} error>
-          <button type="button" className="button" onClick={() => session.refetch()}>
-            Try again
-          </button>
-        </PageState>
-      </main>
+      <ErrorScreen
+        heading="Workspace unavailable"
+        title="Your session could not be checked"
+        message={session.error.message}
+        error
+      >
+        <button type="button" className="button" onClick={() => session.refetch()}>
+          Try again
+        </button>
+      </ErrorScreen>
     )
   }
   return children
@@ -188,26 +189,23 @@ export default function AppRoutes() {
           )
         })}
       </Route>
-      <Route path="/watch" element={<WatchPage />} />
       <Route
         path="*"
         element={
-          <main className="page" id="main-content" tabIndex={-1}>
-            <h1>Page not found</h1>
-            <PageState
-              title="Check the address"
-              message="The page may have moved. Open Tenor or start a project."
-            >
-              <div className="form-actions">
-                <Link to="/" className="button button--primary">
-                  Go home
-                </Link>
-                <Link to={projectStartPath} className="button">
-                  Start a project
-                </Link>
-              </div>
-            </PageState>
-          </main>
+          <ErrorScreen
+            heading="Page not found"
+            title="Check the address"
+            message="The page may have moved. Open Tenor or start a project."
+          >
+            <div className="form-actions">
+              <Link to="/" className="button button--primary">
+                Go home
+              </Link>
+              <Link to={projectStartPath} className="button">
+                Start a project
+              </Link>
+            </div>
+          </ErrorScreen>
         }
       />
     </Routes>

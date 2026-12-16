@@ -48,7 +48,6 @@ export const privateTitles = {
   '/join': 'Project invitation',
   '/trial': 'Review your brief',
   '/shared-prototype': 'Shared prototype',
-  '/watch': 'Meridian 38',
   '/projects': 'Projects',
 }
 

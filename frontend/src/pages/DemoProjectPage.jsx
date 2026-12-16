@@ -1,18 +1,27 @@
 import { ArrowRight, Box, FileText, FlaskConical, GitPullRequest, LockKeyhole } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import StatusLabel from '../components/StatusLabel.jsx'
 import ProductExperience from '../components/ProductExperience.jsx'
 import { demoProject } from '../lib/demoProject.js'
 import { sampleProjectPath } from '../lib/projectStart.js'
+import { phoneWidthQuery, useMedia } from '../lib/useMedia.js'
 import '../styles/demo-project.css'
 
 const { title, requirements, baseline, change } = demoProject
 const changedRequirement = requirements.find(({ id }) => id === change.requirementId)
+const referenceSections = new Set([
+  '#requirements',
+  '#baseline',
+  ...requirements.map(({ id }) => `#${id}`),
+])
 
 export default function DemoProjectPage() {
+  const { hash } = useLocation()
+  const phone = useMedia(phoneWidthQuery)
+
   return (
-    <ProductExperience demo>
+    <ProductExperience demo preferListOnPhone>
       <section
         className="demo-project studio-wrap demo-project-main"
         aria-labelledby="example-report-title"
@@ -34,56 +43,61 @@ export default function DemoProjectPage() {
           </a>
         </nav>
         <div className="demo-project-grid">
-          <section
-            className="demo-project-card"
-            id="requirements"
-            tabIndex={-1}
-            aria-labelledby="demo-requirements"
-          >
-            <header>
-              <h2 id="demo-requirements">Requirements</h2>
-              <StatusLabel variant="approved">Approved</StatusLabel>
-            </header>
-            <ul className="demo-project-records">
-              {requirements.map(({ id, version, title, statement }) => (
-                <li key={id} id={id} tabIndex={-1}>
-                  <p className="demo-project-id">
-                    {id} · v{version}
-                  </p>
-                  <h3>{title}</h3>
-                  <p>{statement}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section
-            className="demo-project-card"
-            id="baseline"
-            tabIndex={-1}
-            aria-labelledby="demo-baseline"
-          >
-            <header>
-              <h2 id="demo-baseline">Baseline</h2>
-              <StatusLabel variant="approved">Sealed</StatusLabel>
-            </header>
-            <div className="demo-project-baseline">
-              <p className="demo-project-id">{baseline.id}</p>
-              <h3>{baseline.title}</h3>
-              <p>These exact requirement versions make up the approved release scope.</p>
-              <ul className="demo-project-included" aria-label="Included requirement versions">
-                {requirements.map(({ id, version, title }) => (
-                  <li key={id}>
-                    <a href={`#${id}`}>{title}</a>
-                    <span className="demo-project-id">
-                      {id} · v{version}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+          <details className="demo-project-reference" open={!phone || referenceSections.has(hash)}>
+            <summary>Sample requirements and baseline</summary>
+            <div className="demo-project-reference-grid">
+              <section
+                className="demo-project-card"
+                id="requirements"
+                tabIndex={-1}
+                aria-labelledby="demo-requirements"
+              >
+                <header>
+                  <h2 id="demo-requirements">Requirements</h2>
+                  <StatusLabel variant="approved">Approved</StatusLabel>
+                </header>
+                <ul className="demo-project-records">
+                  {requirements.map(({ id, version, title, statement }) => (
+                    <li key={id} id={id} tabIndex={-1}>
+                      <p className="demo-project-id">
+                        {id} · v{version}
+                      </p>
+                      <h3>{title}</h3>
+                      <p>{statement}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section
+                className="demo-project-card"
+                id="baseline"
+                tabIndex={-1}
+                aria-labelledby="demo-baseline"
+              >
+                <header>
+                  <h2 id="demo-baseline">Baseline</h2>
+                  <StatusLabel variant="approved">Sealed</StatusLabel>
+                </header>
+                <div className="demo-project-baseline">
+                  <p className="demo-project-id">{baseline.id}</p>
+                  <h3>{baseline.title}</h3>
+                  <p>These exact requirement versions make up the approved release scope.</p>
+                  <ul className="demo-project-included" aria-label="Included requirement versions">
+                    {requirements.map(({ id, version, title }) => (
+                      <li key={id}>
+                        <a href={`#${id}`}>{title}</a>
+                        <span className="demo-project-id">
+                          {id} · v{version}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
             </div>
-          </section>
+          </details>
           <section
-            className="demo-project-card demo-project-impact"
+            className="demo-project-card"
             id="impact"
             tabIndex={-1}
             aria-labelledby="demo-impact"

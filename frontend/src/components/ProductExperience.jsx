@@ -27,6 +27,7 @@ const defaultSteps = [
 export default function ProductExperience({
   demo = false,
   accountSignedIn = false,
+  preferListOnPhone = false,
   heading = 'Know what changes.',
   description = 'Select a requirement and watch the impact reach the components and tests that depend on it.',
   guide = { heading: 'How it works', steps: defaultSteps },
@@ -66,7 +67,7 @@ export default function ProductExperience({
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
-          <SampleMapExplorer rehearsal={demo} />
+          <SampleMapExplorer rehearsal={demo} preferListOnPhone={preferListOnPhone} />
         </section>
         <section className="experience-how" id="workflow" aria-labelledby="experience-how-title">
           <h2 id="experience-how-title">{guide.heading}</h2>

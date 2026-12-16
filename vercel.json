@@ -9,7 +9,7 @@
       "rewrites": [
         { "source": "/", "destination": "/index.html" },
         {
-          "source": "/:page(demo|product|ideas|privacy|start|login|register|join|trial|shared-prototype|watch|projects)",
+          "source": "/:page(demo|product|ideas|privacy|start|login|register|join|trial|shared-prototype|projects)",
           "destination": "/:page/index.html"
         },
         { "source": "/projects/:path+", "destination": "/app.html" }
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "source": "/:private(login|register|trial|watch)",
+      "source": "/:private(login|register|trial)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
     },
     {

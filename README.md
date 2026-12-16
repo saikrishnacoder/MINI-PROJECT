@@ -296,8 +296,8 @@ homepage views and successful project creations in `tenor_engagement` log entrie
 
 ## Performance
 
-The browser loads workspace screens on demand. The architecture map and the
-`/watch` study show a lightweight preview until the visitor opens the 3D view.
+The browser loads workspace screens on demand. The architecture map shows a
+lightweight preview until the visitor opens the 3D view.
 
 The project workspace requests 25 projects per page from
 `GET /api/v1/projects/page` and only fetches the next page when requested.

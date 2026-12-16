@@ -434,19 +434,26 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
               required
             />
           </FormField>
-          <p id="ai-note" className="note">
+          <div id="ai-note" className="note project-start-notice">
             {draft.design ? (
-              'Open the design saved in this tab. Nothing will be sent to Gemini.'
+              <p>
+                Open the design saved in this tab. Nothing will be sent to Gemini.{' '}
+                <Link to="/privacy">Privacy</Link>
+              </p>
             ) : (
               <>
-                “Draft my design” sends your project name and brief to Google’s Gemini to draft a
-                workflow with users and success checks. Google may use your input and the design to
-                improve its products. Human reviewers may read both.{' '}
-                <strong>Leave out personal, sensitive and confidential information.</strong>
+                <p className="project-start-notice-warning">
+                  <strong>Leave out personal, sensitive and confidential information.</strong>
+                </p>
+                <p>
+                  “Draft my design” sends your project name and brief to Google’s Gemini to draft a
+                  workflow with users and success checks. Google may use your input and the design
+                  to improve its products. Human reviewers may read both.{' '}
+                  <Link to="/privacy">Privacy</Link>
+                </p>
               </>
-            )}{' '}
-            <Link to="/privacy">Privacy</Link>
-          </p>
+            )}
+          </div>
           {generate.isPending && <GeminiDraftStatus />}
           {generate.isError && (
             <p className="inline-message inline-message--error" role="alert">

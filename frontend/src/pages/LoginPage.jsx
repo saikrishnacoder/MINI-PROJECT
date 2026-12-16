@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { api, saveSession } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
+import PasswordInput from '../components/PasswordInput.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
 import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
@@ -87,9 +88,7 @@ export default function LoginPage() {
           </FormField>
 
           <FormField id="login-password" label="Password" error={errors.password}>
-            <input
-              className="field-control"
-              type="password"
+            <PasswordInput
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

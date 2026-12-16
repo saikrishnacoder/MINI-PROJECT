@@ -5,6 +5,8 @@ import { projectStartPath } from '../lib/projectStart.js'
 import { ideaDraft } from '../lib/startupIdeas.js'
 
 export default function ProjectIdeaCard({ idea, template }) {
+  const action = idea.slug ? 'Open this template' : 'Use idea'
+
   return (
     <article className="project-idea-card">
       {template ? (
@@ -37,21 +39,26 @@ export default function ProjectIdeaCard({ idea, template }) {
         <p>
           <strong>First pilot</strong> {idea.pilot}
         </p>
+        {idea.source && (
+          <a
+            className="project-idea-reference"
+            href={idea.source.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {idea.source.name} <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        )}
       </details>
       <div className="project-idea-actions">
         <Link
           className="button button--primary"
-          aria-label={`${template ? 'Open this template' : 'Use idea'}: ${idea.title}`}
+          aria-label={`${action}: ${idea.title}`}
           to={idea.slug ? `/start?idea=${encodeURIComponent(idea.slug)}` : projectStartPath}
           state={idea.slug ? undefined : { idea: ideaDraft(idea) }}
         >
-          {template ? 'Open this template' : 'Use idea'} <ArrowRight size={15} aria-hidden="true" />
+          {action} <ArrowRight size={15} aria-hidden="true" />
         </Link>
-        {idea.source && (
-          <a href={idea.source.url} target="_blank" rel="noreferrer">
-            {idea.source.name} <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-        )}
       </div>
     </article>
   )

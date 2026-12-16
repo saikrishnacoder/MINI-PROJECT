@@ -150,6 +150,9 @@ describe('App', () => {
     await user.keyboard('{Enter}')
     expect(screen.getByRole('main')).toHaveFocus()
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Tenor home' }),
+    ).toHaveAttribute('href', '/')
     await user.click(screen.getByRole('link', { name: 'Go home' }))
     expect(document.title).toBe('Software Requirements & Change Impact | Tenor')
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
@@ -188,22 +191,33 @@ describe('App', () => {
     )
   })
 
-  it('renders the watch preview before loading the interactive study', () => {
-    renderApp(['/watch'])
-    expect(screen.getByRole('heading', { level: 1, name: /the meridian is milled/i })).toBeVisible()
-    expect(screen.getByRole('img', { name: 'Meridian 38 dial' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Open 3D study' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    )
-    expect(screen.queryByRole('status', { name: 'Loading the watch' })).not.toBeInTheDocument()
-  })
-
   it('redirects a signed-out visitor from /projects to /login', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
     renderApp(['/projects'])
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('brands the session error screen and offers a retry after a server failure', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(null, { status: 500 }))
+        .mockResolvedValueOnce(new Response(null, { status: 401 })),
+    )
+    const user = userEvent.setup()
+    renderApp(['/projects'])
+
+    expect(await screen.findByRole('heading', { name: 'Workspace unavailable' })).toBeVisible()
+    expect(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Tenor home' }),
+    ).toBeVisible()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Something went wrong on our side. Try again in a moment.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeVisible()
   })
 
   it('redirects an empty trial to project setup', async () => {
@@ -262,6 +276,31 @@ describe('App', () => {
     await user.click(approved)
     expect(panel.getByText(/customers have 30 minutes to confirm/i)).toBeVisible()
     expect(panel.queryByRole('button', { name: 'Release expired offer' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the rehearsal visible and collapses the example records on phones', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('matchMedia', (query) => ({
+      matches: query === '(width < 600px)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    const app = renderApp(['/demo'])
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await user.click(screen.getByRole('radio', { name: /15 minutes/ }))
+    expect(screen.getByText('Tests to review')).toBeVisible()
+
+    const disclosure = screen.getByText('Sample requirements and baseline')
+    expect(disclosure.closest('details')).not.toHaveAttribute('open')
+    await user.click(disclosure)
+    expect(screen.getByRole('region', { name: 'Baseline' })).toBeVisible()
+
+    app.unmount()
+    renderApp(['/demo#baseline'])
+    expect(screen.getByRole('region', { name: 'Baseline' })).toBeVisible()
   })
 
   it('opens the sample from home and preserves the visitor’s brief', async () => {
@@ -584,7 +623,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderApp(['/start'])
     const button = await screen.findByRole('button', { name: 'Draft my design' })
-    expect(button).toHaveAccessibleDescription(/Google’s Gemini.*Human reviewers.*confidential/)
+    expect(button).toHaveAccessibleDescription(/confidential.*Google’s Gemini.*Human reviewers/)
     await user.click(screen.getByRole('link', { name: 'Privacy' }))
     expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeVisible()
     expect(screen.getByText('How to request deletion')).toBeVisible()
@@ -623,7 +662,12 @@ describe('App', () => {
         'article',
       ),
     )
+    expect(card.getByText('Karrot')).not.toBeVisible()
     await user.click(card.getByText('View workflow and first pilot'))
+    expect(card.getByRole('link', { name: 'Karrot' })).toHaveAttribute(
+      'href',
+      'https://foodsaving.world/karrot',
+    )
     expect(card.getByText(/Volunteers must be able to claim/)).toBeVisible()
     const link = card.getByRole('link', { name: /Open this template/ })
     expect(link).toHaveAttribute('href', '/start?idea=food-rescue')
@@ -638,6 +682,14 @@ describe('App', () => {
   })
 
   it('prefills every public idea from its URL on a fresh visit and reload', () => {
+    const library = renderApp(['/ideas'])
+    for (const idea of startupIdeas) {
+      expect(
+        screen.getByRole('link', { name: `Open this template: ${idea.title}` }),
+      ).toHaveAttribute('href', `/start?idea=${idea.slug}`)
+    }
+    library.unmount()
+
     for (const idea of startupIdeas) {
       const expected = ideaDraft(idea)
       for (const slug of [idea.slug, idea.legacySlug].filter(Boolean)) {
@@ -666,11 +718,39 @@ describe('App', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
     renderApp(['/product#homepage-map'])
     expect(screen.getByRole('tab', { name: 'Waitlist' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    expect(
+      screen.getByText(
+        'Sign in to add components, connect them, and save your map to your account.',
+      ),
+    ).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in to edit your map' })).toHaveAttribute(
       'href',
       '/login?returnTo=home-map',
     )
     expect(screen.queryByRole('textbox', { name: 'Component name' })).not.toBeInTheDocument()
+  })
+
+  it('opens the product sample in List view on phones and lets visitors switch to the map', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
+    vi.stubGlobal('matchMedia', (query) => ({
+      matches: query === '(width < 600px)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    renderApp(['/product'])
+    const toggle = screen.getByRole('button', { name: 'List view' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('list', { name: 'Components and tests' })).toBeVisible()
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(
+      screen.getByRole('img', { name: 'Cancellation and waitlist manager impact map' }),
+    ).toBeVisible()
   })
 
   it('edits and saves an authenticated map and reopens it with empty browser storage', async () => {

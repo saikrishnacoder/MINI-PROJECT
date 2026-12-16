@@ -192,9 +192,14 @@ export default function HomepageMap({ onAccountStatus }) {
         id="homepage-map"
         aria-labelledby="homepage-map-heading"
       >
-        <h2 id="homepage-map-heading" tabIndex={-1}>
-          <Box size={17} aria-hidden="true" /> Your architecture map
-        </h2>
+        <div>
+          <h2 id="homepage-map-heading" tabIndex={-1}>
+            <Box size={17} aria-hidden="true" /> Your architecture map
+          </h2>
+          <p className="homepage-map-description">
+            Sign in to add components, connect them, and save your map to your account.
+          </p>
+        </div>
         <Button asChild size="small" variant="outline">
           <Link to={openMapSignIn}>Sign in to edit your map</Link>
         </Button>

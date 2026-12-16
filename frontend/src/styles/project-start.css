@@ -73,6 +73,10 @@
   background: var(--studio-panel);
 }
 
+.project-start-steps li:not([aria-current]) {
+  border: 0;
+}
+
 .project-start-steps li[data-state='failed'],
 .project-start-steps li[data-state='invalid'] {
   border-color: var(--danger);
@@ -190,7 +194,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.studio .project-start-form #ai-note a {
+.project-start-notice-warning {
+  margin-bottom: 0.3rem;
+  color: var(--text);
+  font-size: var(--text-3);
+}
+
+.studio .project-start-notice a {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 0.2em;

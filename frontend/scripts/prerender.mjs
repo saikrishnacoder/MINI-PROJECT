@@ -18,7 +18,7 @@ const origin = siteOrigin(loadEnv('production', cwd(), 'VITE_SITE_URL').VITE_SIT
 const template = await readFile(resolve(directory, 'index.html'), 'utf8')
 const metadataBlock = /<!-- tenor:metadata -->[\s\S]*?<!-- \/tenor:metadata -->/
 const appRoot = '<div id="root"></div>'
-const hydratedPages = new Set(['/demo', '/privacy', '/watch'])
+const hydratedPages = new Set(['/demo', '/privacy'])
 const mapPages = new Set(['/', '/product', '/demo'])
 const headingFont = (await readdir(resolve(directory, 'assets'))).find((filename) =>
   /^fraunces-latin-opsz-normal-.*\.woff2$/.test(filename),
@@ -92,6 +92,7 @@ try {
   for (const path of new Set([...Object.keys(publicPages), ...hydratedPages])) {
     await writePage(path, renderPublicPage(path))
   }
+  await writeFile(resolve(directory, '404.html'), documentFor('/404', renderPublicPage('/404')))
 } finally {
   await server.close()
 }
@@ -100,13 +101,6 @@ for (const path of Object.keys(privateTitles)) {
   if (!hydratedPages.has(path)) await writePage(path)
 }
 await writeFile(resolve(directory, 'app.html'), documentFor('/projects'))
-await writeFile(
-  resolve(directory, '404.html'),
-  documentFor(
-    '/404',
-    '<main id="main-content" tabindex="-1"><h1>Page not found</h1><p><a href="/">Open Tenor</a></p></main>',
-  ),
-)
 
 const robots = ['User-agent: *', 'Allow: /']
 if (origin) {

@@ -27,6 +27,7 @@ export default function ProductPage() {
   return (
     <ProductExperience
       accountSignedIn={signedIn}
+      preferListOnPhone
       heading="Trace changes."
       description="Connect software requirements to components and tests, then see what a proposed change puts in scope."
       guide={traceabilityGuide}

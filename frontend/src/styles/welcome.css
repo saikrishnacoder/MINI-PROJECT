@@ -118,6 +118,11 @@
   color: var(--studio-accent);
 }
 
+.homepage-map-description {
+  margin-top: 0.3rem;
+  color: var(--studio-muted);
+}
+
 .homepage-map-actions {
   display: flex;
   flex-wrap: wrap;

@@ -12,6 +12,7 @@ import {
 
 import { fingerprintRequirements, traceSampleImpact } from '../lib/sampleImpact.js'
 import { defaultWorkflowIndex, sampleWorkflows, waitlistRehearsal } from '../lib/sampleWorkflows.js'
+import { phoneWidthQuery, useMedia } from '../lib/useMedia.js'
 
 const Scene = lazy(() =>
   import('../three/SampleImpactScene.jsx').catch(() => ({ default: () => null })),
@@ -19,19 +20,6 @@ const Scene = lazy(() =>
 const kindLabels = { requirement: 'Requirement', component: 'Component', test: 'Test' }
 const column = { requirement: 91, component: 310, test: 529 }
 const motionDelay = 480
-
-function useMedia(query) {
-  const [matches, setMatches] = useState(false)
-  useEffect(() => {
-    const media = window.matchMedia?.(query)
-    if (!media) return
-    const update = () => setMatches(media.matches)
-    update()
-    media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
-  }, [query])
-  return matches
-}
 
 function StaticMap({ workflow, impact, selected, onSelect }) {
   const points = new Map()
@@ -199,11 +187,11 @@ function useSampleBaseline(workflow, proposed) {
   return { baseline, difference, notice, sealing, seal }
 }
 
-function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse }) {
+function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse, defaultToList }) {
   const [trace, setTrace] = useState({ id: workflow.nodes[0].id, version: 0, automatic: false })
   const [proposed, setProposed] = useState(null)
   const [reviewTest, setReviewTest] = useState(null)
-  const [list, setList] = useState(false)
+  const [listPreference, setListPreference] = useState(null)
   const [optIn, setOptIn] = useState(false)
   const [afterPaint, setAfterPaint] = useState(false)
   const [mobileSheet, setMobileSheet] = useState(true)
@@ -214,6 +202,7 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
   const reduceMotion = useMedia('(prefers-reduced-motion: reduce)')
   const desktop = useMedia('(min-width: 900px) and (pointer: fine)')
   const motionAllowed = useMedia('(prefers-reduced-motion: no-preference)')
+  const list = listPreference ?? defaultToList
   const allow3D = afterPaint && motionAllowed && !reduceMotion
   const use3D = !list && allow3D && (desktop || optIn)
   const selected = workflow.nodes.find(({ id }) => id === trace.id) ?? workflow.nodes[0]
@@ -350,7 +339,7 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
           </fieldset>
         )}
         <div className="sample-visual-toolbar">
-          <button type="button" aria-pressed={list} onClick={() => setList(!list)}>
+          <button type="button" aria-pressed={list} onClick={() => setListPreference(!list)}>
             <List size={16} aria-hidden="true" /> List view
           </button>
           {allow3D && !desktop && !list && (
@@ -525,9 +514,10 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
   )
 }
 
-export default function SampleMapExplorer({ rehearsal = false }) {
+export default function SampleMapExplorer({ rehearsal = false, preferListOnPhone = false }) {
   const [index, setIndex] = useState(defaultWorkflowIndex)
   const [playing, setPlaying] = useState(true)
+  const phone = useMedia(phoneWidthQuery)
   const id = useId()
   const tabs = useRef([])
   const count = sampleWorkflows.length
@@ -574,6 +564,7 @@ export default function SampleMapExplorer({ rehearsal = false }) {
         setPlaying={setPlaying}
         panelId={`${id}-panel`}
         tabId={`${id}-${workflow.slug}`}
+        defaultToList={preferListOnPhone && phone}
         rehearse={rehearsal && workflow.slug === waitlistRehearsal.workflowSlug}
       />
     </section>

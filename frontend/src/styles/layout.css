@@ -126,6 +126,11 @@
   min-width: 0;
 }
 
+.error-screen {
+  width: min(100%, 44rem);
+  margin-inline: auto;
+}
+
 .page-header {
   display: flex;
   align-items: flex-end;

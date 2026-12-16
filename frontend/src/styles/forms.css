@@ -64,6 +64,12 @@ textarea.field-control {
   border-color: var(--danger);
 }
 
+.password-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
 .field-hint {
   color: var(--muted);
   font-size: var(--text-1);

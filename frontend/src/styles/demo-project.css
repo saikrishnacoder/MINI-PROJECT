@@ -59,10 +59,19 @@
 
 .demo-project-grid {
   display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+.demo-project-reference-grid {
+  display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: start;
   gap: 1rem;
-  padding-top: 1rem;
+}
+
+.demo-project-reference > summary {
+  display: none;
 }
 
 .demo-project-card {
@@ -137,10 +146,6 @@
   text-underline-offset: 0.15em;
 }
 
-.demo-project-impact {
-  grid-column: 1 / -1;
-}
-
 .demo-project-comparison,
 .demo-project-affected {
   display: grid;
@@ -185,7 +190,7 @@
 }
 
 @media (max-width: 680px) {
-  .demo-project-grid,
+  .demo-project-reference-grid,
   .demo-project-comparison,
   .demo-project-affected {
     grid-template-columns: minmax(0, 1fr);
@@ -193,5 +198,21 @@
 
   .demo-project-nav a {
     font-size: 0.8rem;
+  }
+}
+
+@media (width < 600px) {
+  .demo-project-reference > summary {
+    display: list-item;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--experience-line);
+    border-radius: 0.75rem;
+    background: var(--experience-panel);
+    font-weight: 750;
+    cursor: pointer;
+  }
+
+  .demo-project-reference[open] > .demo-project-reference-grid {
+    margin-top: 0.65rem;
   }
 }

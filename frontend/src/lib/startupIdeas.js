@@ -1,3 +1,8 @@
+const startupIndiaIdeaBank = {
+  name: 'Startup India Idea Bank (PDF)',
+  url: 'https://www.startupindia.gov.in/content/dam/invest-india/Templates/public/Idea%20for%20Your%20Startup.pdf',
+}
+
 export const startupIdeas = [
   {
     slug: 'food-rescue',
@@ -67,6 +72,114 @@ export const startupIdeas = [
     pilot:
       'Start with one internal document type. Compare review turnaround and repeated feedback before and after the pilot.',
     source: { name: 'Y Combinator Requests for Startups', url: 'https://www.ycombinator.com/rfs/' },
+  },
+  {
+    slug: 'pdf-generation-api',
+    title: 'PDF generation API',
+    category: 'Developer tools',
+    problem:
+      'Software teams need a repeatable way to produce invoices, certificates, and reports without maintaining a separate document renderer in each application.',
+    workflow: [
+      'Developers publish a versioned document template with a list of required fields.',
+      'The API validates incoming data and returns a job reference for each render request.',
+      'Developers can download the completed PDF or see which fields prevented generation.',
+    ],
+    pilot:
+      'Generate one team’s invoices from a single template. Track rendering errors and compare the PDFs with their current invoices.',
+    source: { name: 'IdeaProof', url: 'https://ideaproof.io/startup-idea/pdf-generation-api' },
+  },
+  {
+    slug: 'sustainable-packaging-marketplace',
+    title: 'Sustainable packaging marketplace',
+    category: 'Sustainability',
+    problem:
+      'Small brands comparing packaging suppliers often have to request the same information separately about materials, minimum orders, and lead times.',
+    workflow: [
+      'Suppliers list materials, minimum order quantities, lead times, and documentation for any product claims.',
+      'Buyers filter listings by packaging type and order size, then compare shortlisted options.',
+      'Buyers send a quote request with dimensions and quantity, and suppliers respond in the same thread.',
+    ],
+    pilot:
+      'List shipping mailers from three suppliers and ask five small brands to request quotes. Track how many find an option that meets their order size.',
+    source: {
+      name: 'IdeaProof',
+      url: 'https://ideaproof.io/startup-idea/sustainable-packaging-marketplace',
+    },
+  },
+  {
+    slug: 'corporate-microlearning',
+    title: 'Corporate microlearning platform',
+    category: 'Workplace learning',
+    problem:
+      'Team leads need to teach short, recurring procedures without scheduling a full training session or tracking completion by hand.',
+    workflow: [
+      'A training lead publishes a short lesson with one or two knowledge checks.',
+      'Employees complete assigned lessons on their phones and can revisit the material.',
+      'Team leads can see completion and identify questions that people frequently miss.',
+    ],
+    pilot:
+      'Turn one onboarding procedure into three short lessons. Compare completion and follow-up questions with the existing onboarding checklist.',
+    source: { name: 'IdeaProof', url: 'https://ideaproof.io/startup-idea/corporate-microlearning' },
+  },
+  {
+    slug: 'real-estate-crm-agents',
+    title: 'AI follow-up CRM for real estate agents',
+    category: 'Real estate tools',
+    problem:
+      'Real estate agents lose track of promised follow-ups when inquiry details and contact notes are scattered across email and calendars.',
+    workflow: [
+      'Agents record an inquiry, its follow-up date, and the contact’s preferred channel.',
+      'The CRM drafts a follow-up from the agent’s notes and queues it for review.',
+      'Agents edit and approve the message, then record the next action in the contact history.',
+    ],
+    pilot:
+      'Have one agency use the review queue for two weeks. Count overdue follow-ups and track how often agents rewrite the suggested messages.',
+    source: { name: 'IdeaProof', url: 'https://ideaproof.io/startup-idea/real-estate-crm-agents' },
+  },
+  {
+    slug: 'accessible-venue-guide',
+    title: 'Accessible venue guide',
+    category: 'Accessibility',
+    problem:
+      'Visitors who need step-free access often have to call ahead to find out whether a venue has a usable entrance, lift, or restroom.',
+    workflow: [
+      'Venue managers publish entrance, lift, and restroom details with the date they last checked them.',
+      'Visitors filter venues by the features they need and see which details are still unverified.',
+      'Visitors report outdated information so venue managers can verify and correct it.',
+    ],
+    pilot:
+      'Map ten public venues with a local disability advocacy group. Ask participants to plan a visit and note which details still require a phone call.',
+    source: startupIndiaIdeaBank,
+  },
+  {
+    slug: 'waste-collection-handoff',
+    title: 'Waste collection handoff tracker',
+    category: 'Waste management',
+    problem:
+      'Apartment managers and collection crews need a shared record of which sorted waste was picked up, which bins were rejected, and what needs a follow-up.',
+    workflow: [
+      'Building managers record pickup points and the waste streams available at each one.',
+      'Collectors mark each stream as collected, missed, or rejected and record the reason.',
+      'Managers review unresolved pickups and share recurring sorting issues with residents.',
+    ],
+    pilot:
+      'Run the workflow in two apartment buildings for two weeks. Compare missed pickups and repeated sorting problems with the existing log.',
+    source: startupIndiaIdeaBank,
+  },
+  {
+    slug: 'community-water-leak-tracker',
+    title: 'Community water leak tracker',
+    category: 'Water conservation',
+    problem:
+      'In a housing society, small leaks at shared taps and tanks can go unresolved when reports arrive through several chats and nobody owns the repair.',
+    workflow: [
+      'Residents submit a leak report with a location and an optional photo.',
+      'A caretaker merges duplicate reports, assigns the repair, and records the expected visit.',
+      'Maintenance staff mark the repair complete and residents can report a leak that returns.',
+    ],
+    pilot:
+      'Use the tracker in one housing society for a month. Compare the time between a report and a confirmed repair with the prior maintenance log.',
+    source: startupIndiaIdeaBank,
   },
 ]
 

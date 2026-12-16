@@ -76,6 +76,13 @@ for (const route of [...Object.keys(privateTitles), '/app.html', '/404.html']) {
     assert.equal(document.querySelector('meta[name="robots"]')?.content, robots, route)
     assert.equal(document.querySelector('link[rel="canonical"]'), null, route)
     assert.equal(document.getElementById('tenor-site-data'), null, route)
+    if (route === '/404.html') {
+      assert.equal(
+        document.querySelector('header a[aria-label="Tenor home"]')?.getAttribute('href'),
+        '/',
+      )
+      assert.equal(document.querySelector('main h1')?.textContent, 'Page not found')
+    }
   } finally {
     window.close()
   }

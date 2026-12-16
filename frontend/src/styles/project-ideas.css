@@ -42,6 +42,7 @@
   border-radius: 0.75rem;
   background: var(--surface);
   color: var(--text);
+  font-size: max(14px, var(--text-3));
 }
 
 .project-idea-card h2 {
@@ -58,7 +59,6 @@
 .project-idea-basis {
   color: var(--muted);
   overflow-wrap: anywhere;
-  font-size: var(--text-2);
 }
 
 .project-idea-card details {
@@ -94,8 +94,13 @@
   gap: 0.35rem;
 }
 
-.project-idea-actions a:not(.button) {
-  font-size: var(--text-2);
+.project-idea-card .project-idea-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.65rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .studio .project-idea-card .button--primary {
@@ -148,7 +153,6 @@
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  font-size: 0.82rem;
   color: var(--muted);
 }
 
