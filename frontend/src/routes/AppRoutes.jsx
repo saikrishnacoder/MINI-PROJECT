@@ -1,7 +1,7 @@
 import PrivacyPage from '../pages/PrivacyPage.jsx'
 import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, Navigate, Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
 
 import { api, getSessionEmail, saveSession } from '../api/client.js'
 import ErrorScreen from '../components/ErrorScreen.jsx'
@@ -10,8 +10,10 @@ import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import { projectStartPath } from '../lib/projectStart.js'
 import DemoProjectPage from '../pages/DemoProjectPage.jsx'
 import HomePage from '../pages/HomePage.jsx'
+import IdeaDetailPage from '../pages/IdeaDetailPage.jsx'
 import IdeaLibraryPage from '../pages/IdeaLibraryPage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
+import NotFoundPage from '../pages/NotFoundPage.jsx'
 import ProductPage from '../pages/ProductPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
 import ProjectStartPage from '../pages/ProjectStartPage.jsx'
@@ -129,6 +131,7 @@ export default function AppRoutes() {
       <Route path={demoProjectPath} element={<DemoProjectPage />} />
       <Route path="/product" element={<ProductPage />} />
       <Route path="/ideas" element={<IdeaLibraryPage />} />
+      <Route path="/ideas/:slug" element={<IdeaDetailPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path={projectStartPath} element={<ProjectStartPage />} />
       <Route path="/trial" element={<ProjectTrialPage />} />
@@ -189,25 +192,7 @@ export default function AppRoutes() {
           )
         })}
       </Route>
-      <Route
-        path="*"
-        element={
-          <ErrorScreen
-            heading="Page not found"
-            title="Check the address"
-            message="The page may have moved. Open Tenor or start a project."
-          >
-            <div className="form-actions">
-              <Link to="/" className="button button--primary">
-                Go home
-              </Link>
-              <Link to={projectStartPath} className="button">
-                Start a project
-              </Link>
-            </div>
-          </ErrorScreen>
-        }
-      />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }

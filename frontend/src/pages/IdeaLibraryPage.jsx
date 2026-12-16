@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
@@ -10,6 +11,12 @@ import { startupIdeas } from '../lib/startupIdeas.js'
 import '../styles/project-ideas.css'
 
 export default function IdeaLibraryPage() {
+  const [search, setSearch] = useState('')
+  const query = search.trim().toLowerCase()
+  const results = startupIdeas.filter(({ title, category, problem }) =>
+    `${title} ${category} ${problem}`.toLowerCase().includes(query),
+  )
+
   return (
     <div className="studio">
       <header className="studio-nav studio-wrap">
@@ -32,8 +39,23 @@ export default function IdeaLibraryPage() {
             </Link>
           </Button>
         </header>
+        <div className="idea-library-search">
+          <label htmlFor="idea-search">Search ideas</label>
+          <input
+            id="idea-search"
+            className="field-control"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <p role="status">
+            {results.length
+              ? `${results.length} of ${startupIdeas.length} ideas`
+              : 'No ideas match your search.'}
+          </p>
+        </div>
         <div className="project-idea-grid">
-          {startupIdeas.map((idea) => (
+          {results.map((idea) => (
             <ProjectIdeaCard
               idea={idea}
               key={idea.slug}

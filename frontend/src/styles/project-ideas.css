@@ -23,6 +23,21 @@
   font-size: var(--text-5);
 }
 
+.idea-library-search {
+  display: grid;
+  gap: 0.35rem;
+  width: min(100%, 30rem);
+  margin-bottom: 1.35rem;
+}
+
+.idea-library-search label {
+  font-weight: 700;
+}
+
+.idea-library-search p {
+  color: var(--muted);
+}
+
 .project-idea-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
@@ -48,6 +63,12 @@
 .project-idea-card h2 {
   font: 700 clamp(1.25rem, 3vw, 1.75rem)/1.12 var(--font-display);
   letter-spacing: -0.035em;
+}
+
+.project-idea-card h2 a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
 }
 
 .project-idea-category {
@@ -92,15 +113,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-}
-
-.project-idea-card .project-idea-reference {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.65rem;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 
 .studio .project-idea-card .button--primary {
@@ -173,4 +185,71 @@
 .project-template-preview [data-kind='test']::before {
   transform: rotate(45deg);
   background: var(--map-test);
+}
+
+.idea-detail {
+  max-width: 72rem;
+  padding-block: clamp(2rem, 5vw, 4.5rem);
+  font-size: 1rem;
+}
+
+.idea-detail-heading {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  max-width: 48rem;
+  margin-bottom: 2rem;
+}
+
+.idea-detail-heading h1 {
+  font: 700 clamp(2.4rem, 6vw, 5rem) / 1.02 var(--font-display);
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+.idea-detail-heading > p:not(.project-idea-category) {
+  max-width: 60ch;
+  color: var(--muted);
+}
+
+.idea-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  gap: 1rem;
+}
+
+.idea-detail-panel {
+  align-self: start;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.idea-detail-panel h2 {
+  margin-bottom: 0.55rem;
+  font-size: 1.15rem;
+}
+
+.idea-detail-panel ol {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline-start: 1.4rem;
+}
+
+.idea-detail-panel li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.idea-detail-panel section + section {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 670px) {
+  .idea-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

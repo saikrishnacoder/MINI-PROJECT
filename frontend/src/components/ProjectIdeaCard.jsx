@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { projectStartPath } from '../lib/projectStart.js'
@@ -17,7 +17,7 @@ export default function ProjectIdeaCard({ idea, template }) {
       ) : (
         idea.category && <p className="project-idea-category">{idea.category}</p>
       )}
-      <h2>{idea.title}</h2>
+      <h2>{idea.slug ? <Link to={`/ideas/${idea.slug}`}>{idea.title}</Link> : idea.title}</h2>
       <p>{idea.problem}</p>
       {template && (
         <div className="project-template-preview" aria-label="Sample trace">
@@ -39,16 +39,6 @@ export default function ProjectIdeaCard({ idea, template }) {
         <p>
           <strong>First pilot</strong> {idea.pilot}
         </p>
-        {idea.source && (
-          <a
-            className="project-idea-reference"
-            href={idea.source.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {idea.source.name} <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-        )}
       </details>
       <div className="project-idea-actions">
         <Link

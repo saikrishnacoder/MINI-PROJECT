@@ -652,7 +652,7 @@ describe('App', () => {
     expect(screen.getByLabelText('Project brief')).toHaveValue('')
   })
 
-  it('opens a sourced idea as a brief without silently replacing current work', async () => {
+  it('opens an idea as a brief without silently replacing current work', async () => {
     const user = userEvent.setup()
     saveProjectDraft({ title: 'My existing project', brief: 'Keep this draft.' })
     renderApp(['/ideas'])
@@ -662,12 +662,7 @@ describe('App', () => {
         'article',
       ),
     )
-    expect(card.getByText('Karrot')).not.toBeVisible()
     await user.click(card.getByText('View workflow and first pilot'))
-    expect(card.getByRole('link', { name: 'Karrot' })).toHaveAttribute(
-      'href',
-      'https://foodsaving.world/karrot',
-    )
     expect(card.getByText(/Volunteers must be able to claim/)).toBeVisible()
     const link = card.getByRole('link', { name: /Open this template/ })
     expect(link).toHaveAttribute('href', '/start?idea=food-rescue')
@@ -679,6 +674,23 @@ describe('App', () => {
     expect(screen.getByLabelText('Project brief').value).toContain(
       'Volunteers must be able to claim',
     )
+  })
+
+  it('finds an idea by search and opens its standalone page and editable brief', async () => {
+    const user = userEvent.setup()
+    renderApp(['/ideas'])
+    await user.type(screen.getByRole('searchbox', { name: 'Search ideas' }), 'grain storage')
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 36 ideas')
+    await user.click(
+      screen.getByRole('link', { name: 'Grain storage inspection log', exact: true }),
+    )
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Grain storage inspection log' }),
+    ).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'What to measure' })).toBeVisible()
+    await user.click(screen.getByRole('link', { name: 'Open this template' }))
+    expect(screen.getByLabelText('Project name')).toHaveValue('Grain storage inspection log')
+    expect(screen.getByLabelText('Project brief').value).toContain('Who it serves')
   })
 
   it('prefills every public idea from its URL on a fresh visit and reload', () => {

@@ -1,3 +1,5 @@
+import { startupIdeas } from './startupIdeas.js'
+
 const mapImage = {
   path: '/tenor-map.png',
   type: 'image/png',
@@ -28,7 +30,7 @@ export const publicPages = {
   '/ideas': {
     title: 'Startup Ideas with Workflows and Pilot Plans | Tenor',
     description:
-      'Explore practical startup ideas with example workflows, public references, and pilot plans. Turn an idea into an editable project brief.',
+      'Explore practical startup ideas with example workflows and pilot plans. Turn an idea into an editable project brief.',
   },
   '/privacy': {
     title: 'Privacy | Tenor',
@@ -40,6 +42,12 @@ export const publicPages = {
     description:
       'Turn a project brief into software requirements. Draft a workflow and success checks with Tenor, or write the requirements yourself.',
   },
+  ...Object.fromEntries(
+    startupIdeas.map(({ slug, title, problem }) => [
+      `/ideas/${slug}`,
+      { title: `${title} — Startup Idea | Tenor`, description: problem },
+    ]),
+  ),
 }
 
 export const privateTitles = {

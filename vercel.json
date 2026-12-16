@@ -12,6 +12,7 @@
           "source": "/:page(demo|product|ideas|privacy|start|login|register|join|trial|shared-prototype|projects)",
           "destination": "/:page/index.html"
         },
+        { "source": "/ideas/:slug", "destination": "/ideas/:slug/index.html" },
         { "source": "/projects/:path+", "destination": "/app.html" }
       ]
     },
@@ -26,6 +27,11 @@
   },
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true },
+    {
+      "source": "/ideas/:slug/index.html",
+      "destination": "/ideas/:slug",
+      "permanent": true
+    },
     {
       "source": "/:page(demo|product|ideas|privacy|start)/index.html",
       "destination": "/:page",

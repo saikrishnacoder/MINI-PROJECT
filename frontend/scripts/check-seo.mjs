@@ -7,12 +7,14 @@ import { JSDOM } from 'jsdom'
 import { loadEnv } from 'vite'
 
 import { privateTitles, publicPages, siteOrigin } from '../src/lib/seo.js'
+import { startupIdeas } from '../src/lib/startupIdeas.js'
 
 const dist = resolve('dist')
 const origin = siteOrigin(loadEnv('production', cwd(), 'VITE_SITE_URL').VITE_SITE_URL)
 const titles = new Set()
 const descriptions = new Set()
 const urls = new Set()
+const ideaPages = new Map(startupIdeas.map((idea) => [`/ideas/${idea.slug}`, idea]))
 
 await access(resolve(dist, 'favicon.ico'))
 
@@ -28,6 +30,16 @@ for (const [route, page] of Object.entries(publicPages)) {
     assert.equal(document.documentElement.lang, 'en', route)
     assert.equal(document.querySelector('link[rel="icon"]')?.getAttribute('href'), '/favicon.ico')
     assert.equal(document.querySelectorAll('main h1').length, 1, route)
+    const idea = ideaPages.get(route)
+    if (idea) {
+      assert.equal(document.querySelector('main h1').textContent, idea.title, route)
+      assert.equal(
+        document.querySelectorAll('#idea-workflow + ol > li').length,
+        idea.workflow.length,
+        route,
+      )
+      assert(document.querySelector(`main a[href="/start?idea=${idea.slug}"]`), route)
+    }
     const description = document.querySelector('meta[name="description"]')?.content
     assert(description?.trim() && !descriptions.has(description), route)
     assert(document.title.trim() && !titles.has(document.title), route)

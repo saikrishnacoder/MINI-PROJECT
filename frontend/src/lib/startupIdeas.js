@@ -1,7 +1,4 @@
-const startupIndiaIdeaBank = {
-  name: 'Startup India Idea Bank (PDF)',
-  url: 'https://www.startupindia.gov.in/content/dam/invest-india/Templates/public/Idea%20for%20Your%20Startup.pdf',
-}
+import { additionalStartupIdeas } from './additionalStartupIdeas.js'
 
 export const startupIdeas = [
   {
@@ -10,6 +7,7 @@ export const startupIdeas = [
     category: 'Community logistics',
     problem:
       'Small community groups need a reliable way to connect stores with surplus food to volunteers who can collect it.',
+    audience: 'Food rescue coordinators, partner stores, and pickup volunteers.',
     workflow: [
       'Stores must publish a pickup with a location, available quantity, and collection window.',
       'Volunteers must be able to claim an open pickup or release it for someone else.',
@@ -17,7 +15,7 @@ export const startupIdeas = [
     ],
     pilot:
       'Run one week of pickups with one grocery store and one community partner. Measure how many pickups go unclaimed.',
-    source: { name: 'Karrot', url: 'https://foodsaving.world/karrot' },
+    measure: 'Track collection completion and how long food waits for a volunteer.',
   },
   {
     slug: 'neighborhood-requests',
@@ -26,6 +24,7 @@ export const startupIdeas = [
     category: 'Civic tools',
     problem:
       'Residents need a clear way to report local maintenance problems and see what happened to their report.',
+    audience: 'Campus or neighborhood maintenance teams and residents who report issues.',
     workflow: [
       'Residents must be able to submit a location, issue category, and description.',
       'A coordinator must be able to assign the report and update its status.',
@@ -33,10 +32,7 @@ export const startupIdeas = [
     ],
     pilot:
       'Pilot with one campus or neighborhood and two issue categories. Measure time from submission to assignment.',
-    source: {
-      name: 'Open311 GeoReport',
-      url: 'https://github.com/open311/open311.github.io/blob/master/GeoReport/v2/index.md',
-    },
+    measure: 'Compare the time to assignment and the share of reports that reach a clear outcome.',
   },
   {
     slug: 'appointment-waitlist',
@@ -45,6 +41,7 @@ export const startupIdeas = [
     category: 'Small business',
     problem:
       'Appointment-based businesses lose time when a customer cancels and nobody can find the newly available slot.',
+    audience: 'Small appointment businesses and staff who manage last-minute cancellations.',
     workflow: [
       'Customers must be able to join a waitlist with a service and preferred times.',
       'Staff must be able to release a cancelled slot to matching customers.',
@@ -52,10 +49,7 @@ export const startupIdeas = [
     ],
     pilot:
       'Use one service calendar and manual notifications for two weeks. Measure the share of cancelled slots filled.',
-    source: {
-      name: 'Easy!Appointments',
-      url: 'https://github.com/alextselegidis/easyappointments',
-    },
+    measure: 'Track filled cancellations, time to acceptance, and double bookings.',
   },
   {
     slug: 'ai-draft-review',
@@ -64,6 +58,7 @@ export const startupIdeas = [
     category: 'Team productivity',
     problem:
       'Small teams lose decisions in individual AI chats when drafts need feedback from several people.',
+    audience: 'Small teams that review AI-assisted drafts before sharing them.',
     workflow: [
       'Staff must be able to submit a draft with its source material and a named reviewer.',
       'Reviewers must be able to request changes or approve a specific revision.',
@@ -71,7 +66,7 @@ export const startupIdeas = [
     ],
     pilot:
       'Start with one internal document type. Compare review turnaround and repeated feedback before and after the pilot.',
-    source: { name: 'Y Combinator Requests for Startups', url: 'https://www.ycombinator.com/rfs/' },
+    measure: 'Compare review turnaround and the number of repeated change requests.',
   },
   {
     slug: 'pdf-generation-api',
@@ -79,6 +74,7 @@ export const startupIdeas = [
     category: 'Developer tools',
     problem:
       'Software teams need a repeatable way to produce invoices, certificates, and reports without maintaining a separate document renderer in each application.',
+    audience: 'Software teams that generate invoices or other recurring documents.',
     workflow: [
       'Developers publish a versioned document template with a list of required fields.',
       'The API validates incoming data and returns a job reference for each render request.',
@@ -86,7 +82,7 @@ export const startupIdeas = [
     ],
     pilot:
       'Generate one team’s invoices from a single template. Track rendering errors and compare the PDFs with their current invoices.',
-    source: { name: 'IdeaProof', url: 'https://ideaproof.io/startup-idea/pdf-generation-api' },
+    measure: 'Track successful renders, output consistency, and how often support is needed.',
   },
   {
     slug: 'sustainable-packaging-marketplace',
@@ -94,6 +90,7 @@ export const startupIdeas = [
     category: 'Sustainability',
     problem:
       'Small brands comparing packaging suppliers often have to request the same information separately about materials, minimum orders, and lead times.',
+    audience: 'Small brands buying packaging and suppliers who quote on modest orders.',
     workflow: [
       'Suppliers list materials, minimum order quantities, lead times, and documentation for any product claims.',
       'Buyers filter listings by packaging type and order size, then compare shortlisted options.',
@@ -101,10 +98,7 @@ export const startupIdeas = [
     ],
     pilot:
       'List shipping mailers from three suppliers and ask five small brands to request quotes. Track how many find an option that meets their order size.',
-    source: {
-      name: 'IdeaProof',
-      url: 'https://ideaproof.io/startup-idea/sustainable-packaging-marketplace',
-    },
+    measure: 'Track how many qualified buyers get a usable quote and how long it takes.',
   },
   {
     slug: 'corporate-microlearning',
@@ -112,6 +106,7 @@ export const startupIdeas = [
     category: 'Workplace learning',
     problem:
       'Team leads need to teach short, recurring procedures without scheduling a full training session or tracking completion by hand.',
+    audience: 'Training leads who teach short procedures to staff.',
     workflow: [
       'A training lead publishes a short lesson with one or two knowledge checks.',
       'Employees complete assigned lessons on their phones and can revisit the material.',
@@ -119,7 +114,8 @@ export const startupIdeas = [
     ],
     pilot:
       'Turn one onboarding procedure into three short lessons. Compare completion and follow-up questions with the existing onboarding checklist.',
-    source: { name: 'IdeaProof', url: 'https://ideaproof.io/startup-idea/corporate-microlearning' },
+    measure:
+      'Compare lesson completion and follow-up questions with the current onboarding materials.',
   },
   {
     slug: 'real-estate-crm-agents',
@@ -127,6 +123,7 @@ export const startupIdeas = [
     category: 'Real estate tools',
     problem:
       'Real estate agents lose track of promised follow-ups when inquiry details and contact notes are scattered across email and calendars.',
+    audience: 'Real estate agents coordinating follow-ups across email and calendars.',
     workflow: [
       'Agents record an inquiry, its follow-up date, and the contact’s preferred channel.',
       'The CRM drafts a follow-up from the agent’s notes and queues it for review.',
@@ -134,7 +131,7 @@ export const startupIdeas = [
     ],
     pilot:
       'Have one agency use the review queue for two weeks. Count overdue follow-ups and track how often agents rewrite the suggested messages.',
-    source: { name: 'IdeaProof', url: 'https://ideaproof.io/startup-idea/real-estate-crm-agents' },
+    measure: 'Track overdue follow-ups and how often agents rewrite a suggested message.',
   },
   {
     slug: 'accessible-venue-guide',
@@ -142,6 +139,7 @@ export const startupIdeas = [
     category: 'Accessibility',
     problem:
       'Visitors who need step-free access often have to call ahead to find out whether a venue has a usable entrance, lift, or restroom.',
+    audience: 'People planning an accessible visit and staff who maintain venue information.',
     workflow: [
       'Venue managers publish entrance, lift, and restroom details with the date they last checked them.',
       'Visitors filter venues by the features they need and see which details are still unverified.',
@@ -149,7 +147,7 @@ export const startupIdeas = [
     ],
     pilot:
       'Map ten public venues with a local disability advocacy group. Ask participants to plan a visit and note which details still require a phone call.',
-    source: startupIndiaIdeaBank,
+    measure: 'Count how many participants can choose a suitable entrance using the guide alone.',
   },
   {
     slug: 'waste-collection-handoff',
@@ -157,6 +155,7 @@ export const startupIdeas = [
     category: 'Waste management',
     problem:
       'Apartment managers and collection crews need a shared record of which sorted waste was picked up, which bins were rejected, and what needs a follow-up.',
+    audience: 'Apartment managers and crews handling separated waste streams.',
     workflow: [
       'Building managers record pickup points and the waste streams available at each one.',
       'Collectors mark each stream as collected, missed, or rejected and record the reason.',
@@ -164,7 +163,7 @@ export const startupIdeas = [
     ],
     pilot:
       'Run the workflow in two apartment buildings for two weeks. Compare missed pickups and repeated sorting problems with the existing log.',
-    source: startupIndiaIdeaBank,
+    measure: 'Compare missed pickups and repeat sorting problems with the current log.',
   },
   {
     slug: 'community-water-leak-tracker',
@@ -172,6 +171,7 @@ export const startupIdeas = [
     category: 'Water conservation',
     problem:
       'In a housing society, small leaks at shared taps and tanks can go unresolved when reports arrive through several chats and nobody owns the repair.',
+    audience: 'Housing society residents, caretakers, and maintenance staff.',
     workflow: [
       'Residents submit a leak report with a location and an optional photo.',
       'A caretaker merges duplicate reports, assigns the repair, and records the expected visit.',
@@ -179,21 +179,24 @@ export const startupIdeas = [
     ],
     pilot:
       'Use the tracker in one housing society for a month. Compare the time between a report and a confirmed repair with the prior maintenance log.',
-    source: startupIndiaIdeaBank,
+    measure:
+      'Track the share of reports resolved and the median time from report to verified repair.',
   },
+  ...additionalStartupIdeas,
 ]
 
 /**
- * @param {{title: string, problem: string, workflow: string[], pilot: string, source?: {url: string}}} idea
+ * @param {{title: string, problem: string, workflow: string[], pilot: string, audience?: string, measure?: string}} idea
  */
 export function ideaDraft(idea) {
   return {
     title: idea.title,
     brief: [
       idea.problem,
+      idea.audience ? `Who it serves\n${idea.audience}` : '',
       `Workflow\n${idea.workflow.map((step, index) => `${index + 1}. ${step}`).join('\n')}`,
       `First pilot\n${idea.pilot}`,
-      idea.source ? `Public reference\n${idea.source.url}` : '',
+      idea.measure ? `What to measure\n${idea.measure}` : '',
     ]
       .filter(Boolean)
       .join('\n\n'),
