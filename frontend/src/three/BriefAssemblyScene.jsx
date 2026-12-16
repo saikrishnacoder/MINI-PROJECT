@@ -21,9 +21,9 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 const outputs = [
-  { x: -2.55, color: 0xffb35c },
-  { x: 0, color: 0x6fb7ff },
-  { x: 2.55, color: 0x6ee7b7 },
+  { x: -2.55, color: 0xe0b65d },
+  { x: 0, color: 0xfafafa },
+  { x: 2.55, color: 0xfafafa },
 ]
 const duration = 2700
 const easeOut = (value) => 1 - (1 - value) ** 3

@@ -3,7 +3,7 @@ const mapImage = {
   type: 'image/png',
   width: 1200,
   height: 630,
-  alt: 'Tenor map connecting amber requirements, blue software components, and mint tests.',
+  alt: 'Tenor map connecting a gold requirement square, a white component circle, and a white test diamond on black.',
 }
 
 export const publicPages = {

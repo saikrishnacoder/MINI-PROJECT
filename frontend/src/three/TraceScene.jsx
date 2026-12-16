@@ -59,12 +59,12 @@ function circuitBoard(model, index) {
   layer.position.set(...base)
   model.add(layer)
 
-  const surface = box(layer, [4.55, 0.21, 2.85], [0, 0, 0], 0x1b302a, {
+  const surface = box(layer, [4.55, 0.21, 2.85], [0, 0, 0], 0x252525, {
     rounded: true,
     emissive: color,
     intensity: 0.09,
   })
-  box(layer, [4.2, 0.08, 2.57], [0, -0.16, 0], 0x14251f, { edge: 0x35594b })
+  box(layer, [4.2, 0.08, 2.57], [0, -0.16, 0], 0x171717, { edge: 0x505050 })
   layer.add(
     line(
       [
@@ -84,7 +84,7 @@ function circuitBoard(model, index) {
     emissive: color,
     intensity: 0.12,
   })
-  box(layer, [0.96, 0.034, 0.72], [0.19, 0.42, -0.05], 0x20342b, { edge: color })
+  box(layer, [0.96, 0.034, 0.72], [0.19, 0.42, -0.05], 0x303030, { edge: color })
   for (const offset of [-0.21, 0, 0.21]) {
     box(layer, [0.071, 0.03, 0.3], [0.19 + offset, 0.45, -0.05], color)
   }
@@ -121,8 +121,8 @@ function circuitBoard(model, index) {
   }
 
   for (const x of [-1.79, 1.77]) {
-    box(layer, [0.44, 0.11, 0.25], [x, 0.16, -0.88], 0x263b33, { edge: 0x496455 })
-    box(layer, [0.3, 0.1, 0.2], [x, 0.16, 0.88], 0x779988)
+    box(layer, [0.44, 0.11, 0.25], [x, 0.16, -0.88], 0x383838, { edge: 0x656565 })
+    box(layer, [0.3, 0.1, 0.2], [x, 0.16, 0.88], 0x999999)
   }
   for (let tick = 0; tick <= index; tick += 1) {
     box(layer, [0.12, 0.027, 0.14], [-2.0 + tick * 0.21, 0.12, 1.07], color)
@@ -157,11 +157,11 @@ export default function TraceScene({ active, onSelect, onReady, reset }) {
     const camera = new OrthographicCamera(-4.85, 4.85, 4, -4, 0.1, 70)
     camera.position.set(7.4, 5.5, 10.3)
     camera.lookAt(0, -0.1, 0)
-    const key = new DirectionalLight(0xebffe5, 2.7)
+    const key = new DirectionalLight(0xffffff, 2.7)
     key.position.set(-3, 8, 6)
-    const rim = new DirectionalLight(0x73ffd1, 1.35)
+    const rim = new DirectionalLight(0xffecd1, 1.35)
     rim.position.set(6, 2, -7)
-    scene.add(model, key, rim, new AmbientLight(0xc4e3d7, 1.05))
+    scene.add(model, key, rim, new AmbientLight(0xdddddd, 1.05))
 
     const boards = traceModes.map((_, index) => circuitBoard(model, index))
     const links = boards.slice(1).map((_, index) => {

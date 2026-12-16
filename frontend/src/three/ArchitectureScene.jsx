@@ -22,12 +22,12 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { boundMapPosition, defaultNodePosition } from '../lib/architecture.js'
 
 const colors = {
-  actor: 0xf0bc75,
-  ui: 0xcafa87,
-  service: 0x63dac2,
-  module: 0xa8dbc8,
-  datastore: 0x8dcbe8,
-  external_system: 0xf3d5a3,
+  actor: 0xe0b65d,
+  ui: 0xfafafa,
+  service: 0xd6d6d6,
+  module: 0xb9b9b9,
+  datastore: 0x969696,
+  external_system: 0xf3ce80,
 }
 
 export default function ArchitectureScene({

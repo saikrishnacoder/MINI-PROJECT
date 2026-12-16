@@ -38,9 +38,9 @@ export function createSunrayDialTexture(renderer) {
     centre,
     centre,
   )
-  gradient.addColorStop(0, '#3d5f8f')
-  gradient.addColorStop(0.55, '#22375a')
-  gradient.addColorStop(1, '#0a1220')
+  gradient.addColorStop(0, '#414141')
+  gradient.addColorStop(0.55, '#242424')
+  gradient.addColorStop(1, '#0a0a0a')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, size, size)
 
@@ -51,9 +51,8 @@ export function createSunrayDialTexture(renderer) {
   // 1,080 brushed rays, each a hairline of varying warmth.
   for (let i = 0; i < 1080; i += 1) {
     const angle = (i / 1080) * Math.PI * 2 + seeded(i) * 0.004
-    const spread = seeded(i + 7) * 0.9 + 0.1
     const alpha = 0.012 + seeded(i + 17) * 0.035
-    ctx.strokeStyle = `rgba(${170 + Math.round(spread * 40)}, ${196 + Math.round(spread * 30)}, 232, ${alpha})`
+    ctx.strokeStyle = `rgba(240, 240, 240, ${alpha})`
     ctx.lineWidth = 0.8 + seeded(i + 29) * 1.2
     ctx.beginPath()
     ctx.moveTo(Math.cos(angle) * size * 0.055, Math.sin(angle) * size * 0.055)

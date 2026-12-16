@@ -24,28 +24,20 @@
   justify-content: center;
   gap: 3px;
   border-radius: 8px;
-  background: var(--text);
+  background: var(--accent);
 }
 
 .tenor-mark i {
   width: 3px;
   height: 14px;
   border-radius: 2px;
-  background: var(--highlight);
+  background: var(--public-black);
   transform: skewY(-28deg);
 }
 
 .tenor-mark i:first-child,
 .tenor-mark i:last-child {
   height: 9px;
-}
-
-.sidebar .tenor-mark {
-  background: var(--accent);
-}
-
-.sidebar .tenor-mark i {
-  background: var(--public-black);
 }
 
 .ui-button {

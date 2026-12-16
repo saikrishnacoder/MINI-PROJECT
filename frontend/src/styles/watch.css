@@ -5,9 +5,9 @@
  */
 
 .watch-page {
-  --w-ink: #07070a;
-  --w-text: #f4efe6;
-  --w-muted: #a79f92;
+  --w-ink: var(--bg);
+  --w-text: var(--text);
+  --w-muted: var(--muted);
   --w-gold: #d8ab55;
   --w-gold-dim: #b98f45;
   --w-space-2: 8px;
@@ -44,7 +44,7 @@
   height: 42%;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(7, 7, 10, 0.92), rgba(7, 7, 10, 0));
+  background: linear-gradient(to top, rgba(8, 8, 8, 0.92), rgba(8, 8, 8, 0));
 }
 
 /* --- Stage --------------------------------------------------------------- */
@@ -125,7 +125,7 @@
   justify-content: center;
   gap: 4px;
   background:
-    radial-gradient(circle at 50% 46%, rgba(58, 44, 28, 0.55), rgba(7, 7, 10, 0) 62%), var(--w-ink);
+    radial-gradient(circle at 50% 46%, rgba(58, 44, 28, 0.55), rgba(8, 8, 8, 0) 62%), var(--w-ink);
   transition:
     opacity 560ms ease-out,
     visibility 0s linear 560ms;

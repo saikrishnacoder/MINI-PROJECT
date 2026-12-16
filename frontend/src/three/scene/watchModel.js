@@ -77,7 +77,7 @@ export function buildWatch(renderer) {
 
   const steel = track(
     new THREE.MeshPhysicalMaterial({
-      color: 0xd2d6dc,
+      color: 0xd6d6d6,
       metalness: 1,
       roughness: 0.17,
       envMapIntensity: 1.15,
@@ -88,7 +88,7 @@ export function buildWatch(renderer) {
 
   const brushedSteel = track(
     new THREE.MeshPhysicalMaterial({
-      color: 0x9aa0a8,
+      color: 0xa0a0a0,
       metalness: 1,
       roughness: 0.36,
       envMapIntensity: 1,
@@ -157,7 +157,7 @@ export function buildWatch(renderer) {
     new THREE.CylinderGeometry(0.845, 0.82, 0.07, 128, 1, true),
     track(
       new THREE.MeshStandardMaterial({
-        color: 0x1b1f26,
+        color: 0x202020,
         metalness: 0.9,
         roughness: 0.32,
         side: THREE.DoubleSide,
@@ -231,7 +231,7 @@ export function buildWatch(renderer) {
 
   const handMetal = track(
     new THREE.MeshStandardMaterial({
-      color: 0xdfe3ea,
+      color: 0xe3e3e3,
       metalness: 0.95,
       roughness: 0.26,
       envMapIntensity: 1.4,
@@ -320,7 +320,7 @@ export function buildWatch(renderer) {
 
   // --- Lugs and strap stubs, fading out of the macro depth of field --------
   const leather = track(
-    new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.72, metalness: 0.06 }),
+    new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.72, metalness: 0.06 }),
   )
   for (const sign of [1, -1]) {
     for (const side of [1, -1]) {
@@ -357,7 +357,7 @@ export function buildWatch(renderer) {
       transmission: 1,
       thickness: 0.35,
       ior: 1.77,
-      attenuationColor: new THREE.Color(0xbdd4ff),
+      attenuationColor: new THREE.Color(0xffffff),
       attenuationDistance: 3.2,
       clearcoat: 1,
       clearcoatRoughness: 0.02,

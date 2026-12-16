@@ -3,14 +3,15 @@
  * Everything else in the app reads from these variables.
  */
 :root {
-  --public-black: #080809;
-  --public-white: #fafaf9;
+  --public-black: #080808;
+  --public-white: #fafafa;
   --public-gold: #e0b65d;
   --public-gold-hover: #f3ce80;
-  --map-requirement: #ffb35c;
-  --map-component: #6fb7ff;
-  --map-test: #6ee7b7;
+  --map-requirement: var(--public-gold);
+  --map-component: var(--public-white);
+  --map-test: var(--public-white);
   color-scheme: dark;
+  accent-color: var(--public-gold);
 
   --font-text: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Space Grotesk Variable', var(--font-text);
@@ -52,12 +53,11 @@
   --accent: var(--public-gold);
   --accent-hover: var(--public-gold-hover);
   --accent-soft: #342916;
-  --highlight: var(--public-gold);
   --accent-pressed: #c59b48;
-  --danger: #ffaea3;
-  --danger-soft: #3c221f;
+  --danger: var(--public-gold-hover);
+  --danger-soft: var(--accent-soft);
   --warn: #f4cb7c;
   --warn-border: #a98242;
-  --ok: #9fdbba;
+  --ok: var(--public-white);
   --focus: var(--public-gold);
 }

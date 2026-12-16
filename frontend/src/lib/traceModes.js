@@ -1,11 +1,11 @@
 export const traceModes = [
-  { title: 'Requirement', caption: 'The behaviour the team agrees to deliver.', color: '#cafa87' },
+  { title: 'Requirement', caption: 'The behaviour the team agrees to deliver.', color: '#e0b65d' },
   {
     title: 'Component',
     caption: 'The part of the system responsible for delivering it.',
-    color: '#63dac2',
+    color: '#fafafa',
   },
-  { title: 'Test case', caption: 'The check that confirms the behaviour works.', color: '#f0bc75' },
+  { title: 'Test case', caption: 'The check that confirms the behaviour works.', color: '#fafafa' },
 ]
 
 export const catalogueTrace = [

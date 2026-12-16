@@ -7,7 +7,7 @@
   --studio-accent: var(--public-gold);
   --focus: var(--public-gold);
   min-height: 100vh;
-  background: linear-gradient(145deg, var(--studio-bg) 12%, var(--studio-panel) 76%);
+  background: var(--studio-bg);
   color: var(--studio-ink);
   color-scheme: dark;
   font-family: var(--font-text);
@@ -46,14 +46,6 @@
 .studio-nav nav > a:not(.ui-button):hover,
 .studio-footer > a:last-child:hover {
   color: var(--studio-ink);
-}
-
-.studio .tenor-mark {
-  background: var(--studio-accent);
-}
-
-.studio .tenor-mark i {
-  background: var(--studio-bg);
 }
 
 .studio-hero {
@@ -302,7 +294,7 @@
 }
 
 .homepage-map-field-error {
-  color: #ffb7a8;
+  color: var(--danger);
 }
 
 .homepage-map-connect-help,
@@ -482,14 +474,14 @@
 }
 
 .trace-fallback i:nth-child(2) {
-  --plate-color: #63dac2;
+  --plate-color: var(--map-component);
   z-index: -1;
   top: 35%;
   left: 19%;
 }
 
 .trace-fallback i:nth-child(3) {
-  --plate-color: #f0bc75;
+  --plate-color: var(--map-test);
   z-index: -2;
   top: 55%;
   left: 8%;
@@ -832,7 +824,7 @@
   align-self: start;
   padding: 2px 7px;
   border-radius: 4px;
-  background: #1e352a;
+  background: var(--surface-hover);
   color: var(--ok);
   font-size: 0.73rem;
   font-weight: 800;

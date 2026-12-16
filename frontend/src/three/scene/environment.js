@@ -10,7 +10,7 @@ const TAU = Math.PI * 2
 
 export const LIGHT_RIG = {
   key: { azimuth: 0.62, elevation: 0.62, intensity: 3.4, color: 0xffdcae },
-  fill: { azimuth: -1.35, elevation: 0.12, intensity: 0.7, color: 0xc3cfe6 },
+  fill: { azimuth: -1.35, elevation: 0.12, intensity: 0.7, color: 0xe0e0e0 },
   rim: { azimuth: Math.PI - 0.38, elevation: 0.7, intensity: 2.5, color: 0xfff1dd },
 }
 

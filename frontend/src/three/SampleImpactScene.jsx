@@ -21,7 +21,7 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
-const colors = { requirement: 0xffb35c, component: 0x6fb7ff, test: 0x6ee7b7 }
+const colors = { requirement: 0xe0b65d, component: 0xfafafa, test: 0xfafafa }
 const columns = { requirement: -5.1, component: 0, test: 5.1 }
 const interval = 480
 
