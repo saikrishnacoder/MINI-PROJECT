@@ -4,10 +4,8 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  EdgesGeometry,
   Line,
   LineBasicMaterial,
-  LineSegments,
   Mesh,
   MeshBasicMaterial,
   OctahedronGeometry,
@@ -102,15 +100,7 @@ export default function SampleImpactScene({
       component: shadeGeometry(new SphereGeometry(0.44, 24, 16)),
       test: shadeGeometry(new OctahedronGeometry(0.5)),
     }
-    const outlineGeometry = new EdgesGeometry(geometries.requirement)
-    const outlineMaterial = new LineBasicMaterial({
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-      toneMapped: false,
-    })
     const meshes = new Map()
-    const outlines = new Map()
     for (const [kind, x] of Object.entries(columns)) {
       const group = workflow.nodes.filter((node) => node.kind === kind)
       group.forEach(({ id }, index) => {
@@ -126,12 +116,6 @@ export default function SampleImpactScene({
         mesh.position.set(x, ((group.length - 1) / 2 - index) * 1.43, index % 2 ? 0.75 : -0.38)
         mesh.userData.id = id
         mesh.userData.kind = kind
-        if (kind === 'requirement') {
-          const outline = new LineSegments(outlineGeometry, outlineMaterial)
-          outline.renderOrder = 1
-          mesh.add(outline)
-          outlines.set(id, outline)
-        }
         meshes.set(id, mesh)
         scene.add(mesh)
       })
@@ -158,7 +142,6 @@ export default function SampleImpactScene({
     const projected = new Vector3()
     const idleWire = new Color()
     const activeWire = new Color()
-    const requirementColor = new Color()
     let pointerStart
     let pointerOver = false
     let lastInput = performance.now()
@@ -263,10 +246,6 @@ export default function SampleImpactScene({
           const color = palette.getPropertyValue(`--${kind}`).trim() || colors[kind]
           mesh.material.color.set(color)
         }
-        requirementColor.set(palette.getPropertyValue('--requirement').trim() || colors.requirement)
-        outlineMaterial.color.set(
-          palette.getPropertyValue('--experience-inactive-requirement').trim() || 0xadc4cb,
-        )
         idleWire.set(palette.getPropertyValue('--experience-edge').trim() || 0xc3d3d9)
         activeWire.set(palette.getPropertyValue('--experience-link').trim() || 0xd0edf4)
         for (const { packet } of edges) {
@@ -280,11 +259,7 @@ export default function SampleImpactScene({
         const enter = Math.max(0.05, Math.min(1, (now - entrance - order++ * 62) / 360))
         mesh.scale.setScalar((1 - (1 - enter) ** 3) * (id === origin ? 1.22 : 1))
         mesh.material.opacity = active ? 1 : 0.25
-        const outline = outlines.get(id)
-        if (outline) {
-          outline.visible = !active
-          mesh.material.color.copy(active ? requirementColor : outlineMaterial.color)
-        }
+        mesh.material.depthWrite = active
         const marker = markers.current.get(id)
         if (marker) {
           projected.copy(mesh.position).project(camera)
@@ -322,8 +297,6 @@ export default function SampleImpactScene({
       canvas.removeEventListener('pointerup', pointerUp)
       canvas.removeEventListener('pointercancel', pointerCancel)
       for (const geometry of Object.values(geometries)) geometry.dispose()
-      outlineGeometry.dispose()
-      outlineMaterial.dispose()
       packetGeometry.dispose()
       stars.geometry.dispose()
       stars.material.dispose()

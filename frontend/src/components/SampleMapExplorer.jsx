@@ -368,14 +368,14 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId, r
               {playing ? 'Pause autoplay' : 'Resume autoplay'}
             </button>
           )}
-          <div className="sample-legend" aria-label="Map legend">
+          <ul className="sample-legend" aria-label="Map legend" role="list">
             {Object.entries(kindLabels).map(([kind, label]) => (
-              <span key={kind} data-kind={kind}>
-                <i className="sample-node-dot" aria-hidden="true" />
+              <li key={kind} data-kind={kind}>
+                <span className="sample-node-dot" aria-hidden="true" />
                 {label}
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
         {list ? (
           <TopologyList
