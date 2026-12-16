@@ -26,9 +26,7 @@
 }
 
 .trial-design {
-  --focus: #237353;
   min-width: 0;
-  color-scheme: light;
   background: var(--surface);
   color: var(--text);
   overflow-wrap: anywhere;

@@ -35,26 +35,13 @@
 }
 
 .project-idea-card {
-  --focus: #237353;
   display: grid;
   gap: 0.75rem;
   padding: clamp(1.1rem, 3vw, 1.7rem);
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: var(--surface);
-  color-scheme: light;
   color: var(--text);
-}
-
-.idea-library .project-idea-card {
-  --focus: var(--public-link-ink);
-  --surface: var(--public-white);
-  --surface-muted: var(--public-mist);
-  --text: var(--public-black);
-  --muted: var(--public-muted-light);
-  --accent: var(--public-link-ink);
-  --accent-hover: #163f50;
-  --border: var(--public-light-line);
 }
 
 .project-idea-card h2 {
@@ -136,9 +123,9 @@
   gap: 0.28rem;
   margin-block: 0.35rem;
   padding: 0.65rem;
-  border: 1px solid var(--public-light-line);
+  border: 1px solid var(--border-strong);
   border-radius: 0.5rem;
-  background: var(--public-mist);
+  background: var(--surface-muted);
 }
 
 .project-template-tags {
@@ -150,9 +137,9 @@
 
 .project-template-tags li {
   padding: 0.2rem 0.5rem;
-  border: 1px solid var(--public-light-line);
+  border: 1px solid var(--border-strong);
   border-radius: 1rem;
-  color: var(--public-link-ink);
+  color: var(--accent);
   font-size: var(--text-1);
   font-weight: 700;
 }
@@ -162,7 +149,7 @@
   gap: 0.5rem;
   align-items: center;
   font-size: 0.82rem;
-  color: var(--public-muted-light);
+  color: var(--muted);
 }
 
 .project-template-preview span::before {

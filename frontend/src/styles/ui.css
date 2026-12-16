@@ -41,17 +41,17 @@
 }
 
 .sidebar .tenor-mark {
-  background: #cafa87;
+  background: var(--accent);
 }
 
 .sidebar .tenor-mark i {
-  background: #19382a;
+  background: var(--public-black);
 }
 
 .ui-button {
-  --button-main: #cafa87;
-  --button-hover: #dcffa6;
-  --button-ink: #182a1c;
+  --button-main: var(--accent);
+  --button-hover: var(--accent-hover);
+  --button-ink: var(--public-black);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -65,19 +65,13 @@
 }
 
 .studio {
-  --button-line: var(--public-dark-line);
-  --button-outline-hover: var(--public-raised);
-}
-
-.studio .ui-button {
-  --button-main: var(--public-gold);
-  --button-hover: var(--public-gold-hover);
-  --button-ink: var(--public-black);
+  --button-line: var(--border);
+  --button-outline-hover: var(--surface-hover);
 }
 
 .trial-shell {
-  --button-line: #afbfad;
-  --button-outline-hover: #edf1e5;
+  --button-line: var(--border-strong);
+  --button-outline-hover: var(--surface-hover);
 }
 
 .ui-button svg {
@@ -111,11 +105,7 @@
 }
 
 .ui-button--primary:active {
-  background: #b7e575;
-}
-
-.studio .ui-button--primary:active {
-  background: #d3a656;
+  background: var(--accent-pressed);
 }
 
 .ui-button--outline,

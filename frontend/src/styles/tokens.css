@@ -1,26 +1,16 @@
 /*
- * Shared ivory and evergreen workspace palette.
+ * Shared black, white, and gold palette.
  * Everything else in the app reads from these variables.
  */
 :root {
   --public-black: #080809;
-  --public-deep: #0a1c26;
-  --public-teal: #12303a;
-  --public-raised: #1b3d49;
   --public-white: #fafaf9;
-  --public-paper: #fcfefe;
-  --public-gold: var(--map-requirement);
-  --public-gold-hover: #ffc994;
-  --public-link-ink: #22566b;
-  --public-muted-dark: #adc4cb;
-  --public-muted-light: #4b626a;
-  --public-dark-line: #5e7b84;
-  --public-light-line: #92a7ad;
-  --public-mist: #eaf3f5;
+  --public-gold: #e0b65d;
+  --public-gold-hover: #f3ce80;
   --map-requirement: #ffb35c;
   --map-component: #6fb7ff;
   --map-test: #6ee7b7;
-  color-scheme: light;
+  color-scheme: dark;
 
   --font-text: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Space Grotesk Variable', var(--font-text);
@@ -51,23 +41,23 @@
   --panel-width: 320px;
   --bar-height: 52px;
 
-  --bg: #f6f5ed;
-  --surface: #fdfdf8;
-  --surface-muted: #edf0e5;
-  --surface-hover: #f4f6ee;
-  --text: #172d23;
-  --muted: #526259;
-  --border: #d7ddd0;
-  --border-strong: #aab8a6;
-  --accent: #215c45;
-  --accent-hover: #164735;
-  --accent-soft: #e1edda;
-  --highlight: #c9ed91;
-  --accent-pressed: #103c2a;
-  --danger: #9d2c1e;
-  --danger-soft: #f8e9e6;
-  --warn: #7a5300;
-  --warn-border: #d9a400;
-  --ok: #1c6039;
-  --focus: #237353;
+  --bg: var(--public-black);
+  --surface: #141414;
+  --surface-muted: #1c1c1c;
+  --surface-hover: #252525;
+  --text: var(--public-white);
+  --muted: #b9b9b9;
+  --border: #383838;
+  --border-strong: #757575;
+  --accent: var(--public-gold);
+  --accent-hover: var(--public-gold-hover);
+  --accent-soft: #342916;
+  --highlight: var(--public-gold);
+  --accent-pressed: #c59b48;
+  --danger: #ffaea3;
+  --danger-soft: #3c221f;
+  --warn: #f4cb7c;
+  --warn-border: #a98242;
+  --ok: #9fdbba;
+  --focus: var(--public-gold);
 }

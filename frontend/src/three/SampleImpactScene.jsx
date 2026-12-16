@@ -40,18 +40,11 @@ function shadeGeometry(geometry) {
   return geometry
 }
 
-export default function SampleImpactScene({
-  workflow,
-  impact,
-  selected,
-  onSelect,
-  playing,
-  light,
-}) {
+export default function SampleImpactScene({ workflow, impact, selected, onSelect, playing }) {
   const host = useRef(null)
   const markers = useRef(new Map())
-  const latest = useRef({ impact, selected, onSelect, playing, light })
-  latest.current = { impact, selected, onSelect, playing, light }
+  const latest = useRef({ impact, selected, onSelect, playing })
+  latest.current = { impact, selected, onSelect, playing }
   const [ready, setReady] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
 
@@ -87,7 +80,7 @@ export default function SampleImpactScene({
     const stars = new Points(
       new BufferGeometry().setFromPoints(starPoints),
       new PointsMaterial({
-        color: 0x87a6b3,
+        color: 0xb9b9b9,
         size: 0.035,
         opacity: 0.45,
         transparent: true,
@@ -140,8 +133,14 @@ export default function SampleImpactScene({
     const ray = new Raycaster()
     const point = new Vector2()
     const projected = new Vector3()
-    const idleWire = new Color()
-    const activeWire = new Color()
+    const palette = getComputedStyle(element)
+    const idleWire = new Color(palette.getPropertyValue('--experience-edge').trim() || 0xaaaaaa)
+    const activeWire = new Color(palette.getPropertyValue('--experience-link').trim() || 0xe0b65d)
+    for (const mesh of meshes.values()) {
+      const kind = mesh.userData.kind
+      mesh.material.color.set(palette.getPropertyValue(`--${kind}`).trim() || colors[kind])
+    }
+    for (const { packet } of edges) packet.material.color.copy(activeWire)
     let pointerStart
     let pointerOver = false
     let lastInput = performance.now()
@@ -200,7 +199,6 @@ export default function SampleImpactScene({
     let entrance = 0
     let traceStart = 0
     let previousImpact
-    let previousTheme
     let inView = true
     let lost = false
     const request = () => {
@@ -229,7 +227,7 @@ export default function SampleImpactScene({
         entrance = now
         setReady(true)
       }
-      const { impact: current, selected: origin, playing: idle, light: day } = latest.current
+      const { impact: current, selected: origin, playing: idle } = latest.current
       if (previousImpact !== current) {
         previousImpact = current
         traceStart = now
@@ -238,20 +236,6 @@ export default function SampleImpactScene({
       controls.autoRotate = idle && !pointerOver && !pointerStart && now - lastInput > 4000
       controls.update(Math.min(0.05, (now - previousFrame) / 1000))
       previousFrame = now
-      if (day !== previousTheme) {
-        previousTheme = day
-        const palette = getComputedStyle(element)
-        for (const mesh of meshes.values()) {
-          const kind = mesh.userData.kind
-          const color = palette.getPropertyValue(`--${kind}`).trim() || colors[kind]
-          mesh.material.color.set(color)
-        }
-        idleWire.set(palette.getPropertyValue('--experience-edge').trim() || 0xc3d3d9)
-        activeWire.set(palette.getPropertyValue('--experience-link').trim() || 0xd0edf4)
-        for (const { packet } of edges) {
-          packet.material.color.copy(activeWire)
-        }
-      }
       let order = 0
       for (const [id, mesh] of meshes) {
         const depth = current.depth.get(id)

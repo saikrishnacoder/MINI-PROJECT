@@ -52,9 +52,9 @@ export default function BriefAssemblyScene({ status, replay }) {
     const camera = new OrthographicCamera(-4, 4, 2, -2, 0.1, 40)
     camera.position.set(2.3, 5.2, 8.6)
     camera.lookAt(0, 0.25, 0)
-    const key = new PointLight(0xf5f5ff, 58)
+    const key = new PointLight(0xffffff, 58)
     key.position.set(-3, 4, 4)
-    const rim = new PointLight(0xc1e8f7, 39)
+    const rim = new PointLight(0xffecd1, 39)
     rim.position.set(4, 2, -3)
     world.add(new AmbientLight(0xffffff, 1.55), key, rim)
 
@@ -64,14 +64,14 @@ export default function BriefAssemblyScene({ status, replay }) {
     ring.rotateX(-Math.PI / 2)
     const bead = new SphereGeometry(0.075, 10, 6)
     const materials = []
-    const depthMaterial = new MeshStandardMaterial({ color: 0x19333f, roughness: 0.46 })
+    const depthMaterial = new MeshStandardMaterial({ color: 0x262626, roughness: 0.46 })
     materials.push(depthMaterial)
 
     function tile(position, color) {
       const group = new Group()
       group.position.copy(position)
       const surface = new MeshStandardMaterial({
-        color: 0x315263,
+        color: 0x515151,
         emissive: color,
         emissiveIntensity: 0.12,
         roughness: 0.32,
@@ -101,7 +101,7 @@ export default function BriefAssemblyScene({ status, replay }) {
     }
 
     const sourcePosition = new Vector3(0, 0.76, -1.34)
-    const source = tile(sourcePosition, 0xd0edf4)
+    const source = tile(sourcePosition, 0xe0b65d)
     const branches = outputs.map(({ x, color }, index) => {
       const position = new Vector3(x, 0, 0.98)
       const target = tile(position, color)

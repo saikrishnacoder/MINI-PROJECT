@@ -199,7 +199,7 @@ function useSampleBaseline(workflow, proposed) {
   return { baseline, difference, notice, sealing, seal }
 }
 
-function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId, rehearse }) {
+function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse }) {
   const [trace, setTrace] = useState({ id: workflow.nodes[0].id, version: 0, automatic: false })
   const [proposed, setProposed] = useState(null)
   const [reviewTest, setReviewTest] = useState(null)
@@ -401,7 +401,6 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId, r
                   selected={reviewTest ?? trace.id}
                   onSelect={selectFromMap}
                   playing={playing && !rehearse}
-                  light={light}
                 />
               </Suspense>
             )}
@@ -526,7 +525,7 @@ function WorkflowPanel({ workflow, light, playing, setPlaying, panelId, tabId, r
   )
 }
 
-export default function SampleMapExplorer({ light, rehearsal = false }) {
+export default function SampleMapExplorer({ rehearsal = false }) {
   const [index, setIndex] = useState(defaultWorkflowIndex)
   const [playing, setPlaying] = useState(true)
   const id = useId()
@@ -571,7 +570,6 @@ export default function SampleMapExplorer({ light, rehearsal = false }) {
       <WorkflowPanel
         key={workflow.slug}
         workflow={workflow}
-        light={light}
         playing={playing}
         setPlaying={setPlaying}
         panelId={`${id}-panel`}

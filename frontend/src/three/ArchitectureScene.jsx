@@ -88,10 +88,10 @@ export default function ArchitectureScene({
     controls.enablePan = false
     controls.enableZoom = false
     controls.update()
-    const key = new DirectionalLight(0xf1ffeb, 2.5)
+    const key = new DirectionalLight(0xffffff, 2.5)
     key.position.set(4, 8, 3)
-    const grid = new GridHelper(side + 3, Math.ceil(side + 3), 0x426a58, 0x274034)
-    scene.add(key, new AmbientLight(0xd2ffec, 1.2), grid)
+    const grid = new GridHelper(side + 3, Math.ceil(side + 3), 0x606060, 0x292929)
+    scene.add(key, new AmbientLight(0xf5f5f5, 1.2), grid)
 
     const geometry = new RoundedBoxGeometry(1.04, 0.44, 0.85, 2, 0.08)
     const meshes = new Map(
@@ -126,7 +126,7 @@ export default function ArchitectureScene({
         const geometry = new BufferGeometry().setFromPoints(
           Array.from({ length: 4 }, () => new Vector3()),
         )
-        const edge = new Line(geometry, new LineBasicMaterial({ color: 0x557666 }))
+        const edge = new Line(geometry, new LineBasicMaterial({ color: 0x777777 }))
         scene.add(edge)
         edge.frustumCulled = false
         return [{ source_id, target_id, edge, source, target }]
@@ -135,7 +135,7 @@ export default function ArchitectureScene({
 
     const wire = new Line(
       new BufferGeometry().setFromPoints([new Vector3(), new Vector3()]),
-      new LineBasicMaterial({ color: 0xcafa87 }),
+      new LineBasicMaterial({ color: 0xe0b65d }),
     )
     wire.visible = false
     wire.frustumCulled = false
@@ -192,7 +192,7 @@ export default function ArchitectureScene({
         mesh.scale.setScalar(key === id ? 1.14 : 1)
       }
       for (const { source_id, target_id, edge } of edges) {
-        edge.material.color.set(source_id === id || target_id === id ? 0xcafa87 : 0x557666)
+        edge.material.color.set(source_id === id || target_id === id ? 0xe0b65d : 0x777777)
       }
       updateEdges()
       render()

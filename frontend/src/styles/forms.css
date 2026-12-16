@@ -139,18 +139,18 @@ textarea.field-control {
 .button--primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--public-black);
 }
 
 .button--primary:hover {
   border-color: var(--accent-hover);
   background: var(--accent-hover);
-  color: #ffffff;
+  color: var(--public-black);
 }
 
 .button--primary:active {
   background: var(--accent-pressed);
-  color: #fff;
+  color: var(--public-black);
 }
 
 .button--danger {
@@ -183,7 +183,7 @@ textarea.field-control {
 }
 
 .dialog::backdrop {
-  background: rgb(22 25 29 / 40%);
+  background: rgb(0 0 0 / 60%);
 }
 
 .dialog-title {

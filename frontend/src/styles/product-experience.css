@@ -16,24 +16,24 @@
 }
 
 .product-experience {
-  --experience-bg: var(--public-deep);
-  --experience-backdrop: var(--public-teal);
-  --experience-end: var(--public-raised);
+  --experience-bg: var(--bg);
+  --experience-backdrop: var(--surface);
+  --experience-end: var(--surface-hover);
   --experience-text: var(--public-white);
-  --experience-muted: var(--public-muted-dark);
-  --experience-panel: var(--public-teal);
-  --experience-line: var(--public-dark-line);
+  --experience-muted: var(--muted);
+  --experience-panel: var(--surface);
+  --experience-line: var(--border);
   --experience-action: var(--public-gold);
   --experience-action-text: var(--public-black);
-  --experience-link: #d0edf4;
-  --experience-wire: #87a6b3;
-  --experience-edge: #c3d3d9;
+  --experience-link: var(--accent);
+  --experience-wire: #b9b9b9;
+  --experience-edge: #c6c6c6;
   --experience-label-bg: rgb(10 28 38 / 70%);
   --experience-node-outline: var(--experience-bg);
   --requirement: var(--map-requirement);
   --component: var(--map-component);
   --test: var(--map-test);
-  --experience-focus: #d0edf4;
+  --experience-focus: var(--accent);
   --focus: var(--experience-focus);
   min-height: 100vh;
   padding-inline: clamp(20px, 5vw, 72px);
@@ -42,23 +42,6 @@
   background: linear-gradient(145deg, var(--experience-bg) 12%, var(--experience-backdrop) 76%);
   color-scheme: dark;
   font-family: 'Bricolage Grotesque Variable', var(--font-text);
-}
-
-.product-experience[data-theme='light'] {
-  --experience-bg: var(--public-white);
-  --experience-backdrop: var(--public-mist);
-  --experience-end: var(--public-mist);
-  --experience-text: var(--public-black);
-  --experience-muted: var(--public-muted-light);
-  --experience-panel: var(--public-paper);
-  --experience-line: var(--public-light-line);
-  --experience-link: var(--public-link-ink);
-  --experience-wire: #66818c;
-  --experience-edge: #2d4752;
-  --experience-label-bg: rgb(238 242 234 / 90%);
-  --experience-node-outline: #49616b;
-  --experience-focus: var(--public-link-ink);
-  color-scheme: light;
 }
 
 .product-experience a:not(.experience-action) {
@@ -120,16 +103,6 @@
 
 .experience-action:hover {
   text-decoration: underline;
-}
-
-.experience-theme {
-  display: grid;
-  min-width: 2.5rem;
-  min-height: 2.5rem;
-  place-items: center;
-  border: 1px solid var(--experience-line);
-  border-radius: 0.45rem;
-  background: transparent;
 }
 
 .experience-hero {
@@ -199,7 +172,7 @@
         transparent 1px
       )
       center / 23px 23px,
-    linear-gradient(145deg, var(--experience-bg), var(--experience-backdrop));
+    linear-gradient(145deg, #0a1c26, #12303a);
 }
 
 .sample-static,
@@ -671,8 +644,7 @@
   list-style: none;
 }
 
-.experience-footer a:not(.tenor-brand),
-.experience-footer-theme {
+.experience-footer a:not(.tenor-brand) {
   display: inline-flex;
   min-height: 2rem;
   align-items: center;
@@ -688,23 +660,13 @@
 .experience-footer-bottom {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.5rem 1rem;
   padding: 0.65rem var(--footer-inset);
   border-top: 1px solid color-mix(in srgb, var(--experience-line) 65%, transparent);
 }
 
-.experience-footer-theme {
-  padding-inline: 0.6rem;
-  border: 1px solid var(--experience-line);
-  border-radius: 999px;
-  background: transparent;
-}
-
-.experience-footer-theme:hover {
-  background: var(--experience-end);
-}
 .experience-account {
   margin: auto auto 2rem;
   padding: 1rem;
@@ -719,7 +681,7 @@
   --studio-line: var(--experience-line);
   --studio-ink: var(--experience-text);
   --studio-muted: var(--experience-muted);
-  --studio-lime: var(--experience-link);
+  --studio-accent: var(--experience-link);
   min-height: auto;
   color-scheme: inherit;
 }
@@ -805,9 +767,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .experience-footer a:not(.tenor-brand),
-  .experience-footer-theme {
-    min-height: 2.75rem;
-  }
   .sample-graph:not(:has(.sample-scene)) {
     height: auto;
     aspect-ratio: 672 / 270;

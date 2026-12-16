@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUp, ArrowUpRight, Moon, Sun } from 'lucide-react'
+import { ArrowRight, ArrowUp, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { getSessionEmail } from '../api/client.js'
@@ -9,7 +9,6 @@ import SampleMapExplorer from './SampleMapExplorer.jsx'
 import { TenorBrand } from './TenorBrand.jsx'
 import '../styles/product-experience.css'
 
-const themeKey = 'tenor.product-theme'
 const defaultSteps = [
   [
     'Write the brief',
@@ -33,28 +32,13 @@ export default function ProductExperience({
   guide = { heading: 'How it works', steps: defaultSteps },
   children,
 }) {
-  const [light, setLight] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
   useEffect(() => {
     setSignedIn(Boolean(getSessionEmail()))
-    try {
-      setLight(localStorage.getItem(themeKey) === 'light')
-    } catch {
-      /* Use the initial theme. */
-    }
   }, [])
 
-  function toggleTheme() {
-    setLight(!light)
-    try {
-      localStorage.setItem(themeKey, light ? 'dark' : 'light')
-    } catch {
-      /* Apply for this visit. */
-    }
-  }
-
   return (
-    <div className="product-experience" data-theme={light ? 'light' : 'dark'}>
+    <div className="product-experience">
       <header className="product-experience-nav" id="top" tabIndex={-1}>
         <TenorBrand />
         <nav aria-label="Main navigation">
@@ -63,15 +47,6 @@ export default function ProductExperience({
           <Link to={signedIn || accountSignedIn ? '/projects' : '/login'}>
             {signedIn || accountSignedIn ? 'My projects' : 'Sign in'}
           </Link>
-          <button
-            className="experience-theme"
-            type="button"
-            aria-label="Light theme"
-            aria-pressed={light}
-            onClick={toggleTheme}
-          >
-            {light ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
-          </button>
           <Link className="experience-action" to={projectStartPath}>
             Start a project
           </Link>
@@ -91,7 +66,7 @@ export default function ProductExperience({
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
-          <SampleMapExplorer light={light} rehearsal={demo} />
+          <SampleMapExplorer rehearsal={demo} />
         </section>
         <section className="experience-how" id="workflow" aria-labelledby="experience-how-title">
           <h2 id="experience-how-title">{guide.heading}</h2>
@@ -150,16 +125,6 @@ export default function ProductExperience({
           </nav>
         </div>
         <div className="experience-footer-bottom">
-          <button
-            className="experience-footer-theme"
-            type="button"
-            aria-label="Light theme"
-            aria-pressed={light}
-            onClick={toggleTheme}
-          >
-            {light ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
-            Theme
-          </button>
           <a href="#top">
             Back to top <ArrowUp size={16} aria-hidden="true" />
           </a>
