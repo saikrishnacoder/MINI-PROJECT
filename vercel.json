@@ -9,7 +9,7 @@
       "rewrites": [
         { "source": "/", "destination": "/index.html" },
         {
-          "source": "/:page(demo|product|ideas|privacy|start|login|register|join|trial|shared-prototype|projects)",
+          "source": "/:page(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects)",
           "destination": "/:page/index.html"
         },
         { "source": "/ideas/:slug", "destination": "/ideas/:slug/index.html" },
@@ -33,12 +33,12 @@
       "permanent": true
     },
     {
-      "source": "/:page(demo|product|ideas|privacy|start)/index.html",
+      "source": "/:page(demo|product|ideas|funding|privacy|start)/index.html",
       "destination": "/:page",
       "permanent": true
     },
     {
-      "source": "/:page(demo|product|ideas|privacy|start)/",
+      "source": "/:page(demo|product|ideas|funding|privacy|start)/",
       "destination": "/:page",
       "permanent": true
     }

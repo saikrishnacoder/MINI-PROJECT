@@ -10,6 +10,7 @@ import {
   Droplets,
   GraduationCap,
   HandHeart,
+  HeartPulse,
   Landmark,
   LayoutGrid,
   Leaf,
@@ -25,10 +26,11 @@ import {
   Wind,
   Zap,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
+import { fundingCategories, fundingCategoryFor, fundingPath } from '../lib/fundingCategories.js'
 import { projectStartPath } from '../lib/projectStart.js'
 import { startupIdeas } from '../lib/startupIdeas.js'
 import '../styles/project-ideas.css'
@@ -50,6 +52,7 @@ const categoryIcons = {
   'Environmental monitoring': Wind,
   Facilities: Building2,
   'Food operations': Utensils,
+  'Health operations': HeartPulse,
   'Real estate tools': Building2,
   'Small business': Store,
   Sustainability: Leaf,
@@ -100,13 +103,20 @@ function FoodRescueFeature() {
 }
 
 export default function IdeaLibraryPage() {
+  const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [visibleCount, setVisibleCount] = useState(pageSize)
+  const group = fundingCategories.find(({ id }) => id === params.get('group'))
+  const groupCategories = group
+    ? categories.filter((name) => fundingCategoryFor(name)?.id === group.id)
+    : categories
+  const activeCategory = groupCategories.includes(category) ? category : ''
   const query = search.trim().toLowerCase()
   const results = startupIdeas.filter(
     (idea) =>
-      (!category || idea.category === category) &&
+      groupCategories.includes(idea.category) &&
+      (!activeCategory || idea.category === activeCategory) &&
       `${idea.title} ${idea.category} ${idea.problem}`.toLowerCase().includes(query),
   )
   const visibleIdeas = results.slice(0, visibleCount)
@@ -127,35 +137,63 @@ export default function IdeaLibraryPage() {
             <h1>Startup ideas</h1>
             <p>Pick a workflow you could build and turn it into an editable project brief.</p>
           </div>
-          <Button asChild variant="outline">
-            <Link to={projectStartPath}>
-              Bring your own brief <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </Button>
+          <div className="idea-library-actions">
+            <Button asChild variant="outline">
+              <Link to={fundingPath()}>
+                Funding guide <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={projectStartPath}>Bring your own brief</Link>
+            </Button>
+          </div>
         </header>
         <FoodRescueFeature />
-        <div className="idea-library-search">
-          <label htmlFor="idea-search">Search ideas</label>
-          <input
-            id="idea-search"
-            className="field-control"
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              setVisibleCount(pageSize)
-            }}
-          />
+        <div className="idea-library-controls">
+          <div className="idea-library-search">
+            <label htmlFor="idea-search">Search ideas</label>
+            <input
+              id="idea-search"
+              className="field-control"
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setVisibleCount(pageSize)
+              }}
+            />
+          </div>
+          <div className="idea-library-search">
+            <label htmlFor="idea-group">Project category</label>
+            <select
+              id="idea-group"
+              className="field-control"
+              value={group?.id ?? ''}
+              onChange={(event) => {
+                const value = event.target.value
+                setParams(value ? { group: value } : {}, { replace: true })
+                setCategory('')
+                setVisibleCount(pageSize)
+              }}
+            >
+              <option value="">All projects</option>
+              {fundingCategories.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         <div className="idea-library-filters" role="group" aria-label="Filter by category">
-          {['', ...categories].map((value) => {
+          {['', ...groupCategories].map((value) => {
             const Icon = categoryIcons[value] ?? LayoutGrid
             return (
               <button
                 key={value}
                 type="button"
                 className="button"
-                aria-pressed={category === value}
+                aria-pressed={activeCategory === value}
                 onClick={() => {
                   setCategory(value)
                   setVisibleCount(pageSize)

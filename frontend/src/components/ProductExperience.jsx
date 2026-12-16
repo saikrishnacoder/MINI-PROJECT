@@ -118,6 +118,9 @@ export default function ProductExperience({
                 <li>
                   <Link to="/ideas">Startup ideas</Link>
                 </li>
+                <li>
+                  <Link to="/funding">Startup funding</Link>
+                </li>
               </ul>
             </div>
             <div>

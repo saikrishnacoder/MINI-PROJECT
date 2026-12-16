@@ -702,8 +702,41 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Show more' }))
     expect(screen.getAllByRole('article')).toHaveLength(20)
     await user.click(screen.getByRole('button', { name: 'Agriculture' }))
-    expect(screen.getAllByRole('article')).toHaveLength(3)
+    expect(screen.getAllByRole('article')).toHaveLength(4)
     expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+  })
+
+  it('connects a new idea to its funding category and matching ideas', async () => {
+    const user = userEvent.setup()
+    renderApp(['/ideas'])
+
+    await user.selectOptions(await screen.findByLabelText('Project category'), 'health')
+    await user.type(screen.getByLabelText('Search ideas'), 'clinic referral')
+    await user.click(
+      screen.getByRole('link', { name: 'View idea: Clinic referral handoff tracker' }),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Clinic referral handoff tracker' }),
+    ).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'How it could earn revenue' })).toBeVisible()
+
+    await user.click(screen.getByRole('link', { name: 'Funding for Health & accessibility' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Health & accessibility', level: 2 }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: 'Software & AI', level: 2 }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /official details for BIRAC/i })).toHaveAttribute(
+      'href',
+      'https://birac.nic.in/big.php',
+    )
+
+    await user.click(screen.getByRole('link', { name: 'Browse ideas' }))
+    expect(await screen.findByLabelText('Project category')).toHaveValue('health')
+    expect(
+      screen.getByRole('link', { name: 'View idea: Clinic referral handoff tracker' }),
+    ).toBeVisible()
   })
 
   it('prefills every public idea from its URL on a fresh visit and reload', async () => {

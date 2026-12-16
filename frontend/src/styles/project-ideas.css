@@ -23,6 +23,20 @@
   font-size: var(--text-5);
 }
 
+.idea-library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.idea-library-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.6rem;
+  max-width: 45rem;
+  margin-bottom: 0.7rem;
+}
+
 .idea-feature {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
@@ -122,8 +136,7 @@
 .idea-library-search {
   display: grid;
   gap: 0.35rem;
-  width: min(100%, 30rem);
-  margin-bottom: 0.7rem;
+  min-width: 0;
 }
 
 .idea-library-search label {
@@ -151,6 +164,12 @@
 }
 
 .idea-library-filters .button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.funding-guide-tabs .button[aria-current='page'] {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
@@ -309,6 +328,15 @@
     font-size: 1rem;
   }
 
+  .idea-library-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .idea-library-actions .ui-button {
+    min-height: 44px;
+    padding-inline: 0.75rem;
+  }
+
   .idea-feature {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'intro' 'workflow' 'action';
@@ -457,8 +485,110 @@
   border-top: 1px solid var(--border);
 }
 
+.idea-funding {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.idea-funding h2,
+.funding-guide-category > header h2 {
+  margin: 0;
+}
+
+.idea-funding h3,
+.funding-guide h3 {
+  font-size: 1rem;
+}
+
+.funding-guide-categories,
+.funding-guide-category,
+.funding-guide-preparation {
+  display: grid;
+  gap: 1rem;
+}
+
+.funding-guide-category > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+
+.funding-guide-category > header h2 {
+  font-size: clamp(1.4rem, 3vw, 2.15rem);
+  letter-spacing: -0.035em;
+}
+
+.funding-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.funding-guide-grid p,
+.funding-guide-grid dd,
+.funding-guide-preparation p {
+  color: var(--muted);
+}
+
+.funding-guide-route {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--bg);
+}
+
+.funding-guide-route .project-idea-category {
+  color: var(--accent);
+}
+
+.funding-guide-route dl {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.funding-guide-route dt {
+  font-weight: 700;
+}
+
+.funding-guide-route dd {
+  margin: 0;
+}
+
+.funding-guide-category a,
+.funding-guide-preparation a {
+  width: fit-content;
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+.funding-guide-category a svg {
+  display: inline;
+  vertical-align: text-bottom;
+}
+
+.funding-guide-preparation {
+  margin-top: 1rem;
+}
+
+.funding-guide-preparation ul {
+  padding-inline-start: 1.4rem;
+}
+
 @media (max-width: 670px) {
-  .idea-detail-grid {
+  .idea-detail-grid,
+  .funding-guide-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .funding-guide-tabs {
+    flex-wrap: wrap;
+    overflow: visible;
   }
 }

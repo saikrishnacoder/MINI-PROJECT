@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
+import { fundingCategoryFor, fundingPath } from '../lib/fundingCategories.js'
 import { projectStartPath } from '../lib/projectStart.js'
 import { startupIdeas } from '../lib/startupIdeas.js'
 import NotFoundPage from './NotFoundPage.jsx'
@@ -12,6 +13,7 @@ export default function IdeaDetailPage() {
   const { slug } = useParams()
   const idea = startupIdeas.find((item) => item.slug === slug)
   if (!idea) return <NotFoundPage />
+  const funding = fundingCategoryFor(idea.category)
 
   return (
     <div className="studio">
@@ -58,6 +60,26 @@ export default function IdeaDetailPage() {
             </section>
           </div>
         </div>
+        {funding && (
+          <section className="idea-detail-panel idea-funding" aria-labelledby="idea-funding-title">
+            <h2 id="idea-funding-title">Funding the first pilot</h2>
+            {idea.businessModel && (
+              <div>
+                <h3>How it could earn revenue</h3>
+                <p>{idea.businessModel}</p>
+              </div>
+            )}
+            <p>
+              {idea.firstFunding ??
+                'Use the pilot plan above to identify a partner, set a budget, and collect evidence of demand.'}
+            </p>
+            <Button asChild variant="outline" size="small">
+              <Link to={fundingPath(funding.id)}>
+                Funding for {funding.label} <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </Button>
+          </section>
+        )}
       </main>
     </div>
   )

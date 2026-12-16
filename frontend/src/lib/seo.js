@@ -30,6 +30,11 @@ export const publicPages = {
     description:
       'Explore practical startup ideas with example workflows and pilot plans. Turn an idea into an editable project brief.',
   },
+  '/funding': {
+    title: 'Startup Funding in India by Project Category | Tenor',
+    description:
+      'Find Indian startup funding by project category. Compare paid pilots, grants, loans, investment, and procurement and see how to prepare.',
+  },
   '/privacy': {
     title: 'Privacy | Tenor',
     description:

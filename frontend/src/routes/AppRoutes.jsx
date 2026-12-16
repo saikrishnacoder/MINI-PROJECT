@@ -20,6 +20,7 @@ const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
 const JoinProjectPage = lazy(() => import('../pages/JoinProjectPage.jsx'))
 const ProjectTeamPage = lazy(() => import('../pages/ProjectTeamPage.jsx'))
 const EstimatesPage = lazy(() => import('../pages/EstimatesPage.jsx'))
+const FundingPage = lazy(() => import('../pages/FundingPage.jsx'))
 const IdeaDetailPage = lazy(() => import('../pages/IdeaDetailPage.jsx'))
 const IdeaLibraryPage = lazy(() => import('../pages/IdeaLibraryPage.jsx'))
 const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'))
@@ -143,6 +144,14 @@ export default function AppRoutes() {
         element={
           <Suspense fallback={<PendingPage label="Loading idea…" />}>
             <IdeaDetailPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/funding"
+        element={
+          <Suspense fallback={<PendingPage label="Loading the funding guide…" />}>
+            <FundingPage />
           </Suspense>
         }
       />

@@ -1,4 +1,5 @@
 import { additionalStartupIdeas } from './additionalStartupIdeas.js'
+import { founderStartupIdeas } from './founderStartupIdeas.js'
 
 export const startupIdeas = [
   {
@@ -16,6 +17,10 @@ export const startupIdeas = [
     pilot:
       'Run one week of pickups with one grocery store and one community partner. Measure how many pickups go unclaimed.',
     measure: 'Track collection completion and how long food waits for a volunteer.',
+    businessModel:
+      'Charge a food rescue network or sponsor per participating neighbourhood for coordination and reporting.',
+    firstFunding:
+      'Ask one grocery partner or community sponsor to cover volunteer coordination for the first week. Share completed pickups and unclaimed offers before requesting a longer pilot.',
   },
   {
     slug: 'neighborhood-requests',
@@ -50,6 +55,10 @@ export const startupIdeas = [
     pilot:
       'Use one service calendar and manual notifications for two weeks. Measure the share of cancelled slots filled.',
     measure: 'Track filled cancellations, time to acceptance, and double bookings.',
+    businessModel:
+      'Charge a subscription per location based on the value of appointment slots recovered.',
+    firstFunding:
+      'Ask an appointment business to fund a two-week paid pilot and compare the value of filled slots with its fee.',
   },
   {
     slug: 'ai-draft-review',
@@ -68,6 +77,7 @@ export const startupIdeas = [
       'Start with one internal document type. Compare review turnaround and repeated feedback before and after the pilot.',
     measure: 'Compare review turnaround and the number of repeated change requests.',
   },
+  ...founderStartupIdeas,
   {
     slug: 'pdf-generation-api',
     title: 'PDF generation API',

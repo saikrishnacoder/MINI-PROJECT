@@ -7,6 +7,7 @@ import { JSDOM } from 'jsdom'
 import { loadEnv } from 'vite'
 
 import { privateTitles, publicPages, siteOrigin } from '../src/lib/seo.js'
+import { fundingCategories, fundingCategoryFor, fundingPath } from '../src/lib/fundingCategories.js'
 import { ideaPageMetadata } from '../src/lib/ideaPageMetadata.js'
 import { startupIdeas } from '../src/lib/startupIdeas.js'
 
@@ -16,6 +17,7 @@ const titles = new Set()
 const descriptions = new Set()
 const urls = new Set()
 const ideaPages = new Map(startupIdeas.map((idea) => [`/ideas/${idea.slug}`, idea]))
+assert.equal(ideaPages.size, startupIdeas.length, 'each startup idea has a unique route')
 
 await access(resolve(dist, 'favicon.ico'))
 
@@ -43,6 +45,15 @@ for (const [route, page] of Object.entries({ ...publicPages, ...ideaPageMetadata
         'all idea links are present in the prerendered library',
       )
     }
+    if (route === '/funding') {
+      for (const { id } of fundingCategories) {
+        assert(document.querySelector(`#funding-${id}`), `funding category ${id} is prerendered`)
+        assert(
+          document.querySelector(`a[href="/ideas?group=${id}"]`),
+          `funding category ${id} links to its ideas`,
+        )
+      }
+    }
     const idea = ideaPages.get(route)
     if (idea) {
       assert.equal(document.querySelector('main h1').textContent, idea.title, route)
@@ -52,6 +63,10 @@ for (const [route, page] of Object.entries({ ...publicPages, ...ideaPageMetadata
         route,
       )
       assert(document.querySelector(`main a[href="/start?idea=${idea.slug}"]`), route)
+      const category = fundingCategoryFor(idea.category)
+      assert(category, `funding category mapped for ${route}`)
+      assert(document.querySelector(`main a[href="${fundingPath(category.id)}"]`), route)
+      assert.equal(document.querySelectorAll('main a[href^="https://"]').length, 0, route)
     }
     const description = document.querySelector('meta[name="description"]')?.content
     assert(description?.trim() && !descriptions.has(description), route)
