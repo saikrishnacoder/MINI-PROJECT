@@ -33,6 +33,8 @@ function workflow(slug, tab, title, nodes, connections) {
   }
 }
 
+const waitlistMinutes = { approvedMinutes: 30, proposedMinutes: 15 }
+
 export const sampleWorkflows = [
   workflow(
     'food-rescue',
@@ -137,8 +139,8 @@ export const sampleWorkflows = [
         'requirement',
         'hold',
         'Confirm an offered slot',
-        'Customers have 30 minutes to confirm before the slot is released.',
-        'Customers have 15 minutes to confirm before the slot is released.',
+        `Customers have ${waitlistMinutes.approvedMinutes} minutes to confirm before the slot is released.`,
+        `Customers have ${waitlistMinutes.proposedMinutes} minutes to confirm before the slot is released.`,
       ),
       node(
         'requirement',
@@ -244,16 +246,17 @@ export const defaultWorkflowIndex = 2
 export const waitlistRehearsal = {
   workflowSlug: 'appointment-waitlist',
   requirementId: 'hold',
-  approvedMinutes: 30,
-  proposedMinutes: 15,
+  ...waitlistMinutes,
   tests: {
     expiry: {
-      reason:
-        'The expiry check currently expects a 30-minute hold. Update it to verify both sides of the new cutoff.',
+      reason: `The expiry check currently expects a ${waitlistMinutes.approvedMinutes}-minute hold. Update it to verify both sides of the new cutoff.`,
       checks: [
-        { when: 'At 14:59', expected: 'The unconfirmed slot is still held.' },
         {
-          when: 'At 15:00',
+          when: `At ${waitlistMinutes.proposedMinutes - 1}:59`,
+          expected: 'The unconfirmed slot is still held.',
+        },
+        {
+          when: `At ${waitlistMinutes.proposedMinutes}:00`,
           expected: 'The slot is available and the expired offer can no longer be confirmed.',
         },
       ],

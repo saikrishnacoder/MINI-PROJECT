@@ -1,40 +1,28 @@
+import { traceSampleImpact } from './sampleImpact.js'
+import { sampleWorkflows, waitlistRehearsal } from './sampleWorkflows.js'
+
 export const demoProjectPath = '/demo'
+export const proposedDemoPath = `${demoProjectPath}?hold=${waitlistRehearsal.proposedMinutes}`
+
+const workflow = sampleWorkflows.find(({ slug }) => slug === waitlistRehearsal.workflowSlug)
+const requirementKeys = { join: 'REQ-01', offer: 'REQ-02', hold: 'REQ-03' }
+const requirements = workflow.nodes
+  .filter(({ kind }) => kind === 'requirement')
+  .map((node) => ({ ...node, key: requirementKeys[node.id], version: 1 }))
+  .sort((a, b) => a.key.localeCompare(b.key))
+const changedRequirement = requirements.find(({ id }) => id === waitlistRehearsal.requirementId)
+const impact = traceSampleImpact(workflow.nodes, workflow.links, changedRequirement.id)
+const affected = workflow.nodes.filter(({ id }) => impact.depth.has(id))
 
 export const demoProject = {
-  title: 'Cancellation and waitlist manager',
-  requirements: [
-    {
-      id: 'REQ-01',
-      version: 1,
-      title: 'Join the waitlist',
-      statement: 'Customers can join the waitlist with a service and preferred time.',
-    },
-    {
-      id: 'REQ-02',
-      version: 1,
-      title: 'Offer an open slot',
-      statement: 'Staff can offer a canceled slot to the next matching customer.',
-    },
-    {
-      id: 'REQ-03',
-      version: 1,
-      title: 'Confirm an offered slot',
-      statement: 'Customers have 30 minutes to confirm before the slot is released.',
-    },
-  ],
+  workflow,
+  requirements,
+  changedRequirement,
+  impact,
+  approvedImpact: traceSampleImpact(workflow.nodes, [], changedRequirement.id),
+  components: affected.filter(({ kind }) => kind === 'component'),
+  tests: affected.filter(({ kind }) => kind === 'test'),
   baseline: { id: 'BL-01', title: 'First release scope' },
-  change: {
-    id: 'CHG-01',
-    requirementId: 'REQ-03',
-    title: 'Hold a slot for 15 minutes',
-    proposed: 'Customers have 15 minutes to confirm before the slot is released.',
-    component: {
-      title: 'Waitlist service',
-      review: 'Update the offer expiration rule that returns unclaimed slots to availability.',
-    },
-    test: {
-      title: 'Release expired offer',
-      review: 'Verify the slot is held before 15 minutes and becomes available at expiry.',
-    },
-  },
+  nextBaseline: 'BL-02',
+  change: { id: 'CHG-01', title: `Hold a slot for ${waitlistRehearsal.proposedMinutes} minutes` },
 }

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUp, ArrowUpRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUp, ArrowUpRight, Menu } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { getSessionEmail } from '../api/client.js'
 import { demoProjectPath } from '../lib/demoProject.js'
 import { projectStartPath } from '../lib/projectStart.js'
+import { waitlistRehearsal } from '../lib/sampleWorkflows.js'
 import SampleMapExplorer from './SampleMapExplorer.jsx'
 import { TenorBrand } from './TenorBrand.jsx'
 import '../styles/product-experience.css'
@@ -26,6 +27,7 @@ const defaultSteps = [
 
 export default function ProductExperience({
   demo = false,
+  rehearsal,
   accountSignedIn = false,
   preferListOnPhone = false,
   heading = 'Know what changes.',
@@ -35,6 +37,9 @@ export default function ProductExperience({
   children,
 }) {
   const [signedIn, setSignedIn] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuButton = useRef(null)
+  const tryChangeTarget = demo ? '#waitlist-rehearsal' : heroPreview ? '#waitlist-preview' : null
   useEffect(() => {
     setSignedIn(Boolean(getSessionEmail()))
   }, [])
@@ -43,12 +48,39 @@ export default function ProductExperience({
     <div className="product-experience">
       <header className="product-experience-nav" id="top" tabIndex={-1}>
         <TenorBrand />
-        <nav aria-label="Main navigation">
-          <a href="#workflow">How it works</a>
-          <Link to="/ideas">Startup ideas</Link>
-          <Link to={signedIn || accountSignedIn ? '/projects' : '/login'}>
-            {signedIn || accountSignedIn ? 'My projects' : 'Sign in'}
-          </Link>
+        <nav
+          aria-label="Main navigation"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && menuOpen) {
+              setMenuOpen(false)
+              menuButton.current?.focus()
+            }
+          }}
+        >
+          <button
+            type="button"
+            className="experience-action experience-menu-toggle"
+            ref={menuButton}
+            aria-expanded={menuOpen}
+            aria-controls="experience-menu"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <Menu size={17} aria-hidden="true" /> Menu
+          </button>
+          <div className="experience-nav-links" id="experience-menu" data-open={menuOpen}>
+            <a href="#workflow" onClick={() => setMenuOpen(false)}>
+              How it works
+            </a>
+            <Link to="/ideas" onClick={() => setMenuOpen(false)}>
+              Startup ideas
+            </Link>
+            <Link
+              to={signedIn || accountSignedIn ? '/projects' : '/login'}
+              onClick={() => setMenuOpen(false)}
+            >
+              {signedIn || accountSignedIn ? 'My projects' : 'Sign in'}
+            </Link>
+          </div>
           <Link className="experience-action" to={projectStartPath}>
             Start a project
           </Link>
@@ -65,18 +97,24 @@ export default function ProductExperience({
             <h1 id="experience-title">{demo ? 'Try a change.' : heading}</h1>
             <p>
               {demo
-                ? 'Shorten the waitlist hold from 30 to 15 minutes. Follow the ripple, then open a test to see what needs review.'
+                ? `Shorten the waitlist hold from ${waitlistRehearsal.approvedMinutes} to ${waitlistRehearsal.proposedMinutes} minutes. Follow the ripple, then review and decide on the sample change.`
                 : description}
             </p>
-            <Link className="experience-action" to={demo ? projectStartPath : demoProjectPath}>
-              {demo ? 'Start a project' : 'Try a sample project'}{' '}
-              <ArrowRight size={17} aria-hidden="true" />
-            </Link>
+            {tryChangeTarget ? (
+              <a className="experience-action" href={tryChangeTarget}>
+                Try a change <ArrowRight size={17} aria-hidden="true" />
+              </a>
+            ) : (
+              <Link className="experience-action" to={demoProjectPath}>
+                Try a sample project <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            )}
           </div>
           {heroPreview ?? (
-            <SampleMapExplorer rehearsal={demo} preferListOnPhone={preferListOnPhone} />
+            <SampleMapExplorer rehearsal={rehearsal} preferListOnPhone={preferListOnPhone} />
           )}
         </section>
+        {demo && children}
         {heroPreview && (
           <div className="experience-hero experience-preview-map">
             <SampleMapExplorer preferListOnPhone={preferListOnPhone} />
@@ -93,10 +131,10 @@ export default function ProductExperience({
             ))}
           </div>
           <Link className="experience-action" to={projectStartPath}>
-            Start a project <ArrowRight size={17} aria-hidden="true" />
+            Write your own brief <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </section>
-        {children}
+        {!demo && children}
       </main>
       <footer className="experience-footer">
         <div className="experience-footer-content">

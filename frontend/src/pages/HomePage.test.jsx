@@ -25,6 +25,9 @@ describe('HomePage', () => {
     expect(preview.getByText('Booking portal · Waitlist service · Offer store')).toBeVisible()
     expect(preview.getByText('Release expired offer · Confirm only once')).toBeVisible()
     expect(preview.getByRole('status')).toHaveTextContent('Review 3 components and rerun 2 tests.')
+    expect(
+      preview.getByRole('link', { name: 'Review and approve the sample change' }),
+    ).toHaveAttribute('href', '/demo?hold=15')
 
     await user.click(approved)
     expect(preview.getByText(/customers have 30 minutes/i)).toBeVisible()
@@ -40,9 +43,9 @@ describe('HomePage', () => {
     )
 
     expect(screen.getByRole('heading', { level: 1, name: 'Know what changes.' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Try a sample project' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Try a change' })).toHaveAttribute(
       'href',
-      '/demo',
+      '#waitlist-preview',
     )
     expect(screen.queryByLabelText('Project brief')).not.toBeInTheDocument()
 

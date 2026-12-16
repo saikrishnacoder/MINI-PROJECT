@@ -10,6 +10,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 
+import { demoProject } from '../lib/demoProject.js'
 import { fingerprintRequirements, traceSampleImpact } from '../lib/sampleImpact.js'
 import { defaultWorkflowIndex, sampleWorkflows, waitlistRehearsal } from '../lib/sampleWorkflows.js'
 import { phoneWidthQuery, useMedia } from '../lib/useMedia.js'
@@ -118,7 +119,15 @@ function useSampleBaseline(workflow, proposed) {
   return { baseline, difference, notice, sealing, seal }
 }
 
-function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse, defaultToList }) {
+function WorkflowPanel({
+  workflow,
+  playing,
+  setPlaying,
+  panelId,
+  tabId,
+  rehearsal,
+  defaultToList,
+}) {
   const [trace, setTrace] = useState({ id: workflow.nodes[0].id, version: 0, automatic: false })
   const [proposed, setProposed] = useState(null)
   const [reviewTest, setReviewTest] = useState(null)
@@ -137,13 +146,18 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
   const allow3D = afterPaint && motionAllowed && !reduceMotion
   const use3D = !list && allow3D && (desktop || optIn)
   const selected = workflow.nodes.find(({ id }) => id === trace.id) ?? workflow.nodes[0]
-  const impact = useMemo(
-    () => traceSampleImpact(workflow.nodes, workflow.links, trace.id),
-    [workflow, trace],
-  )
-  const baseline = useSampleBaseline(workflow, proposed)
+  const rehearse = Boolean(rehearsal)
   const hold = waitlistRehearsal.requirementId
-  const shortened = rehearse && proposed === hold
+  const shortened = rehearsal?.shortened ?? false
+  const impact = useMemo(
+    () =>
+      rehearse && !shortened && trace.id === hold
+        ? demoProject.approvedImpact
+        : traceSampleImpact(workflow.nodes, workflow.links, trace.id),
+    [rehearse, shortened, hold, trace, workflow],
+  )
+  const activeProposal = shortened ? hold : proposed
+  const baseline = useSampleBaseline(workflow, activeProposal)
   const affectedTests =
     shortened && trace.id === hold
       ? workflow.nodes.filter(({ id, kind }) => kind === 'test' && impact.depth.has(id))
@@ -219,7 +233,8 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
   }
 
   function changeHold(nextShortened) {
-    setProposed(nextShortened ? hold : null)
+    setProposed(null)
+    rehearsal.onChange(nextShortened)
     select(hold)
   }
 
@@ -242,9 +257,14 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
         {rehearse && (
           <WaitlistHoldOptions shortened={shortened} onChange={changeHold}>
             {shortened && (
-              <button className="sample-replay" type="button" onClick={() => select(hold)}>
-                <RotateCcw size={15} aria-hidden="true" /> Replay ripple
-              </button>
+              <>
+                <button className="sample-replay" type="button" onClick={() => select(hold)}>
+                  <RotateCcw size={15} aria-hidden="true" /> Replay ripple
+                </button>
+                <a className="sample-report-link" href="#impact">
+                  Review the sample change <ArrowRight size={15} aria-hidden="true" />
+                </a>
+              </>
             )}
           </WaitlistHoldOptions>
         )}
@@ -331,7 +351,7 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
               </strong>
             </p>
             <p>Trace from {selected.title}.</p>
-            <p>{proposed === selected.id ? selected.proposed : selected.detail}</p>
+            <p>{activeProposal === selected.id ? selected.proposed : selected.detail}</p>
             {baseline.baseline && baseline.difference !== null && (
               <p className="sample-difference" data-changed={baseline.difference}>
                 {baseline.difference
@@ -381,13 +401,16 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
             <button
               className="sample-proposal"
               type="button"
-              aria-pressed={proposed === selected.id}
+              aria-pressed={activeProposal === selected.id}
               onClick={() => {
-                setProposed(proposed === selected.id ? null : selected.id)
+                if (shortened) rehearsal.onChange(false)
+                setProposed(activeProposal === selected.id ? null : selected.id)
                 select(selected.id)
               }}
             >
-              {proposed === selected.id ? 'Restore approved wording' : 'Preview a wording change'}
+              {activeProposal === selected.id
+                ? 'Restore approved wording'
+                : 'Preview a wording change'}
             </button>
           )}
           <div className="sample-baseline">
@@ -413,7 +436,7 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
   )
 }
 
-export default function SampleMapExplorer({ rehearsal = false, preferListOnPhone = false }) {
+export default function SampleMapExplorer({ rehearsal, preferListOnPhone = false }) {
   const [index, setIndex] = useState(defaultWorkflowIndex)
   const [playing, setPlaying] = useState(true)
   const phone = useMedia(phoneWidthQuery)
@@ -435,7 +458,12 @@ export default function SampleMapExplorer({ rehearsal = false, preferListOnPhone
   }
 
   return (
-    <section className="sample-explorer" aria-label="Sample architecture map">
+    <section
+      className="sample-explorer"
+      id={rehearsal ? 'waitlist-rehearsal' : undefined}
+      tabIndex={rehearsal ? -1 : undefined}
+      aria-label="Sample architecture map"
+    >
       <div className="sample-tabs" role="tablist" aria-label="Sample workflows">
         {sampleWorkflows.map(({ slug, tab }, position) => (
           <button
@@ -464,7 +492,7 @@ export default function SampleMapExplorer({ rehearsal = false, preferListOnPhone
         panelId={`${id}-panel`}
         tabId={`${id}-${workflow.slug}`}
         defaultToList={preferListOnPhone && phone}
-        rehearse={rehearsal && workflow.slug === waitlistRehearsal.workflowSlug}
+        rehearsal={workflow.slug === waitlistRehearsal.workflowSlug ? rehearsal : undefined}
       />
     </section>
   )

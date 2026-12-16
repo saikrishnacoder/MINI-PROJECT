@@ -6,14 +6,16 @@
       "framework": "vite",
       "installCommand": "npm ci",
       "outputDirectory": "dist",
-      "rewrites": [
-        { "source": "/", "destination": "/index.html" },
+      "routes": [
+        { "handle": "filesystem" },
+        { "src": "^/$", "dest": "/index.html" },
         {
-          "source": "/:page(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects)",
-          "destination": "/:page/index.html"
+          "src": "^/(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects)/?$",
+          "dest": "/$1/index.html"
         },
-        { "source": "/ideas/:slug", "destination": "/ideas/:slug/index.html" },
-        { "source": "/projects/:path+", "destination": "/app.html" }
+        { "src": "^/ideas/([^/]+)/?$", "dest": "/ideas/$1/index.html", "check": true },
+        { "src": "^/projects/.+", "dest": "/app.html" },
+        { "src": "^/.*$", "status": 404, "dest": "/404.html" }
       ]
     },
     "api": {

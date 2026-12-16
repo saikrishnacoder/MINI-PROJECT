@@ -1,35 +1,172 @@
+import { useEffect, useState } from 'react'
 import { ArrowRight, Box, FileText, FlaskConical, GitPullRequest, LockKeyhole } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import StatusLabel from '../components/StatusLabel.jsx'
 import ProductExperience from '../components/ProductExperience.jsx'
 import { demoProject } from '../lib/demoProject.js'
-import { sampleProjectPath } from '../lib/projectStart.js'
+import { projectStartPath, sampleProjectPath } from '../lib/projectStart.js'
+import { waitlistRehearsal } from '../lib/sampleWorkflows.js'
 import { phoneWidthQuery, useMedia } from '../lib/useMedia.js'
 import '../styles/demo-project.css'
 
-const { title, requirements, baseline, change } = demoProject
-const changedRequirement = requirements.find(({ id }) => id === change.requirementId)
+const {
+  workflow,
+  requirements,
+  baseline,
+  nextBaseline,
+  change,
+  changedRequirement,
+  components,
+  tests,
+} = demoProject
 const referenceSections = new Set([
   '#requirements',
   '#baseline',
-  ...requirements.map(({ id }) => `#${id}`),
+  ...requirements.map(({ key }) => `#${key}`),
 ])
+const proposedHold = String(waitlistRehearsal.proposedMinutes)
+
+const affectedItems = [
+  ...components.map((item) => ({ ...item, label: 'Component', Icon: Box })),
+  ...tests.map((item) => ({
+    ...item,
+    label: 'Planned test',
+    Icon: FlaskConical,
+    review: waitlistRehearsal.tests[item.id],
+  })),
+]
+
+function SampleDecision({ shortened, onPreview, decision, onDecision }) {
+  const [copyState, setCopyState] = useState('')
+  const approved = decision === 'approved'
+  const summary = [
+    `Tenor sample decision · ${change.id} · ${decision === 'approved' ? 'Approved' : 'Returned for review'}`,
+    `${changedRequirement.key} v${changedRequirement.version}: ${changedRequirement.detail}`,
+    `Proposed: ${changedRequirement.proposed}`,
+    approved
+      ? `Result: ${nextBaseline} seals ${changedRequirement.key} v${changedRequirement.version + 1}.`
+      : `Result: ${baseline.id} remains the approved scope.`,
+    `Components to review: ${components.map(({ title }) => title).join(', ')}.`,
+    `Tests to rerun: ${tests.map(({ title }) => title).join(', ')}.`,
+  ].join('\n')
+
+  async function copySummary() {
+    try {
+      await navigator.clipboard.writeText(summary)
+      setCopyState('copied')
+    } catch {
+      setCopyState('manual')
+    }
+  }
+
+  return (
+    <section className="demo-decision" aria-labelledby="demo-decision-title">
+      <h3 id="demo-decision-title">Make a sample decision</h3>
+      {decision ? (
+        <>
+          <p role="status">
+            {approved
+              ? `Sample change approved. ${nextBaseline} seals ${changedRequirement.key} v${changedRequirement.version + 1} with the ${proposedHold}-minute hold. The other requirements retain their approved versions.`
+              : `Sample change returned for review. ${baseline.id} remains approved with the ${waitlistRehearsal.approvedMinutes}-minute hold.`}
+          </p>
+          {approved && <p>The two tests still need rerunning before release.</p>}
+          <div className="form-actions">
+            <button type="button" className="button" onClick={copySummary}>
+              Copy decision summary
+            </button>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                onDecision(null)
+                setCopyState('')
+              }}
+            >
+              Reset sample decision
+            </button>
+            <Link className="button button--primary" to={projectStartPath}>
+              Start your project brief <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          {copyState === 'copied' && <p role="status">Decision summary copied.</p>}
+          {copyState === 'manual' && (
+            <label>
+              Copy the decision summary
+              <textarea
+                className="field-control"
+                rows={6}
+                readOnly
+                value={summary}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </label>
+          )}
+        </>
+      ) : shortened ? (
+        <>
+          <p>
+            Approve the proposed wording or send it back for review. This decision stays in the
+            demo.
+          </p>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => onDecision('approved')}
+            >
+              Approve sample change
+            </button>
+            <button type="button" className="button" onClick={() => onDecision('returned')}>
+              Send back for review
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type="button" className="button button--primary" onClick={onPreview}>
+          Preview the {proposedHold}-minute change
+        </button>
+      )}
+    </section>
+  )
+}
 
 export default function DemoProjectPage() {
   const { hash } = useLocation()
+  const [params, setParams] = useSearchParams()
+  const [ready, setReady] = useState(false)
+  const [decision, setDecision] = useState(null)
   const phone = useMedia(phoneWidthQuery)
+  const shortened = ready && params.get('hold') === proposedHold
+
+  useEffect(() => setReady(true), [])
+
+  function changeHold(next) {
+    setDecision(null)
+    setParams(
+      (previous) => {
+        const updated = new URLSearchParams(previous)
+        if (next) updated.set('hold', proposedHold)
+        else updated.delete('hold')
+        return updated
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }
 
   return (
-    <ProductExperience demo preferListOnPhone>
+    <ProductExperience demo rehearsal={{ shortened, onChange: changeHold }} preferListOnPhone>
       <section
         className="demo-project studio-wrap demo-project-main"
         aria-labelledby="example-report-title"
       >
         <header className="demo-project-intro">
           <p>Sample project</p>
-          <h2 id="example-report-title">{title}</h2>
-          <p>See what the team approved, then trace a proposed change to a component and a test.</p>
+          <h2 id="example-report-title">{workflow.title}</h2>
+          <p>
+            Review the approved scope, follow the affected components and tests, and make a sample
+            decision.
+          </p>
         </header>
         <nav className="demo-project-nav" aria-label="Sample project sections">
           <a href="#requirements">
@@ -57,13 +194,13 @@ export default function DemoProjectPage() {
                   <StatusLabel variant="approved">Approved</StatusLabel>
                 </header>
                 <ul className="demo-project-records">
-                  {requirements.map(({ id, version, title, statement }) => (
-                    <li key={id} id={id} tabIndex={-1}>
+                  {requirements.map(({ key, version, title, detail }) => (
+                    <li key={key} id={key} tabIndex={-1}>
                       <p className="demo-project-id">
-                        {id} · v{version}
+                        {key} · v{version}
                       </p>
                       <h3>{title}</h3>
-                      <p>{statement}</p>
+                      <p>{detail}</p>
                     </li>
                   ))}
                 </ul>
@@ -83,11 +220,11 @@ export default function DemoProjectPage() {
                   <h3>{baseline.title}</h3>
                   <p>These exact requirement versions make up the approved release scope.</p>
                   <ul className="demo-project-included" aria-label="Included requirement versions">
-                    {requirements.map(({ id, version, title }) => (
-                      <li key={id}>
-                        <a href={`#${id}`}>{title}</a>
+                    {requirements.map(({ key, version, title }) => (
+                      <li key={key}>
+                        <a href={`#${key}`}>{title}</a>
                         <span className="demo-project-id">
-                          {id} · v{version}
+                          {key} · v{version}
                         </span>
                       </li>
                     ))}
@@ -104,7 +241,13 @@ export default function DemoProjectPage() {
           >
             <header>
               <h2 id="demo-impact">Change impact</h2>
-              <StatusLabel variant="suspect">Needs review</StatusLabel>
+              <StatusLabel variant={decision === 'approved' ? 'approved' : 'suspect'}>
+                {decision === 'approved'
+                  ? 'Approved'
+                  : decision === 'returned'
+                    ? 'Returned for review'
+                    : 'Needs review'}
+              </StatusLabel>
             </header>
             <div className="demo-project-impact-body">
               <p className="demo-project-id">
@@ -115,42 +258,60 @@ export default function DemoProjectPage() {
                 <div>
                   <dt>
                     Approved{' '}
-                    <a href={`#${changedRequirement.id}`}>
-                      {changedRequirement.id} v{changedRequirement.version}
+                    <a href={`#${changedRequirement.key}`}>
+                      {changedRequirement.key} v{changedRequirement.version}
                     </a>
                   </dt>
-                  <dd>{changedRequirement.statement}</dd>
+                  <dd>{changedRequirement.detail}</dd>
                 </div>
                 <div>
                   <dt>Proposed wording</dt>
-                  <dd>{change.proposed}</dd>
+                  <dd>{changedRequirement.proposed}</dd>
                 </div>
               </dl>
               <h3>What needs review</h3>
               <ul className="demo-project-affected">
-                <li>
-                  <Box size={18} aria-hidden="true" />
-                  <div>
-                    <p className="demo-project-id">Component</p>
-                    <h4>{change.component.title}</h4>
-                    <p>{change.component.review}</p>
-                  </div>
-                </li>
-                <li>
-                  <FlaskConical size={18} aria-hidden="true" />
-                  <div>
-                    <p className="demo-project-id">Planned test</p>
-                    <h4>{change.test.title}</h4>
-                    <p>{change.test.review}</p>
-                  </div>
-                </li>
+                {affectedItems.map(({ id, label, Icon, title, detail, review }) => (
+                  <li key={id}>
+                    <Icon size={18} aria-hidden="true" />
+                    <div>
+                      <p className="demo-project-id">{label}</p>
+                      <h4>{title}</h4>
+                      <p>{detail}</p>
+                      {review && (
+                        <details className="demo-test-checks">
+                          <summary>Review {title.toLowerCase()} checks</summary>
+                          <p>{review.reason}</p>
+                          <dl>
+                            {review.checks.map(({ when, expected }) => (
+                              <div key={when}>
+                                <dt>{when}</dt>
+                                <dd>{expected}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </details>
+                      )}
+                    </div>
+                  </li>
+                ))}
               </ul>
+              <SampleDecision
+                key={String(shortened)}
+                shortened={shortened}
+                onPreview={() => changeHold(true)}
+                decision={decision}
+                onDecision={setDecision}
+              />
             </div>
           </section>
         </div>
         <footer className="demo-project-footer">
           <Link to={sampleProjectPath}>
             Try the waitlist workflow <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+          <Link to={projectStartPath}>
+            Start with your own brief <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </footer>
       </section>

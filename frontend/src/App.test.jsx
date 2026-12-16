@@ -310,7 +310,9 @@ describe('App', () => {
     saveProjectDraft({ title: 'Existing project', brief: 'A brief already in progress.' })
     renderApp(['/'])
 
-    await user.click(screen.getByRole('link', { name: 'Try a sample project' }))
+    await user.click(screen.getByRole('radio', { name: /15 minutes/ }))
+    await user.click(screen.getByRole('link', { name: 'Review and approve the sample change' }))
+    expect(screen.getByRole('radio', { name: /15 minutes/ })).toBeChecked()
     expect(screen.getByRole('region', { name: 'Cancellation and waitlist manager' })).toBeVisible()
     expect(screen.getByRole('region', { name: 'Requirements' })).toHaveTextContent('REQ-03 · v1')
     expect(screen.getByRole('region', { name: 'Baseline' })).toHaveTextContent('Sealed')
@@ -319,6 +321,18 @@ describe('App', () => {
     expect(impact.getByText(/15 minutes to confirm/)).toBeVisible()
     expect(impact.getByText('Waitlist service')).toBeVisible()
     expect(impact.getByText('Release expired offer')).toBeVisible()
+    expect(impact.getByText('Booking portal')).toBeVisible()
+    expect(impact.getByText('Offer store')).toBeVisible()
+    expect(impact.getByText('Confirm only once')).toBeVisible()
+    await user.click(impact.getByRole('button', { name: 'Send back for review' }))
+    expect(impact.getByRole('status')).toHaveTextContent('BL-01 remains approved')
+    await user.click(impact.getByRole('button', { name: 'Reset sample decision' }))
+    await user.click(impact.getByRole('button', { name: 'Approve sample change' }))
+    expect(impact.getByRole('status')).toHaveTextContent('BL-02 seals REQ-03 v2')
+    expect(impact.getByRole('link', { name: 'Start your project brief' })).toHaveAttribute(
+      'href',
+      '/start',
+    )
 
     await user.click(screen.getByRole('link', { name: 'Try the waitlist workflow' }))
     await user.click(screen.getByRole('button', { name: 'Clickable workflow' }))

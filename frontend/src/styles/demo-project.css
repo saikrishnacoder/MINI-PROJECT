@@ -186,7 +186,50 @@
 }
 
 .demo-project-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
   padding-top: 0.6rem;
+}
+
+.demo-decision {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+  padding: clamp(0.8rem, 2vw, 1.25rem);
+  border: 1px solid var(--experience-line);
+  border-radius: 0.65rem;
+  background: var(--experience-bg);
+}
+
+.demo-decision label {
+  width: 100%;
+}
+
+.demo-decision .button--primary {
+  border-color: var(--experience-action);
+  background: var(--experience-action);
+  color: var(--experience-action-text);
+}
+
+.demo-test-checks {
+  margin-top: 0.4rem;
+}
+
+.demo-test-checks summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--experience-link);
+  font-weight: 700;
+}
+
+.demo-test-checks dl {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.demo-test-checks dt {
+  font-weight: 700;
 }
 
 @media (max-width: 680px) {
