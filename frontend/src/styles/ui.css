@@ -61,11 +61,6 @@
   --button-outline-hover: var(--surface-hover);
 }
 
-.trial-shell {
-  --button-line: var(--border-strong);
-  --button-outline-hover: var(--surface-hover);
-}
-
 .ui-button svg {
   flex: none;
 }

@@ -110,7 +110,12 @@ def normalized(text: str) -> str:
 def load_cases() -> list[tuple[str, str, Gold]]:
     briefs = {path.stem: path for path in (ROOT / "briefs").glob("*.md")}
     labels = {path.stem: path for path in (ROOT / "gold").glob("*.json")}
-    if not briefs or briefs.keys() != labels.keys():
+    if not briefs:
+        raise ValueError(
+            "No benchmark briefs found. Supply local Markdown briefs in eval/briefs/ "
+            "and matching JSON labels in eval/gold/."
+        )
+    if briefs.keys() != labels.keys():
         raise ValueError(
             "Each benchmark brief must have exactly one matching gold file."
         )
@@ -171,6 +176,11 @@ if __name__ == "__main__":
     current = Gold.model_json_schema()
     if args.write_schema:
         SCHEMA.write_text(json.dumps(current, indent=2) + "\n", encoding="utf-8")
-    elif json.loads(SCHEMA.read_text(encoding="utf-8")) != current:
+        raise SystemExit(0)
+    if json.loads(SCHEMA.read_text(encoding="utf-8")) != current:
         raise SystemExit("Gold schema is out of date. Run dataset.py --write-schema.")
-    print(f"Validated {len(load_cases())} benchmark briefs and gold files.")
+    try:
+        cases = load_cases()
+    except ValueError as exc:
+        parser.error(str(exc))
+    print(f"Validated {len(cases)} benchmark briefs and gold files.")

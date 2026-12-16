@@ -87,7 +87,9 @@ if (origin) {
   assert(robots.includes(`Sitemap: ${origin}/sitemap.xml`))
   const { window } = new JSDOM(await readFile(sitemapPath, 'utf8'), { contentType: 'text/xml' })
   try {
-    const listed = [...window.document.querySelectorAll('url > loc')].map((node) => node.textContent)
+    const listed = [...window.document.querySelectorAll('url > loc')].map(
+      (node) => node.textContent,
+    )
     assert.deepEqual(listed.sort(), [...urls].sort(), 'sitemap lists each canonical page once')
   } finally {
     window.close()

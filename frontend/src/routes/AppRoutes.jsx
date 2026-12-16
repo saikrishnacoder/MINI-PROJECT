@@ -101,10 +101,7 @@ function PendingPage({ nested = false, session = false }) {
 
 function HomeEntry() {
   const { hash, search, state } = useLocation()
-  if (
-    hash === '#homepage-map' ||
-    new URLSearchParams(search).get('map') === 'save'
-  ) {
+  if (hash === '#homepage-map' || new URLSearchParams(search).get('map') === 'save') {
     return <Navigate to={{ pathname: '/product', search, hash }} replace />
   }
   if (new URLSearchParams(search).has('idea') || state?.idea) {

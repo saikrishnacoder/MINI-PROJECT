@@ -49,7 +49,7 @@ baseline, reviewed architecture, and controlled changes to the approved scope.
 ```
 backend/    FastAPI application, migrations and tests
 frontend/   Vite React single-page application
-eval/       Synthetic benchmark briefs, gold labels, runner and results
+eval/       Benchmark runner and reference-label schema
 .github/    Continuous integration workflows
 ```
 
@@ -182,9 +182,10 @@ setup, create it once with `docker compose exec db createdb -U tenor tenor_test`
 ## Evaluation
 
 The benchmark exercises Tenor's intake, audit, baseline, architecture, trace and
-change services. It runs three repetitions of 15 synthetic briefs by default.
-The briefs in `eval/briefs/` are runner inputs and pair with reference labels in
-`eval/gold/`. The labels are provisional and await independent review.
+change services. Supply local Markdown briefs in `eval/briefs/` and matching JSON
+reference labels in `eval/gold/`. Use the same filename stem for each pair and
+follow `eval/gold.schema.json` for the labels. The runner repeats each brief three
+times by default. Git ignores the input directories and `eval/results/`.
 
 Start local PostgreSQL first. The runner reads `backend/.env` or environment variables
 and uses a newly created database for each run. The local PostgreSQL role needs
@@ -205,15 +206,13 @@ run `eval/run_eval.py --provider groq --repeats 1 --output eval/results/groq`.
 For Gemini, add `GEMINI_API_KEY` and run
 `eval/run_eval.py --provider gemini --repeats 1 --output eval/results/gemini`.
 These runs check connectivity and retry a short provider quota wait once per call.
-Use `--case salon-booking --repeats 1 --output <directory>` for a shorter run.
+Use `--case <filename-stem> --repeats 1 --output <directory>` for a shorter run.
 After changing the label schema, run `eval/dataset.py --write-schema` with the backend
 Python interpreter. Use `eval/report.py` to summarize the saved observations.
 
-Read the [results summary](eval/results/summary.md), [raw CSV](eval/results/results.csv),
-or [per-case observations](eval/results/details.json). The benchmark scores intake
-source spans, labelled audit defects, architecture and test links, change impact,
-baseline integrity, Mermaid syntax, and repeatability. Live model quality, usability,
-and estimate calibration require separate measurements.
+The runner writes `summary.md`, `results.csv`, and `details.json` to the output
+directory. It scores intake source spans, labelled audit defects, architecture and
+test links, change impact, baseline integrity, Mermaid syntax, and repeatability.
 
 ## Environment variables
 

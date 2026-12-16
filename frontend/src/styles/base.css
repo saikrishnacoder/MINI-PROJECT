@@ -102,10 +102,6 @@ hr {
   outline-offset: 2px;
 }
 
-::selection {
-  background: var(--accent-soft);
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -158,7 +154,6 @@ hr {
 @media (prefers-reduced-motion: no-preference) {
   .button,
   .nav-link,
-  .trial-nav button,
   .field-control {
     transition:
       background-color 140ms ease,

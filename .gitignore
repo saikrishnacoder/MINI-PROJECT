@@ -36,3 +36,9 @@ Thumbs.db
 
 # Local tooling
 .pre-commit-cache/
+/MINI-PROJECT/
+
+# Local benchmark inputs and generated reports
+/eval/briefs/
+/eval/gold/
+/eval/results/

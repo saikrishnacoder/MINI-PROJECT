@@ -54,7 +54,10 @@ def main() -> None:
     if args.repeats < 1:
         parser.error("--repeats must be at least 1.")
     output = args.output.resolve()
-    cases = load_cases()
+    try:
+        cases = load_cases()
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.case:
         unknown = set(args.case) - {name for name, _, _ in cases}
         if unknown:
@@ -81,9 +84,8 @@ def main() -> None:
     os.chdir(BACKEND)
     results = []
     with isolated_database(args.provider) as (sessions, settings):
-        from benchmark import run_case
-
         from app.ai.client import complete, model_name
+        from benchmark import run_case
 
         if settings.llm_provider in {"gemini", "groq"}:
             try:
@@ -92,7 +94,9 @@ def main() -> None:
                     "Set ready to true.",
                 )
             except RuntimeError as exc:
-                parser.exit(1, f"{settings.llm_provider} connectivity check failed: {exc}\n")
+                parser.exit(
+                    1, f"{settings.llm_provider} connectivity check failed: {exc}\n"
+                )
         model = model_name(settings)
         metadata = {
             "briefs": len(cases),

@@ -32,14 +32,6 @@
   list-style: none;
 }
 
-.project-start-ideas {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 1rem;
-  font-weight: 750;
-}
-
 .project-start-choice {
   width: 100%;
 }
