@@ -325,6 +325,12 @@
   visibility: hidden;
 }
 
+.waitlist-preview-graph {
+  height: clamp(12rem, 17vw, 15rem);
+  border: 1px solid var(--experience-line);
+  pointer-events: none;
+}
+
 .sample-scene-label {
   position: absolute;
   isolation: isolate;
@@ -491,12 +497,15 @@
   width: 100%;
 }
 
+.sample-graph [data-kind='requirement'],
 .sample-explorer [data-kind='requirement'] {
   --node-color: var(--requirement);
 }
+.sample-graph [data-kind='component'],
 .sample-explorer [data-kind='component'] {
   --node-color: var(--component);
 }
+.sample-graph [data-kind='test'],
 .sample-explorer [data-kind='test'] {
   --node-color: var(--test);
 }
@@ -816,7 +825,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .sample-static-packet {
-    animation: sample-packet 480ms linear;
+    animation: sample-packet var(--packet-duration, 480ms) linear;
   }
   .sample-static-node[data-active='true'] :is(rect, circle, path) {
     animation: sample-light 280ms var(--trace-delay) both ease-out;

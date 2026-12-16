@@ -23,7 +23,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 const colors = { requirement: 0xe0b65d, component: 0xfafafa, test: 0xfafafa }
 const columns = { requirement: -5.1, component: 0, test: 5.1 }
-const interval = 480
 
 // Shade the faces without adding white light to the semantic node colors.
 function shadeGeometry(geometry) {
@@ -40,13 +39,22 @@ function shadeGeometry(geometry) {
   return geometry
 }
 
-export default function SampleImpactScene({ workflow, impact, selected, onSelect, playing }) {
+export default function SampleImpactScene({
+  workflow,
+  impact,
+  selected,
+  onSelect,
+  playing,
+  stepDuration = 480,
+}) {
   const host = useRef(null)
+  const requestFrame = useRef(null)
   const markers = useRef(new Map())
   const latest = useRef({ impact, selected, onSelect, playing })
   latest.current = { impact, selected, onSelect, playing }
   const [ready, setReady] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
+  const interactive = Boolean(onSelect)
 
   useEffect(() => {
     const element = host.current
@@ -58,13 +66,16 @@ export default function SampleImpactScene({ workflow, impact, selected, onSelect
       return
     }
     const canvas = renderer.domElement
-    canvas.setAttribute('aria-label', 'Interactive 3D map. Use list view for keyboard controls.')
+    if (interactive) {
+      canvas.setAttribute('aria-label', 'Interactive 3D map. Use list view for keyboard controls.')
+    }
     element.prepend(canvas)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     const scene = new Scene()
     const camera = new PerspectiveCamera(39, 1, 0.1, 100)
     camera.position.set(2.4, 1.5, 18.5)
     const controls = new OrbitControls(camera, canvas)
+    controls.enabled = interactive
     controls.enablePan = false
     controls.enableZoom = false
     controls.minPolarAngle = Math.PI / 2 - 0.48
@@ -172,7 +183,7 @@ export default function SampleImpactScene({ workflow, impact, selected, onSelect
       )
       ray.setFromCamera(point, camera)
       const hit = ray.intersectObjects([...meshes.values()], false)[0]
-      if (hit) latest.current.onSelect(hit.object.userData.id)
+      if (hit) latest.current.onSelect?.(hit.object.userData.id)
     }
     const pointerCancel = () => {
       pointerStart = undefined
@@ -191,6 +202,7 @@ export default function SampleImpactScene({ workflow, impact, selected, onSelect
       const labelOffset = Math.max(10, element.clientHeight * camera.zoom * 0.034)
       element.style.setProperty('--label-offset', `${labelOffset}px`)
       renderer.setSize(element.clientWidth, element.clientHeight)
+      request()
     })
     resize.observe(element)
 
@@ -198,12 +210,14 @@ export default function SampleImpactScene({ workflow, impact, selected, onSelect
     let previousFrame = 0
     let entrance = 0
     let traceStart = 0
+    let traceDuration = 0
     let previousImpact
     let inView = true
     let lost = false
     const request = () => {
       if (!lost && !frame && inView && !document.hidden) frame = requestAnimationFrame(render)
     }
+    requestFrame.current = request
     const observer = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting
       request()
@@ -231,6 +245,7 @@ export default function SampleImpactScene({ workflow, impact, selected, onSelect
       if (previousImpact !== current) {
         previousImpact = current
         traceStart = now
+        traceDuration = Math.max(0, ...current.depth.values()) * stepDuration
       }
       const elapsed = now - traceStart
       controls.autoRotate = idle && !pointerOver && !pointerStart && now - lastInput > 4000
@@ -239,7 +254,7 @@ export default function SampleImpactScene({ workflow, impact, selected, onSelect
       let order = 0
       for (const [id, mesh] of meshes) {
         const depth = current.depth.get(id)
-        const active = depth !== undefined && elapsed >= depth * interval
+        const active = depth !== undefined && elapsed >= depth * stepDuration
         const enter = Math.max(0.05, Math.min(1, (now - entrance - order++ * 62) / 360))
         mesh.scale.setScalar((1 - (1 - enter) ** 3) * (id === origin ? 1.22 : 1))
         mesh.material.opacity = active ? 1 : 0.25
@@ -257,18 +272,19 @@ export default function SampleImpactScene({ workflow, impact, selected, onSelect
         const from = current.depth.get(edge.from)
         const to = current.depth.get(edge.to)
         const forward = from !== undefined && to !== undefined && from < to
-        const phase = forward ? (elapsed - from * interval) / interval : -1
+        const phase = forward ? (elapsed - from * stepDuration) / stepDuration : -1
         edge.line.material.color.copy(phase >= 0 ? activeWire : idleWire)
         edge.line.material.opacity = phase >= 0 ? 0.98 : 0.18
         edge.packet.visible = phase >= 0 && phase < 1
         if (edge.packet.visible) edge.packet.position.lerpVectors(edge.a, edge.b, phase)
       }
       renderer.render(scene, camera)
-      request()
+      if (interactive || elapsed < traceDuration || now - entrance < 900) request()
     }
 
     request()
     return () => {
+      requestFrame.current = null
       cancelAnimationFrame(frame)
       observer.disconnect()
       resize.disconnect()
@@ -293,7 +309,11 @@ export default function SampleImpactScene({ workflow, impact, selected, onSelect
       renderer.dispose()
       canvas.remove()
     }
-  }, [workflow])
+  }, [interactive, stepDuration, workflow])
+
+  useEffect(() => {
+    requestFrame.current?.()
+  }, [impact, selected])
 
   return (
     <div

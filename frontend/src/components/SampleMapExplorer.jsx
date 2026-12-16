@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   Box,
@@ -13,80 +13,10 @@ import {
 import { fingerprintRequirements, traceSampleImpact } from '../lib/sampleImpact.js'
 import { defaultWorkflowIndex, sampleWorkflows, waitlistRehearsal } from '../lib/sampleWorkflows.js'
 import { phoneWidthQuery, useMedia } from '../lib/useMedia.js'
+import SampleImpactGraph from './SampleImpactGraph.jsx'
 import WaitlistHoldOptions from './WaitlistHoldOptions.jsx'
 
-const Scene = lazy(() =>
-  import('../three/SampleImpactScene.jsx').catch(() => ({ default: () => null })),
-)
 const kindLabels = { requirement: 'Requirement', component: 'Component', test: 'Test' }
-const column = { requirement: 91, component: 310, test: 529 }
-const motionDelay = 480
-
-function StaticMap({ workflow, impact, selected, onSelect }) {
-  const points = new Map()
-  for (const [kind, x] of Object.entries(column)) {
-    const group = workflow.nodes.filter((node) => node.kind === kind)
-    group.forEach(({ id }, i) => points.set(id, { x, y: 130 + (i - (group.length - 1) / 2) * 81 }))
-  }
-  return (
-    <svg
-      className="sample-static"
-      viewBox="-26 0 672 270"
-      aria-label={`${workflow.title} impact map`}
-      role="img"
-    >
-      {workflow.links.map(({ from, to }) => {
-        const a = points.get(from)
-        const b = points.get(to)
-        const depth = impact.depth.get(from)
-        const forward = depth !== undefined && depth < impact.depth.get(to)
-        const path = `M${a.x},${a.y} C${a.x + 54},${a.y} ${b.x - 54},${b.y} ${b.x},${b.y}`
-        return (
-          <g key={`${from}:${to}`} data-active={forward}>
-            <path className="sample-static-edge" d={path} />
-            {forward && (
-              <circle
-                className="sample-static-packet"
-                r="4"
-                style={{
-                  offsetPath: `path('${path}')`,
-                  animationDelay: `${depth * motionDelay}ms`,
-                }}
-              />
-            )}
-          </g>
-        )
-      })}
-      {workflow.nodes.map(({ id, kind, title }) => {
-        const { x, y } = points.get(id)
-        const depth = impact.depth.get(id)
-        return (
-          <g
-            key={id}
-            className="sample-static-node"
-            data-kind={kind}
-            data-active={depth !== undefined}
-            data-selected={id === selected}
-            transform={`translate(${x} ${y})`}
-            style={{ '--trace-delay': `${(depth ?? 0) * motionDelay}ms` }}
-            onClick={() => onSelect(id)}
-          >
-            {kind === 'requirement' ? (
-              <rect x="-14" y="-12" width="28" height="24" rx="3" />
-            ) : kind === 'component' ? (
-              <circle r="14" />
-            ) : (
-              <path d="M0 -16 14 0 0 16 -14 0Z" />
-            )}
-            <text textAnchor="middle" y="34">
-              {title}
-            </text>
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
 
 function TopologyList({ workflow, impact, selected, onSelect }) {
   const names = new Map(workflow.nodes.map(({ id, title }) => [id, title]))
@@ -354,26 +284,15 @@ function WorkflowPanel({ workflow, playing, setPlaying, panelId, tabId, rehearse
             onSelect={selectFromMap}
           />
         ) : (
-          <div className="sample-graph">
-            <StaticMap
-              key={trace.version}
-              workflow={workflow}
-              selected={reviewTest ?? trace.id}
-              impact={impact}
-              onSelect={selectFromMap}
-            />
-            {use3D && (
-              <Suspense fallback={null}>
-                <Scene
-                  workflow={workflow}
-                  impact={impact}
-                  selected={reviewTest ?? trace.id}
-                  onSelect={selectFromMap}
-                  playing={playing && !rehearse}
-                />
-              </Suspense>
-            )}
-          </div>
+          <SampleImpactGraph
+            workflow={workflow}
+            impact={impact}
+            selected={reviewTest ?? trace.id}
+            onSelect={selectFromMap}
+            playing={playing && !rehearse}
+            show3D={use3D}
+            version={trace.version}
+          />
         )}
       </div>
       <section className="sample-side" aria-label="Explore impact">
