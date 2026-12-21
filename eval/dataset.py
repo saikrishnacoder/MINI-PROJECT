@@ -107,10 +107,10 @@ def normalized(text: str) -> str:
     return " ".join(text.casefold().split())
 
 
-def load_cases() -> list[tuple[str, str, Gold]]:
+def load_cases(*, examples: bool = False) -> list[tuple[str, str, Gold]]:
     # Never mix local material with the public corpus or silently ignore partial pairs.
     local = any((ROOT / name).exists() for name in ("briefs", "gold"))
-    source = ROOT if local else ROOT / "examples"
+    source = ROOT if local and not examples else ROOT / "examples"
     briefs = {path.stem: path for path in (source / "briefs").glob("*.md")}
     labels = {path.stem: path for path in (source / "gold").glob("*.json")}
     if not briefs:
@@ -175,6 +175,9 @@ def _validate_case(brief: str, case: Gold) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write-schema", action="store_true")
+    parser.add_argument(
+        "--examples", action="store_true", help="Use only the bundled examples."
+    )
     args = parser.parse_args()
     current = Gold.model_json_schema()
     if args.write_schema:
@@ -183,7 +186,7 @@ if __name__ == "__main__":
     if json.loads(SCHEMA.read_text(encoding="utf-8")) != current:
         raise SystemExit("Gold schema is out of date. Run dataset.py --write-schema.")
     try:
-        cases = load_cases()
+        cases = load_cases(examples=args.examples)
     except ValueError as exc:
         parser.error(str(exc))
     print(f"Validated {len(cases)} benchmark briefs and gold files.")

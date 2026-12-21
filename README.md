@@ -258,6 +258,10 @@ npm.cmd ci --prefix eval
 
 The default provider is `fake`. With a live provider configured, pass
 `--provider configured --output <directory>` to send the synthetic inputs to that provider.
+Pass `--examples` to either `eval/dataset.py` or `eval/run_eval.py` to use only the
+20 bundled synthetic cases even when local briefs exist. For a single offline pass,
+run `python eval/run_eval.py --examples --repeats 1 --output eval/results/examples`.
+
 To benchmark GPT-OSS 20B through Groq, add `GROQ_API_KEY` to the backend environment and
 run `eval/run_eval.py --provider groq --repeats 1 --output eval/results/groq`.
 For Gemini, add `GEMINI_API_KEY` and run

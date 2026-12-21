@@ -23,6 +23,13 @@ WEIGHTS: dict[Criterion, int] = {
 AMBIGUOUS = re.compile(
     r"\b(fast|quickly|easily|intuitive|user[- ]friendly|as needed|reasonable)\b", re.I
 )
+UNBOUNDED_TIME = re.compile(r"\b(?:promptly|without delay|as soon as possible)\b", re.I)
+TIME_LIMIT = re.compile(
+    r"\b(?:within|under|at most|no (?:more|later) than|in less than)\s+"
+    r"(?:\d+(?:\.\d+)?|one|two|three|four|five|ten)\s*"
+    r"(?:ms|s|sec|mins?|milliseconds?|seconds?|minutes?|hours?|days?)\b",
+    re.I,
+)
 OBLIGATION = re.compile(r"\b(shall|must|is required to)\b", re.I)
 PLACEHOLDER = re.compile(r"\b(TBD|TODO|to be decided|to be determined)\b", re.I)
 NEEDS_SOURCE = {"explicit", "derived", "assumption", "recommendation", "imported", "ai"}
@@ -61,6 +68,17 @@ def _normalized(text: str) -> str:
     return " ".join(normalize("NFKC", text).casefold().strip().rstrip(".!?").split())
 
 
+def _ambiguous_term(wording: str, criterion: str | None) -> re.Match | None:
+    existing = AMBIGUOUS.search(wording)
+    if existing:
+        return existing
+    # Only add a timing warning when no separate acceptance check is provided.
+    # A human or the semantic review can assess less structured deadlines.
+    if criterion or TIME_LIMIT.search(wording):
+        return None
+    return UNBOUNDED_TIME.search(wording)
+
+
 def evaluate_rules(
     items: list[CurrentRequirement], *, include_findings: bool = True
 ) -> RuleEvaluation:
@@ -78,7 +96,7 @@ def evaluate_rules(
     for item in items:
         version = item.version
         wording = version.text
-        ambiguous = AMBIGUOUS.search(wording)
+        ambiguous = _ambiguous_term(wording, version.acceptance_criterion)
         obligation = list(OBLIGATION.finditer(wording))
         placeholder = PLACEHOLDER.search(wording)
         group = groups[normalized[version.id]]

@@ -220,8 +220,98 @@ def test_duplicate_claims_need_a_supplied_peer_and_repeated_quotes_are_counted_o
     assert result["new_findings"] == 2
     with SessionLocal.begin() as session:
         execution = session.get(AIExecution, uuid.UUID(result["execution_id"]))
-        assert execution.prompt_version == "v2"
+        assert execution.prompt_version == "v3"
         assert execution.output["findings"] == [valid, _finding("quickly")]
+
+
+def test_placeholder_deduplication_preserves_unrelated_defects(monkeypatch):
+    _, owner = register()
+    path = f"/api/v1/projects/{_project(owner)}"
+    target = _requirement(path, owner, "Retain data for TBD days and restore it quickly.")
+    unclear = _finding("quickly", rewrite=None)
+    missing = {**_finding("TBD days", rewrite=None), "type": "completeness"}
+    findings = [
+        {**_finding("TBD", rewrite=None), "type": "testability"},
+        unclear,
+        missing,
+        {**unclear, "type": "testability"},
+        _finding("TBD", rewrite=None),
+    ]
+    provider = FakeClient(responses=[json.dumps({"findings": findings})])
+    monkeypatch.setattr(ai_client, "get_client", lambda task: provider)
+    response = client.post(
+        f"{path}/audit/ai",
+        headers=owner,
+        json={"requirement_version_id": target["current_version"]["id"]},
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["discarded_findings"] == 2
+    with SessionLocal.begin() as session:
+        execution = session.get(AIExecution, uuid.UUID(result["execution_id"]))
+        assert execution.output["findings"] == [unclear, missing, findings[3]]
+
+
+def test_timing_rule_respects_explicit_limits_and_separate_acceptance_checks():
+    from app.services.audit_rules import _ambiguous_term
+
+    for phrase in ("promptly", "without delay", "as soon as possible"):
+        wording = f"Send the alert {phrase}"
+        assert _ambiguous_term(wording, None).group() == phrase
+        assert _ambiguous_term(wording, "Alert delivered within 30 seconds.") is None
+        assert _ambiguous_term(f"{wording}, within 250 ms.", None) is None
+        assert _ambiguous_term(f"{wording}, in less than two minutes.", None) is None
+    assert _ambiguous_term("The form must be easily accessible within 1 second.", None)
+
+
+def test_single_capabilities_and_genuine_independent_duties():
+    from app.services.audit import _single_capability
+
+    assert _single_capability("Users must be able to file a return.", "Also show a receipt.")
+    assert _single_capability(
+        "A clerk must be able to select a date and time.",
+        "A clerk must be able to select a date. A clerk must be able to select a time.",
+    )
+    for text in (
+        "A clerk must be able to create and cancel a reservation.",
+        "A clerk must be able to create reservations. Administrators must approve them.",
+        "A clerk must record a date and must be able to export the report.",
+        "A clerk must be able to select a date and select an account.",
+        "Archive each invoice and email the customer.",
+    ):
+        assert not _single_capability(text, "Split the independent actions.")
+
+
+def test_missing_check_is_not_a_second_omission():
+    from app.schemas.audit import SemanticAuditOutput
+    from app.services.audit import _ground_findings
+
+    text = "The dashboard shall refresh rapidly."
+    measurement = {**_finding("rapidly", rewrite=None), "type": "testability"}
+    missing_check = {
+        **_finding(text, rewrite=None),
+        "type": "completeness",
+        "suggestion": "Provide an acceptance criterion for the refresh.",
+    }
+    output = SemanticAuditOutput(findings=[missing_check, measurement])
+    _ground_findings(output, text, None, "REQ-001", set())
+    assert [item.type for item in output.findings] == ["testability"]
+    output = SemanticAuditOutput(findings=[missing_check])
+    _ground_findings(output, text, None, "REQ-001", set())
+    assert [item.type for item in output.findings] == ["completeness"]
+
+
+def test_consistency_must_involve_the_target():
+    from app.services.audit import _supported_comparison
+
+    def supported(suggestion):
+        return _supported_comparison("consistency", suggestion, "REQ-003", {"REQ-001", "REQ-002"})
+
+    assert not supported("Reconcile REQ-001 and REQ-002.")
+    assert not supported("Reconcile with req-099.")
+    assert supported("Align REQ-003 with REQ-001 and REQ-002.")
+    assert supported("Reconcile with REQ-001.")
+    assert supported("Resolve the contradictory limits in this sentence.")
 
 
 def test_nfr_pass_stores_pending_recommendation_and_rule_score_works_without_ai(monkeypatch):

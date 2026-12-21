@@ -39,6 +39,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument(
+        "--examples", action="store_true", help="Use only the bundled examples."
+    )
+    parser.add_argument(
         "--provider",
         choices=["fake", "gemini", "groq", "configured"],
         default="fake",
@@ -55,7 +58,7 @@ def main() -> None:
         parser.error("--repeats must be at least 1.")
     output = args.output.resolve()
     try:
-        cases = load_cases()
+        cases = load_cases(examples=args.examples)
     except ValueError as exc:
         parser.error(str(exc))
     if args.case:

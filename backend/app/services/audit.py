@@ -33,7 +33,7 @@ from app.schemas.audit import (
 )
 from app.schemas.requirements import RequirementVersionResponse
 from app.services import requirements
-from app.services.audit_rules import RuleFinding, active_rule_items, evaluate_rules
+from app.services.audit_rules import PLACEHOLDER, RuleFinding, active_rule_items, evaluate_rules
 
 SEMANTIC_TASK = "audit_requirement"
 NFR_TASK = "audit_project_nfr"
@@ -147,6 +147,106 @@ def _peers(
     return peers[:PEER_LIMIT]
 
 
+def _supported_comparison(kind: str, suggestion: str, target: str, peers: set[str]) -> bool:
+    """A finding about two other requirements does not belong to this target."""
+    if kind not in {"consistency", "duplication"}:
+        return True
+    references = set(re.findall(r"\bREQ-\d+\b", suggestion.upper()))
+    others = references - {target}
+    if not others.issubset(peers):
+        return False
+    if kind == "duplication":
+        return bool(others)
+    # Internal contradictions need no external reference. A multi-peer conflict
+    # must identify how the target participates, as requested by prompt v3.
+    return len(others) < 2 or target in references
+
+
+def _single_capability(text: str, suggestion: str) -> bool:
+    """Reject splitting one capability into its inputs or an inferred follow-up."""
+    match = re.search(r"\b(?:must|shall) be able to (\w+)\b(.*)", text, re.I | re.S)
+    if not match or re.search(
+        r"\b(?:must|shall|and|then|also)\b|[.;:\n]", text[: match.start()], re.I
+    ):
+        return False
+    verb, rest = match.groups()
+    # Coordination, separate sentences and enumerations may contain more duties.
+    if not re.search(
+        r"[,;:/&+\n]|[.!?]\s+\S|\b(and|or|then|also|while|plus|must|shall|to)\b", rest, re.I
+    ):
+        return True
+    # A proposed split that repeats the same single predicate on two inputs.
+    return (
+        len(re.findall(r"\b(?:must|shall) be able to " + re.escape(verb) + r"\b", suggestion, re.I))
+        >= 2
+        and len(re.findall(r"\b" + re.escape(verb) + r"\b", text, re.I)) == 1
+        and not re.search(r"\b(?:must|shall|then|also)\b|[;.!?]\s+\S", rest, re.I)
+    )
+
+
+def _ground_findings(
+    output: SemanticAuditOutput,
+    target_text: str,
+    criterion: str | None,
+    target_key: str,
+    peer_keys: set[str],
+) -> None:
+    """Filter proposed findings before storing the execution or creating review items."""
+    can_rewrite = redact(target_text) == target_text
+    verified = []
+    seen = set()
+    unresolved = {
+        match.group().casefold()
+        for candidate in output.findings
+        if candidate.type == "completeness" and candidate.evidence in target_text
+        for match in PLACEHOLDER.finditer(candidate.evidence)
+    }
+    for finding in output.findings:
+        quote = finding.evidence.strip()
+        identity = (finding.type, quote)
+        if (
+            not quote
+            or finding.evidence not in target_text
+            or identity in seen
+            or (
+                finding.type in {"ambiguity", "testability", "provenance"}
+                and quote.casefold() in unresolved
+                and target_text.count(quote) == 1
+            )
+            or not _supported_comparison(finding.type, finding.suggestion, target_key, peer_keys)
+        ):
+            continue
+        if finding.type == "atomicity" and _single_capability(target_text, finding.suggestion):
+            continue
+        # A missing check is already represented by the testability finding.
+        if (
+            finding.type == "completeness"
+            and not criterion
+            and not PLACEHOLDER.search(quote)
+            and re.match(
+                r"(?:add|provide|define|specify|include) (?:an? |the )?"
+                r"(?:measurable )?acceptance criteri(?:on|a)\b",
+                finding.suggestion,
+                re.I,
+            )
+            and any(
+                other.type == "testability"
+                and other.evidence.strip()
+                and other.evidence in quote
+                and other.evidence.casefold() not in unresolved
+                for other in output.findings
+            )
+        ):
+            continue
+        seen.add(identity)
+        if finding.ears_rewrite and (
+            not can_rewrite or any(mask in finding.ears_rewrite for mask in (EMAIL, PHONE, SECRET))
+        ):
+            finding.ears_rewrite = None
+        verified.append(finding)
+    output.findings = verified
+
+
 def run_ai(
     session: Session,
     project_id: uuid.UUID,
@@ -210,36 +310,16 @@ def run_ai(
     }
     discarded = 0
     peer_keys = {item.requirement.key for item in peers}
-    can_rewrite = redact(target_text) == target_text
+    target_key = target.requirement.key
 
     def ground(output: BaseModel) -> None:
         nonlocal discarded
         assert isinstance(output, SemanticAuditOutput)
-        verified = []
-        seen = set()
-        for finding in output.findings:
-            identity = (finding.type, finding.evidence.strip())
-            references = set(re.findall(r"\bREQ-\d+\b", finding.suggestion))
-            if (
-                not finding.evidence.strip()
-                or finding.evidence not in target_text
-                or identity in seen
-                or (
-                    finding.type in {"consistency", "duplication"}
-                    and not references.issubset(peer_keys | {target.requirement.key})
-                )
-                or (finding.type == "duplication" and not references.intersection(peer_keys))
-            ):
-                discarded += 1
-                continue
-            seen.add(identity)
-            if finding.ears_rewrite and (
-                not can_rewrite
-                or any(mask in finding.ears_rewrite for mask in (EMAIL, PHONE, SECRET))
-            ):
-                finding.ears_rewrite = None
-            verified.append(finding)
-        output.findings = verified
+        before = len(output.findings)
+        _ground_findings(
+            output, target_text, target_context["acceptance_criterion"], target_key, peer_keys
+        )
+        discarded = before - len(output.findings)
 
     session.rollback()
     result = run_task(
