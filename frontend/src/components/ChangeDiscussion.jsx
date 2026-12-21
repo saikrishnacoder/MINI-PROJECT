@@ -8,7 +8,7 @@ export default function ChangeDiscussion({ path }) {
   const [body, setBody] = useState('')
   const comments = useQuery({
     queryKey: ['change-comments', path],
-    queryFn: () => api.get(path),
+    queryFn: ({ signal }) => api.get(path, { signal }),
     staleTime: 0,
   })
   const post = useMutation({

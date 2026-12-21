@@ -248,16 +248,17 @@ export default function ClarificationsPage() {
   const path = `/projects/${projectId}/clarifications`
   const questions = useQuery({
     queryKey: ['clarifications', projectId, requirementFilter || null],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       api.get(
         requirementFilter
           ? `${path}?${new URLSearchParams({ requirement_id: requirementFilter })}`
           : path,
+        { signal },
       ),
   })
   const requirements = useQuery({
     queryKey: ['requirements', projectId],
-    queryFn: () => api.get(`/projects/${projectId}/requirements`),
+    queryFn: ({ signal }) => api.get(`/projects/${projectId}/requirements`, { signal }),
   })
 
   async function refresh(message) {

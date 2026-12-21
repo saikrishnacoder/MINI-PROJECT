@@ -140,11 +140,14 @@ export default function ReleasesPage() {
   const { projectId } = useParams()
   const [params, select] = useSearchParams()
   const path = `/projects/${projectId}/releases`
-  const releases = useQuery({ queryKey: ['releases', projectId], queryFn: () => api.get(path) })
+  const releases = useQuery({
+    queryKey: ['releases', projectId],
+    queryFn: ({ signal }) => api.get(path, { signal }),
+  })
   const selected = params.get('release') ?? releases.data?.[0]?.id
   const record = useQuery({
     queryKey: ['release', projectId, selected],
-    queryFn: () => api.get(`${path}/${selected}`),
+    queryFn: ({ signal }) => api.get(`${path}/${selected}`, { signal }),
     enabled: Boolean(selected),
     staleTime: Infinity,
   })

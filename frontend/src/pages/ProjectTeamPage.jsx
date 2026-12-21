@@ -21,7 +21,7 @@ export default function ProjectTeamPage() {
   const [role, setRole] = useState('editor')
   const team = useQuery({
     queryKey: ['project-team', project.id],
-    queryFn: () => api.get(path + '/team'),
+    queryFn: ({ signal }) => api.get(path + '/team', { signal }),
   })
   const invitation = useMutation({
     mutationFn: () => api.post(path + '/invitations', { email: email.trim(), role }),

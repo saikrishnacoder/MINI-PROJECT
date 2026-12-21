@@ -21,9 +21,12 @@ export function PrototypeWorkspace({
   const queryClient = useQueryClient()
   const path = `/projects/${projectId}/prototypes/${revision.id}`
   const key = ['project-prototype', projectId, revision.id]
-  const query = useQuery({ queryKey: key, queryFn: () => api.get(path) })
+  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api.get(path, { signal }) })
   const issuesKey = ['prototype-issues', projectId, revision.id]
-  const issues = useQuery({ queryKey: issuesKey, queryFn: () => api.get(`${path}/issues`) })
+  const issues = useQuery({
+    queryKey: issuesKey,
+    queryFn: ({ signal }) => api.get(`${path}/issues`, { signal }),
+  })
   const [draft, setDraft] = useState(null)
   useUnsavedChanges(
     Boolean(draft && JSON.stringify(draft.model) !== JSON.stringify(query.data?.model)),
@@ -36,7 +39,7 @@ export function PrototypeWorkspace({
   const retestKey = ['prototype-issue', projectId, retestId]
   const retestIssue = useQuery({
     queryKey: retestKey,
-    queryFn: () => api.get(retestPath),
+    queryFn: ({ signal }) => api.get(retestPath, { signal }),
     enabled: Boolean(retestId),
   })
   const retest = useMutation({

@@ -32,7 +32,7 @@ export default function ChangesPage({ impact = false }) {
   const issueId = !impact ? selection.get('issue') : null
   const issueQuery = useQuery({
     queryKey: ['prototype-issue', projectId, issueId],
-    queryFn: () => api.get(`${root}/prototypes/issues/${issueId}`),
+    queryFn: ({ signal }) => api.get(`${root}/prototypes/issues/${issueId}`, { signal }),
     enabled: Boolean(issueId),
   })
   const issue = issueQuery.data
@@ -40,20 +40,21 @@ export default function ChangesPage({ impact = false }) {
   const cursor = cursors.at(-1)
   const list = useQuery({
     queryKey: [...listKey, cursor],
-    queryFn: () => api.get(`${path}/page${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`),
+    queryFn: ({ signal }) =>
+      api.get(`${path}/page${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`, { signal }),
     placeholderData: (previous) => previous,
     staleTime: 0,
   })
   const items = list.data?.items ?? []
   const baselineQuery = useQuery({
     queryKey: ['baselines', projectId],
-    queryFn: () => api.get(`${root}/baselines`),
+    queryFn: ({ signal }) => api.get(`${root}/baselines`, { signal }),
     staleTime: 0,
   })
   const selectedId = issueId ? null : (selection.get('change') ?? items[0]?.id)
   const detail = useQuery({
     queryKey: ['change-request', projectId, selectedId],
-    queryFn: () => api.get(`${path}/${selectedId}`),
+    queryFn: ({ signal }) => api.get(`${path}/${selectedId}`, { signal }),
     enabled: Boolean(selectedId),
     staleTime: 0,
   })
@@ -79,12 +80,14 @@ export default function ChangesPage({ impact = false }) {
   const pin = source ?? activeBaseline
   const revisions = useQuery({
     queryKey: ['architecture-revisions', projectId, pin?.id],
-    queryFn: () => api.get(`${root}/architecture/revisions?baseline_id=${pin.id}`),
+    queryFn: ({ signal }) =>
+      api.get(`${root}/architecture/revisions?baseline_id=${pin.id}`, { signal }),
     enabled: !impact && Boolean(pin?.manifest && pin?.sealed_by_id),
   })
   const activeRevisions = useQuery({
     queryKey: ['architecture-revisions', projectId, activeBaseline?.id],
-    queryFn: () => api.get(`${root}/architecture/revisions?baseline_id=${activeBaseline.id}`),
+    queryFn: ({ signal }) =>
+      api.get(`${root}/architecture/revisions?baseline_id=${activeBaseline.id}`, { signal }),
     enabled: !impact && Boolean(activeBaseline?.manifest && activeBaseline?.sealed_by_id),
   })
   const issueCanDraft = canEdit && issue && !issue.change_id && activeRevisions.data?.[0]
@@ -100,7 +103,8 @@ export default function ChangesPage({ impact = false }) {
       : null)
   const pinnedModel = useQuery({
     queryKey: ['architecture-revision', projectId, request?.architecture_revision_id],
-    queryFn: () => api.get(`${root}/architecture/revisions/${request.architecture_revision_id}`),
+    queryFn: ({ signal }) =>
+      api.get(`${root}/architecture/revisions/${request.architecture_revision_id}`, { signal }),
     enabled: !impact && Boolean(request?.architecture_revision_id),
     staleTime: Infinity,
   })

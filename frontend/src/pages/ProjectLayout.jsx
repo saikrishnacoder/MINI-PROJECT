@@ -40,7 +40,7 @@ export default function ProjectLayout() {
 
   const projectQuery = useQuery({
     queryKey: ['project', projectId],
-    queryFn: () => api.get(`/projects/${projectId}`),
+    queryFn: ({ signal }) => api.get(`/projects/${projectId}`, { signal }),
   })
 
   const project = projectQuery.data

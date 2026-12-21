@@ -22,7 +22,7 @@ export default function WorkPlanPage() {
   const key = ['work-plan', projectId, planId]
   const query = useQuery({
     queryKey: key,
-    queryFn: () => api.get(planId ? `${path}?plan_id=${planId}` : path),
+    queryFn: ({ signal }) => api.get(planId ? `${path}?plan_id=${planId}` : path, { signal }),
     staleTime: 0,
   })
   const data = query.data

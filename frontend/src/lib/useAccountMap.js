@@ -50,7 +50,8 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
   useEffect(() => {
     let active = true
     setLoadFailed(false)
-    const request = api.get(path)
+    const controller = new AbortController()
+    const request = api.get(path, { signal: controller.signal })
     opening.current = request
 
     async function open() {
@@ -113,6 +114,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
     void open()
     return () => {
       active = false
+      controller.abort()
     }
   }, [attempt, pending, restore, notify, onAccountStatus, navigate])
 

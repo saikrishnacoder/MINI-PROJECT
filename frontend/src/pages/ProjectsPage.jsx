@@ -91,8 +91,10 @@ export default function ProjectsPage() {
 
   const projectsQuery = useQuery({
     queryKey: ['projects', cursor],
-    queryFn: () =>
-      api.get(cursor ? `/projects/page?after=${encodeURIComponent(cursor)}` : '/projects/page'),
+    queryFn: ({ signal }) =>
+      api.get(cursor ? `/projects/page?after=${encodeURIComponent(cursor)}` : '/projects/page', {
+        signal,
+      }),
   })
 
   const projects = projectsQuery.data?.items ?? []
@@ -109,7 +111,7 @@ export default function ProjectsPage() {
 
   const handleCreate = async (event) => {
     event.preventDefault()
-    const nextErrors = {}
+    const nextErrors = /** @type {Record<string, string>} */ ({})
     if (!values.title.trim()) nextErrors.title = 'Give the project a title.'
     if (values.budget_limit !== '' && Number(values.budget_limit) < 0) {
       nextErrors.budget_limit = 'Use zero or a positive amount.'

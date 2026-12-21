@@ -52,7 +52,8 @@ export default function IntakePage() {
   useUnsavedChanges(Boolean(editingId))
   const suggestionsQuery = useQuery({
     queryKey: ['intake-suggestions', projectId, queue],
-    queryFn: () => api.get(`/projects/${projectId}/suggestions${queue ? '?status=' + queue : ''}`),
+    queryFn: ({ signal }) =>
+      api.get(`/projects/${projectId}/suggestions${queue ? '?status=' + queue : ''}`, { signal }),
   })
 
   const refresh = () => {

@@ -102,6 +102,32 @@ function errorMessage(payload) {
  * @returns {Promise<any>}
  */
 async function apiRequest(path, { method = 'GET', body, auth = true, signal } = {}) {
+  const controller = new AbortController()
+  const abort = () => controller.abort(signal.reason)
+  if (signal?.aborted) throw signal.reason
+  signal?.addEventListener('abort', abort, { once: true })
+  // The deadline includes reading the response body. Mutations are never replayed.
+  const deadline = setTimeout(() => controller.abort(), method === 'GET' ? 30000 : 90000)
+  try {
+    return await sendRequest(path, { method, body, auth, signal: controller.signal })
+  } catch (error) {
+    if (signal?.aborted) throw signal.reason
+    if (controller.signal.aborted) {
+      throw new ApiError(
+        method === 'GET'
+          ? 'The request timed out. Please try again.'
+          : 'The request timed out. Check the latest saved state before retrying.',
+        408,
+      )
+    }
+    throw error
+  } finally {
+    clearTimeout(deadline)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
+async function sendRequest(path, { method, body, auth, signal }) {
   const headers = { Accept: 'application/json' }
   const version = getSessionVersion()
   if (method !== 'GET') headers['X-Tenor-Request'] = '1'
@@ -124,7 +150,7 @@ async function apiRequest(path, { method = 'GET', body, auth = true, signal } = 
 
   const contentType = response.headers.get('content-type') ?? ''
   let payload = null
-  if (contentType.includes('application/json')) {
+  if (response.status !== 204 && contentType.includes('application/json')) {
     try {
       payload = await response.json()
     } catch {

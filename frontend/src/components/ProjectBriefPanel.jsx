@@ -19,7 +19,7 @@ export default function ProjectBriefPanel({ project }) {
   const path = '/projects/' + project.id
   const openQuestions = useQuery({
     queryKey: ['clarifications', project.id, null],
-    queryFn: () => api.get(path + '/clarifications'),
+    queryFn: ({ signal }) => api.get(path + '/clarifications', { signal }),
     select: (questions) => questions.filter(({ status }) => status === 'open'),
   })
   const save = useMutation({
@@ -61,7 +61,7 @@ export default function ProjectBriefPanel({ project }) {
           className="stack"
           onSubmit={(event) => {
             event.preventDefault()
-            const issues = {}
+            const issues = /** @type {Record<string, string>} */ ({})
             if (!title.trim()) issues.title = 'Enter a project name.'
             if (!brief.trim()) issues.brief = 'Enter a project brief.'
             setErrors(issues)

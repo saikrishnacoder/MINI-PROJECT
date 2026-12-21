@@ -12,7 +12,7 @@ export function ChangeReview({ projectId, path, request, canApprove, testedScope
   const [confirm, setConfirm] = useState(null)
   const history = useQuery({
     queryKey: ['change-impact-runs', projectId, request.id],
-    queryFn: () => api.get(`${path}/${request.id}/impact-runs`),
+    queryFn: ({ signal }) => api.get(`${path}/${request.id}/impact-runs`, { signal }),
     staleTime: 0,
   })
   const impactRuns = history.data ?? []

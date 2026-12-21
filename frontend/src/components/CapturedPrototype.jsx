@@ -10,7 +10,8 @@ export function CapturedPrototype({ projectId, issueId, requestedScreenId, basel
   const canDraft = ['editor', 'developer', 'owner'].includes(project.role)
   const capture = useQuery({
     queryKey: ['prototype-issue', projectId, issueId],
-    queryFn: () => api.get(`/projects/${projectId}/prototypes/issues/${issueId}`),
+    queryFn: ({ signal }) =>
+      api.get(`/projects/${projectId}/prototypes/issues/${issueId}`, { signal }),
   })
   if (capture.isPending) return <p role="status">Loading captured prototype…</p>
   if (capture.isError) return <p role="alert">{capture.error.message}</p>

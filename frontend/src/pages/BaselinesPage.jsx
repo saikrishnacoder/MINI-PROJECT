@@ -28,12 +28,12 @@ export default function BaselinesPage() {
   const [to, setTo] = useState('')
   const list = useQuery({
     queryKey: ['baselines', projectId],
-    queryFn: () => api.get(path),
+    queryFn: ({ signal }) => api.get(path, { signal }),
     staleTime: 0,
   })
   const candidate = useQuery({
     queryKey: ['baseline-candidate', projectId],
-    queryFn: () => api.get(`${path}/candidate`),
+    queryFn: ({ signal }) => api.get(`${path}/candidate`, { signal }),
     enabled: list.isSuccess,
     staleTime: 0,
   })

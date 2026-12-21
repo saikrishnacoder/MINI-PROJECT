@@ -135,8 +135,8 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
     }
     const parsed = briefSchema.safeParse(draft)
     if (!parsed.success) {
-      const nextErrors = {}
-      for (const issue of parsed.error.issues) nextErrors[issue.path[0]] = issue.message
+      const nextErrors = /** @type {Record<string, string>} */ ({})
+      for (const issue of parsed.error.issues) nextErrors[String(issue.path[0])] = issue.message
       setErrors(nextErrors)
       return
     }

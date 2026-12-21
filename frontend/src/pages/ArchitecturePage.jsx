@@ -19,7 +19,7 @@ function MermaidSource({ projectId, path, revision }) {
   const [view, setView] = useState('technical')
   const diagram = useQuery({
     queryKey: ['architecture-mermaid', projectId, revision.id, view],
-    queryFn: () => api.get(`${path}/${revision.id}/mermaid?view=${view}`),
+    queryFn: ({ signal }) => api.get(`${path}/${revision.id}/mermaid?view=${view}`, { signal }),
   })
 
   function download() {

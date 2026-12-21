@@ -41,7 +41,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const nextErrors = {}
+    const nextErrors = /** @type {Record<string, string>} */ ({})
     const invalidEmail = emailError(values.email)
     const invalidPassword = passwordError(values.password, true)
     if (invalidEmail) nextErrors.email = invalidEmail

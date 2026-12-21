@@ -40,7 +40,7 @@ export default function RequirementsPage() {
 
   const requirements = useQuery({
     queryKey: ['requirements', projectId, 'page', params.toString()],
-    queryFn: () => api.get(`${path}/page?${params}`),
+    queryFn: ({ signal }) => api.get(`${path}/page?${params}`, { signal }),
     placeholderData: (previous) => previous,
     staleTime: 0,
   })
@@ -48,20 +48,21 @@ export default function RequirementsPage() {
   const pageSelection = page?.items.find((item) => item.id === selectedId)
   const selectedQuery = useQuery({
     queryKey: ['requirements', projectId, 'item', selectedId],
-    queryFn: () => api.get(`${path}/${selectedId}`),
+    queryFn: ({ signal }) => api.get(`${path}/${selectedId}`, { signal }),
     enabled: Boolean(selectedId && !requirements.isPending && !pageSelection),
   })
   const selected = pageSelection ?? selectedQuery.data
   const selectedRequirementId = selected?.id
   const versions = useQuery({
     queryKey: ['requirement-versions', projectId, selectedId],
-    queryFn: () => api.get(`${path}/${selectedId}/versions`),
+    queryFn: ({ signal }) => api.get(`${path}/${selectedId}/versions`, { signal }),
     enabled: Boolean(selected),
     staleTime: 0,
   })
   const clarifications = useQuery({
     queryKey: ['clarifications', projectId, selectedId],
-    queryFn: () => api.get(`/projects/${projectId}/clarifications?requirement_id=${selectedId}`),
+    queryFn: ({ signal }) =>
+      api.get(`/projects/${projectId}/clarifications?requirement_id=${selectedId}`, { signal }),
     enabled: Boolean(selected),
   })
 

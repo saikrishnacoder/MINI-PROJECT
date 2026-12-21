@@ -289,7 +289,7 @@ function EstimateEditor({ report, path, queryKey, reload }) {
 function BaselinePlanning({ baselineId, projectId, canEdit }) {
   const path = `/projects/${projectId}/estimates/${baselineId}`
   const queryKey = ['baseline-estimate', projectId, baselineId]
-  const query = useQuery({ queryKey, queryFn: () => api.get(path) })
+  const query = useQuery({ queryKey, queryFn: ({ signal }) => api.get(path, { signal }) })
   if (query.isPending) return <p role="status">Loading baseline estimate…</p>
   if (query.isError && !query.data)
     return (
@@ -322,7 +322,7 @@ export default function EstimatesPage() {
   const [params, setParams] = useSearchParams()
   const baselines = useQuery({
     queryKey: ['baselines', projectId],
-    queryFn: () => api.get(`/projects/${projectId}/baselines`),
+    queryFn: ({ signal }) => api.get(`/projects/${projectId}/baselines`, { signal }),
     select: (data) => data.filter((baseline) => baseline.manifest && baseline.sealed_by_id),
   })
   const requested = params.get('baseline')

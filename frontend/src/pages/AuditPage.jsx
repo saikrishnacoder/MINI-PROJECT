@@ -32,22 +32,22 @@ export default function AuditPage() {
 
   const summary = useQuery({
     queryKey: ['audit-summary', projectId],
-    queryFn: () => api.get(`${basePath}/audit/summary`),
+    queryFn: ({ signal }) => api.get(`${basePath}/audit/summary`, { signal }),
   })
   const requirements = useQuery({
     queryKey: ['requirements', projectId],
-    queryFn: () => api.get(`${basePath}/requirements`),
+    queryFn: ({ signal }) => api.get(`${basePath}/requirements`, { signal }),
     enabled: canEdit && aiEnabled,
   })
   const findings = useQuery({
     queryKey: ['audit-findings', projectId, filters, page],
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       const params = new URLSearchParams({
         offset: String(page * pageSize),
         limit: String(pageSize + 1),
       })
       for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value)
-      return api.get(`${basePath}/findings?${params}`)
+      return api.get(`${basePath}/findings?${params}`, { signal })
     },
   })
   const active =

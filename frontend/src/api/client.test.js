@@ -90,6 +90,55 @@ describe('api client', () => {
     })
   })
 
+  it.each([
+    ['text/html', '<html></html>'],
+    ['application/json', '{'],
+  ])('rejects a malformed %s success body', async (type, body) => {
+    fetch.mockResolvedValueOnce(new Response(body, { headers: { 'content-type': type } }))
+    await expect(api.get('/projects')).rejects.toBeInstanceOf(ApiError)
+  })
+
+  it('does not clear a newer login for the same email on a late 401', async () => {
+    saveSession('owner@example.com')
+    fetch.mockResolvedValueOnce(jsonResponse(401, {}))
+    const oldRequest = api.get('/projects')
+    saveSession('owner@example.com')
+    await expect(oldRequest).rejects.toMatchObject({ status: 401 })
+    expect(getSessionEmail()).toBe('owner@example.com')
+  })
+
+  it('forwards cancellation to fetch without turning it into a connectivity warning', async () => {
+    const abort = new AbortController()
+    fetch.mockImplementationOnce(
+      (_, { signal }) =>
+        new Promise((_, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason))
+        }),
+    )
+    const pending = api.get('/projects', { signal: abort.signal })
+    abort.abort()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetch.mock.calls[0][1].signal.aborted).toBe(true)
+  })
+
+  it('bounds a stalled read and never resends it', async () => {
+    vi.useFakeTimers()
+    try {
+      fetch.mockImplementationOnce(
+        (_, { signal }) =>
+          new Promise((_, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason))
+          }),
+      )
+      const result = expect(api.get('/projects')).rejects.toMatchObject({ status: 408 })
+      await vi.advanceTimersByTimeAsync(30000)
+      await result
+      expect(fetch).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('returns null for a 204 response without reading a body', async () => {
     clearSession()
     const response = new Response(null, { status: 204 })
