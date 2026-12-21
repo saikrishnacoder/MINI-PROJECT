@@ -4,11 +4,13 @@ import { renderToPipeableStream } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 
 import App from './App.jsx'
+import BriefSession from './components/BriefSession.jsx'
 
 export default function renderPublicPage(path) {
   const app = (
     <QueryClientProvider client={new QueryClient()}>
       <StaticRouter location={path}>
+        <BriefSession />
         <App />
       </StaticRouter>
     </QueryClientProvider>

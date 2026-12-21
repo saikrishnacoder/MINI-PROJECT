@@ -6,6 +6,7 @@ import json
 from collections import defaultdict
 from itertools import combinations
 from pathlib import Path
+from statistics import median
 
 from dataset import ROOT
 
@@ -89,6 +90,18 @@ def _common_misses(results: list[dict]) -> list[str]:
     return lines
 
 
+def audit_accuracy(results: list[dict]) -> list[str]:
+    counts = [row["audit"]["metrics"]["combined_audit"] for row in results]
+    total = sum(c["negatives"] + c["tp"] + c["fn"] for c in counts)
+    correct = sum(c["tp"] + c["negatives"] - c["fp"] for c in counts)
+    return [
+        (
+            f"- Combined audit accuracy over draft/category pairs including negatives "
+            f"**{correct}/{total} ({_ratio(correct, total)})**."
+        )
+    ]
+
+
 def summarize(data: dict) -> str:
     results = data["results"]
     metadata = data["metadata"]
@@ -114,6 +127,19 @@ def summarize(data: dict) -> str:
     parse = sum(item["parsed"] for item in diagrams)
     nonempty = sum(item["nonempty"] for item in diagrams)
     agreement = {stage: _agreement(results, stage) for stage in ("intake", "audit")}
+    times = [ms for row in results for ms in row.get("task_ms", [])]
+    timing = []
+    if times:
+        timing.append(
+            f"Median AI task time was {median(times):.2f} ms across {len(times)} tasks "
+            "including service work and retries."
+        )
+        if metadata["provider"] == "fake":
+            timing.append("The offline provider incurs no API charges.")
+        else:
+            timing.append(
+                "Use the provider invoice for cost. A task may include retries."
+            )
     lines = [
         "# Tenor benchmark results",
         "",
@@ -123,12 +149,15 @@ def summarize(data: dict) -> str:
         ),
         f"Dataset SHA-256: `{metadata['dataset_sha256']}`.",
         "",
+        *timing,
+        "",
         "## Gold comparison",
         "",
         *_aggregate(results),
         "",
         "## Integrity and reproducibility",
         "",
+        *audit_accuracy(results),
         f"- Change approval and application: **{applied}/{runs}**.",
         (
             f"- Baselines verified after applying changes: **{verified}/{runs * 2}**. "

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { hasEditorLevel } from '../lib/projectRoles.js'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
@@ -23,6 +25,7 @@ const EMPTY = {
   assumptions: '',
 }
 
+/** @type {[string, string, number?][]} */
 const estimateNumbers = [
   ['low_hours', 'Low effort (hours)'],
   ['expected_hours', 'Expected effort (hours)'],
@@ -286,7 +289,7 @@ function EstimateEditor({ report, path, queryKey, reload }) {
 function BaselinePlanning({ baselineId, projectId, canEdit }) {
   const path = `/projects/${projectId}/estimates/${baselineId}`
   const queryKey = ['baseline-estimate', projectId, baselineId]
-  const query = useQuery({ queryKey, queryFn: () => api.get(path) })
+  const query = useQuery({ queryKey, queryFn: ({ signal }) => api.get(path, { signal }) })
   if (query.isPending) return <p role="status">Loading baseline estimate…</p>
   if (query.isError && !query.data)
     return (
@@ -315,11 +318,11 @@ function BaselinePlanning({ baselineId, projectId, canEdit }) {
 
 export default function EstimatesPage() {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const [params, setParams] = useSearchParams()
   const baselines = useQuery({
     queryKey: ['baselines', projectId],
-    queryFn: () => api.get(`/projects/${projectId}/baselines`),
+    queryFn: ({ signal }) => api.get(`/projects/${projectId}/baselines`, { signal }),
     select: (data) => data.filter((baseline) => baseline.manifest && baseline.sealed_by_id),
   })
   const requested = params.get('baseline')
@@ -379,7 +382,7 @@ export default function EstimatesPage() {
           key={baseline.id}
           baselineId={baseline.id}
           projectId={projectId}
-          canEdit={project.role !== 'viewer'}
+          canEdit={hasEditorLevel(project.role)}
         />
       )}
     </div>

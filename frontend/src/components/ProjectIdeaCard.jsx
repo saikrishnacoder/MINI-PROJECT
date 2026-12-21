@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { projectStartPath } from '../lib/projectStart.js'
 import { ideaDraft } from '../lib/startupIdeas.js'
 
-export default function ProjectIdeaCard({ idea, template }) {
+export default function ProjectIdeaCard({ idea, template = undefined }) {
   const action = idea.slug ? 'Open this template' : 'Use idea'
 
   return (

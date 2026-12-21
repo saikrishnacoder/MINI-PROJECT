@@ -1,0 +1,139 @@
+{
+  "title": "Animal fostering",
+  "intake": {
+    "explicit": [
+      "A volunteer must be able to submit available foster dates.",
+      "Our coordinator shall match an animal to a suitable placement.",
+      "The coordinator needs to send the agreed handover location.",
+      "The system must export a dated CSV of animal fostering activity for the coordinator."
+    ],
+    "open_questions": [
+      "How are last minute cancellations handled?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The coordinator must match an animal to a suitable placement promptly.",
+        "criterion": null
+      },
+      {
+        "text": "A volunteer must be able to submit available foster dates.",
+        "criterion": "After the volunteer selects the option to submit available foster dates, Volunteer calendar shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the placement board entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "promptly"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The coordinator must match an animal to a suitable placement promptly."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the placement board entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Volunteer",
+        "action": "submit available foster dates",
+        "source": "A volunteer must be able to submit available foster dates.",
+        "kind": "task",
+        "component": "Volunteer calendar",
+        "record": "request",
+        "rule": "Allow the volunteer to submit available foster dates once per reference.",
+        "acceptance_check": "After the volunteer selects the option to submit available foster dates, Volunteer calendar shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "match an animal to a suitable placement",
+        "source": "Our coordinator shall match an animal to a suitable placement.",
+        "kind": "task",
+        "component": "Placement board",
+        "record": "decision",
+        "rule": "Allow the coordinator to match an animal to a suitable placement once per reference.",
+        "acceptance_check": "After the coordinator selects the option to match an animal to a suitable placement, Placement board shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Coordinator",
+        "action": "send the agreed handover location",
+        "source": "The coordinator needs to send the agreed handover location.",
+        "kind": "task",
+        "component": "Handover service",
+        "record": "completion",
+        "rule": "Allow the coordinator to send the agreed handover location once per reference.",
+        "acceptance_check": "After the coordinator selects the option to send the agreed handover location, Handover service shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of animal fostering activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Volunteer calendar",
+      "Placement board",
+      "Handover service"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Volunteer calendar"
+      ],
+      [
+        "REQ-002",
+        "Placement board"
+      ],
+      [
+        "REQ-003",
+        "Handover service"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-001",
+      "text": "The volunteer must obtain reviewer confirmation before attempting to submit available foster dates.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Volunteer calendar",
+        "Placement board",
+        "Handover service"
+      ],
+      "expected_tests": [
+        "Verify REQ-001"
+      ]
+    }
+  }
+}

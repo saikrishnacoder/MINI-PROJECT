@@ -28,6 +28,7 @@ baseline, reviewed architecture, and controlled changes to the approved scope.
 - **Prototype** provides editable screens, inputs and navigation from a reviewed architecture revision. Try the flow in the project and check the approved requirements linked to each screen or still unlinked.
 - **Prototype issues** capture the screen as tested and its requirement links. Draft a change from the issue to review affected prototype screens, requirements, components, connections and tests before approval.
 - **Apply and retest** seals the approved requirements and carries architecture and the editable prototype forward with updated trace links. After editing the design or workflow as needed, play the saved flow and record the outcome. A passing retest resolves the original issue, and a failed retest keeps it open.
+- **Open prototype issues** continue to block release across baselines. Follow a blocker to the original screen to draft a change against the latest scope. If the issue already has an unapplied proposal from an earlier baseline, open that request and redraft it. Previous reviews stay in the history and the new revision needs fresh analysis and approval.
 - **Work plan** turns the latest sealed requirements, reviewed architecture and saved prototype into assignable tasks. Project owners can add existing Tenor accounts to the team. Tasks show their source screens, requirements and acceptance criteria, and a new plan retains earlier plans and assignments for reference.
 - **Task review and release readiness** lets assignees submit completion evidence for owners or approvers to verify. Approve each linked acceptance criterion or return the task with feedback. Release readiness uses the latest plan and lists incomplete work, open prototype issues, approved changes awaiting application, and unresolved audit or clarification blockers.
 - **Release sign-off** lets an owner or approver mark the project released once the latest work plan has cleared all blockers. The release history stores the shipped scope, exact artifact revisions, verified criteria and tasks, review evidence, and the identities of the reviewers and signer.
@@ -55,32 +56,58 @@ eval/       Benchmark runner and reference-label schema
 
 ## Prerequisites
 
-- Python 3.12
-- Node.js 20 or newer
-- PostgreSQL 16, for the database-backed phases
-
-## Setup
-
-```bash
-make install
-cp backend/.env.example backend/.env
-```
+- Python 3.12 with venv and pip
+- Node.js 20 or newer and npm
+- Docker with Compose v2 supporting `--wait`, or a running PostgreSQL 16 instance
+- Make for the Linux and macOS shortcuts
 
 ## Running locally
 
+From a new checkout on Linux or macOS with Docker running, use:
+
 ```bash
-make api    # http://localhost:8000/api/v1/health
-make web    # http://localhost:5173
+git clone https://github.com/saikrishnacoder/MINI-PROJECT.git
+cd MINI-PROJECT
+make setup
+make api
 ```
 
-On Windows, start PostgreSQL with `docker compose up -d db` from the repository root
-or configure `backend/.env` for an existing PostgreSQL 16 instance. The following
-commands use PowerShell and Python 3.12.
+In a second terminal in the repository root:
+
+```bash
+make web
+```
+
+Open [the API health check](http://localhost:8000/api/v1/health) and confirm
+`{"status":"ok","service":"tenor-api"}`. Open [the web app](http://localhost:5173/)
+and create a local account to exercise the database. The default AI provider runs
+offline. No provider key is needed.
+
+`make setup` installs the locked dependencies, copies `backend/.env.example` if
+`backend/.env` is absent, waits for the Compose database on port 5432, then runs
+`make migrate`. Existing settings are preserved. Check `DATABASE_URL` before
+running setup on an existing checkout, since shell variables take precedence
+over the file and migrations apply to the configured database.
+
+For an existing PostgreSQL 16 server, skip Compose. Run `make install`, copy
+`backend/.env.example` to `backend/.env` if needed and set both database URLs.
+Create the application database before running `make migrate`, then start
+`make api` and `make web` as above.
+
+To stop the local servers use Ctrl+C in each terminal. Stop the Compose database
+with `docker compose stop db`. For later starts run `docker compose up -d --wait db`
+and `make migrate` before starting the servers.
+
+### Windows PowerShell
+
+Run from the repository root. Skip the Docker command if using an existing
+PostgreSQL database, and update `backend/.env` before applying migrations.
 
 ```powershell
-# API terminal, from the repository root
+# API terminal
+docker compose up -d --wait db
 Set-Location backend
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 py -3.12 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python -m alembic upgrade head
@@ -93,6 +120,8 @@ Set-Location frontend
 npm.cmd ci
 npm.cmd run dev
 ```
+
+### First project
 
 Open [Tenor locally](http://localhost:5173/) to watch a change-impact trace and try
 a sample project. The guest demo at `/demo` opens with approved requirements, a
@@ -157,6 +186,8 @@ planning effort.
 
 | Target | Action |
 | --- | --- |
+| `make setup` | Install dependencies, prepare local settings, start PostgreSQL and migrate |
+| `make lock` | Refresh Python lock and installation exports with uv |
 | `make install` | Create the backend virtualenv, install Python and Node dependencies |
 | `make api` | Run the FastAPI app with reload on port 8000 |
 | `make web` | Run the Vite dev server on port 5173 |
@@ -167,6 +198,22 @@ planning effort.
 | `make migrate` | Apply Alembic migrations |
 | `make revision m="..."` | Generate an Alembic revision |
 
+## Dependency updates
+
+Edit Python dependencies in `backend/pyproject.toml`. Run `make lock` using uv 0.13.9
+to refresh `uv.lock` and both pip exports. For intentional upgrades, run
+`uv lock --upgrade-package PACKAGE` inside `backend` first. Commit all three
+generated files with the manifest. CI verifies the exports and runs the pip
+installation used by contributors. Use `npm ci` for reproducible frontend builds.
+
+## Frontend type checks
+
+Run `npm run typecheck` in `frontend` to check production JS and JSX with TypeScript.
+The existing sample workflow and impact modules also run under strict mode. The
+broader check allows implicit types while we add annotations to existing code.
+After changing FastAPI schemas, run `npm run api:types` in `frontend` with the
+backend dependencies installed. CI checks the generated declarations for drift.
+
 ## Testing and linting
 
 ```bash
@@ -174,18 +221,28 @@ make test
 make lint
 ```
 
-The backend suite needs two disposable PostgreSQL databases. Alembic must be at head
-on `DATABASE_URL` before the run. The integration fixtures recreate the schema on
-`TEST_DATABASE_URL`, so use a separate database for it. With the default Compose
-setup, create it once with `docker compose exec db createdb -U tenor tenor_test`.
+Pytest accepts a local PostgreSQL database ending in `_test` that differs from the
+application database. Set `TEST_DATABASE_URL` in the environment or `backend/.env`,
+or omit it to derive the name from `DATABASE_URL`. Use a direct connection without
+query parameters. The default Compose role can create the database on first use.
+For a restricted role, provision the database first and grant it schema creation.
+Each run migrates and cleans up its own randomly named schema. Existing tables
+outside that schema are left alone.
 
 ## Evaluation
 
 The benchmark exercises Tenor's intake, audit, baseline, architecture, trace and
-change services. Supply local Markdown briefs in `eval/briefs/` and matching JSON
+change services. A clean checkout runs [20 synthetic examples](eval/examples/briefs)
+against their [reference labels](eval/examples/gold). See the [offline results](eval/examples/summary.md)
+for precision, recall, F1, impact, agreement and timing. These are provisional,
+template-based fixtures with three workflow steps, one export requirement and a
+reviewer confirmation change. They exercise the pipeline and have no independent
+human labels. The offline provider uses rules. Assess live model quality separately.
+
+To use your own corpus instead, supply local Markdown briefs in `eval/briefs/` and matching JSON
 reference labels in `eval/gold/`. Use the same filename stem for each pair and
 follow `eval/gold.schema.json` for the labels. The runner repeats each brief three
-times by default. Git ignores the input directories and `eval/results/`.
+times by default. If either local directory exists, both must be populated. Git ignores the local input directories and `eval/results/`.
 
 Start local PostgreSQL first. The runner reads `backend/.env` or environment variables
 and uses a newly created database for each run. The local PostgreSQL role needs
@@ -322,7 +379,11 @@ requires no accounts.
 ## Performance
 
 The browser loads workspace screens on demand. The architecture map shows a
-lightweight preview until the visitor opens the 3D view.
+lightweight preview until the visitor opens the 3D view. Homepage and brief
+scenes load Three.js near the viewport when the device supports it and
+data saving is off. After `npm run build` in `frontend`, run `npm run bundle:check`.
+CI limits entry scripts and preloads to 135 kB combined gzip and individual JS
+files to 500 kB uncompressed. These are build budgets, not user timing metrics.
 
 The project workspace requests 25 projects per page from
 `GET /api/v1/projects/page` and only fetches the next page when requested.

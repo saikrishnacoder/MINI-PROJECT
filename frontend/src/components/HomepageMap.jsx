@@ -198,9 +198,15 @@ export default function HomepageMap({ onAccountStatus }) {
           <h2 id="homepage-map-heading" tabIndex={-1}>
             <Box size={17} aria-hidden="true" /> Your architecture map
           </h2>
-          <p className="homepage-map-description">
-            Sign in to add components, connect them, and save your map to your account.
-          </p>
+          {account.loadFailed ? (
+            <p role="alert">
+              Could not load your saved map. <Button onClick={account.retry}>Retry map</Button>
+            </p>
+          ) : (
+            <p className="homepage-map-description">
+              Sign in to add components, connect them, and save your map to your account.
+            </p>
+          )}
         </div>
         <Button asChild size="small" variant="outline">
           <Link to={openMapSignIn}>Sign in to edit your map</Link>

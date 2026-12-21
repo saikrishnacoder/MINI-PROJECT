@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import ArchitectureRevisionPicker from '../components/ArchitectureRevisionPicker.jsx'
@@ -45,13 +46,13 @@ const traceColumns = [
 ]
 
 export default function ArchitectureTracePage({ showTests = false }) {
-  const project = useOutletContext()
+  const project = useProject()
   const queryClient = useQueryClient()
   const workspace = useArchitecture()
   const { baseline, path, projectId, selected, revision } = workspace
   const coverage = useQuery({
     queryKey: ['architecture-coverage', projectId, selected?.id],
-    queryFn: () => api.get(`${path}/${selected.id}/coverage`),
+    queryFn: ({ signal }) => api.get(`${path}/${selected.id}/coverage`, { signal }),
     enabled: Boolean(selected) && !showTests,
   })
   const scopeById = new Map(baseline?.manifest.requirements.map((item) => [item.version_id, item]))
@@ -59,13 +60,17 @@ export default function ArchitectureTracePage({ showTests = false }) {
   const resultPath = `${path}/${selected?.id}/test-results`
   const results = useQuery({
     queryKey: resultKey,
-    queryFn: () => api.get(resultPath),
+    queryFn: ({ signal }) => api.get(resultPath, { signal }),
     enabled: Boolean(selected) && showTests,
   })
   const record = useMutation({
+    /** @param {{id: string, outcome: string}} input */
     mutationFn: ({ id, outcome }) => api.put(`${resultPath}/${id}`, { outcome }),
     onSuccess: (_, { id, outcome }) => {
-      queryClient.setQueryData(resultKey, (current) => ({ ...current, [id]: outcome }))
+      queryClient.setQueryData(
+        resultKey,
+        /** @param {Record<string, string>} current */ (current) => ({ ...current, [id]: outcome }),
+      )
     },
   })
   const testColumns = [

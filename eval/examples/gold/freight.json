@@ -1,0 +1,140 @@
+{
+  "title": "Delivery exceptions",
+  "intake": {
+    "explicit": [
+      "A driver must be able to flag an unreadable delivery address.",
+      "Our dispatcher shall confirm a corrected address.",
+      "The dispatcher can add the parcel to the next route.",
+      "The system must export a dated CSV of delivery exceptions activity for the coordinator."
+    ],
+    "open_questions": [
+      "How many attempts precede a return?",
+      "Who can review a correction after the weekly export?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The dispatcher must confirm a corrected address as needed.",
+        "criterion": null
+      },
+      {
+        "text": "A driver must be able to flag an unreadable delivery address.",
+        "criterion": "After the driver selects the option to flag an unreadable delivery address, Driver app shows one dated entry with the correct reference."
+      },
+      {
+        "text": "Export activity within TBD minutes of a request.",
+        "criterion": "Time the download."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "as needed"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The dispatcher must confirm a corrected address as needed."
+      },
+      {
+        "requirement": 3,
+        "type": "completeness",
+        "span": "TBD"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Driver",
+        "action": "flag an unreadable delivery address",
+        "source": "A driver must be able to flag an unreadable delivery address.",
+        "kind": "task",
+        "component": "Driver app",
+        "record": "request",
+        "rule": "Allow the driver to flag an unreadable delivery address once per reference.",
+        "acceptance_check": "After the driver selects the option to flag an unreadable delivery address, Driver app shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Dispatcher",
+        "action": "confirm a corrected address",
+        "source": "Our dispatcher shall confirm a corrected address.",
+        "kind": "task",
+        "component": "Address desk",
+        "record": "decision",
+        "rule": "Allow the dispatcher to confirm a corrected address once per reference.",
+        "acceptance_check": "After the dispatcher selects the option to confirm a corrected address, Address desk shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Dispatcher",
+        "action": "add the parcel to the next route",
+        "source": "The dispatcher can add the parcel to the next route.",
+        "kind": "task",
+        "component": "Route planner",
+        "record": "completion",
+        "rule": "Allow the dispatcher to add the parcel to the next route once per reference.",
+        "acceptance_check": "After the dispatcher selects the option to add the parcel to the next route, Route planner shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of delivery exceptions activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Driver app",
+      "Address desk",
+      "Route planner"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Driver app"
+      ],
+      [
+        "REQ-002",
+        "Address desk"
+      ],
+      [
+        "REQ-003",
+        "Route planner"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-001",
+      "text": "The driver must obtain reviewer confirmation before attempting to flag an unreadable delivery address.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Driver app",
+        "Address desk",
+        "Route planner"
+      ],
+      "expected_tests": [
+        "Verify REQ-001"
+      ]
+    }
+  }
+}

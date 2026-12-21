@@ -1,0 +1,138 @@
+{
+  "title": "Recording studio bookings",
+  "intake": {
+    "explicit": [
+      "A musician must be able to request a rehearsal slot.",
+      "Our engineer shall confirm the requested equipment list.",
+      "The engineer needs to block a setup interval before the session.",
+      "The system must export a dated CSV of recording studio bookings activity for the coordinator."
+    ],
+    "open_questions": [
+      "How long is the minimum setup interval?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The engineer must confirm the requested equipment list promptly.",
+        "criterion": null
+      },
+      {
+        "text": "A musician must be able to request a rehearsal slot.",
+        "criterion": "After the musician selects the option to request a rehearsal slot, Session planner shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the equipment checklist entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "promptly"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The engineer must confirm the requested equipment list promptly."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the equipment checklist entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Musician",
+        "action": "request a rehearsal slot",
+        "source": "A musician must be able to request a rehearsal slot.",
+        "kind": "task",
+        "component": "Session planner",
+        "record": "request",
+        "rule": "Allow the musician to request a rehearsal slot once per reference.",
+        "acceptance_check": "After the musician selects the option to request a rehearsal slot, Session planner shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Engineer",
+        "action": "confirm the requested equipment list",
+        "source": "Our engineer shall confirm the requested equipment list.",
+        "kind": "task",
+        "component": "Equipment checklist",
+        "record": "decision",
+        "rule": "Allow the engineer to confirm the requested equipment list once per reference.",
+        "acceptance_check": "After the engineer selects the option to confirm the requested equipment list, Equipment checklist shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Engineer",
+        "action": "block a setup interval before the session",
+        "source": "The engineer needs to block a setup interval before the session.",
+        "kind": "task",
+        "component": "Studio calendar",
+        "record": "completion",
+        "rule": "Allow the engineer to block a setup interval before the session once per reference.",
+        "acceptance_check": "After the engineer selects the option to block a setup interval before the session, Studio calendar shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of recording studio bookings activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Session planner",
+      "Equipment checklist",
+      "Studio calendar"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Session planner"
+      ],
+      [
+        "REQ-002",
+        "Equipment checklist"
+      ],
+      [
+        "REQ-003",
+        "Studio calendar"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "The engineer must obtain reviewer confirmation before attempting to confirm the requested equipment list.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Equipment checklist",
+        "Studio calendar"
+      ],
+      "expected_tests": [
+        "Verify REQ-002"
+      ]
+    }
+  }
+}

@@ -1,6 +1,10 @@
 import { useState } from 'react'
 
-export default function PasswordInput({ id, toggleSubject = 'password', ...inputProps }) {
+export default function PasswordInput({
+  id = undefined,
+  toggleSubject = 'password',
+  ...inputProps
+}) {
   const [visible, setVisible] = useState(false)
 
   return (

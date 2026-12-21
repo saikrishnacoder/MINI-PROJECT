@@ -6,6 +6,7 @@ import { api, saveSession } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
+import { emailError, passwordError } from '../lib/authValidation.js'
 import useFieldErrors from '../hooks/useFieldErrors.js'
 import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
 import { invitationAfterAuth, workspaceAfterAuth } from '../lib/invitation.js'
@@ -35,9 +36,11 @@ export default function LoginPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const nextErrors = {}
-    if (!email.trim()) nextErrors.email = 'Enter your email address.'
-    if (!password) nextErrors.password = 'Enter your password.'
+    const nextErrors = /** @type {Record<string, string>} */ ({})
+    const invalidEmail = emailError(email)
+    const invalidPassword = passwordError(password)
+    if (invalidEmail) nextErrors.email = invalidEmail
+    if (invalidPassword) nextErrors.password = invalidPassword
     setErrors(nextErrors)
     setFormError('')
     if (Object.keys(nextErrors).length > 0) return

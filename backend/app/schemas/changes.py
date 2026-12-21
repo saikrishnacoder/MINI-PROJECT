@@ -110,6 +110,7 @@ class UpdateChange(BaseModel):
 
     expected_revision: int = Field(ge=1)
     architecture_revision_id: uuid.UUID
+    redraft_baseline_id: uuid.UUID | None = None
     proposal: ChangeProposal
 
 

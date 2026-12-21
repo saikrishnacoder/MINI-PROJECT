@@ -7,9 +7,9 @@ export default function PrototypePlayer({
   model,
   scope = [],
   components = [],
-  initialScreenId,
-  onFlagIssue,
-  onRetest,
+  initialScreenId = undefined,
+  onFlagIssue = undefined,
+  onRetest = undefined,
   showCoverage = true,
 }) {
   const [visits, setVisits] = useState(() => [
@@ -32,7 +32,8 @@ export default function PrototypePlayer({
 
   function navigate(event) {
     event.preventDefault()
-    const target = event.nativeEvent.submitter?.value
+    const target =
+      event.nativeEvent instanceof SubmitEvent && event.nativeEvent.submitter?.getAttribute('value')
     if (target) setVisits((current) => [...current, { id: target, values: {} }])
   }
 

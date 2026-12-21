@@ -102,7 +102,8 @@ function chooseKind(action) {
   return chosen
 }
 
-export function designTrial({ title, brief, trial }) {
+export function designTrial({ title, brief, trial = undefined }) {
+  /** @type {Array<{actor: string, action: string, source: string, category?: ReturnType<typeof chooseKind>}>} */
   const candidates = extractSteps(brief)
   const users = compact(trial?.users ?? '', 180)
   const firstTask = compact(trial?.task ?? '')

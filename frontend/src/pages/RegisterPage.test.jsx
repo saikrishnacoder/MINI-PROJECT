@@ -66,6 +66,20 @@ describe('registration journey', () => {
     vi.unstubAllGlobals()
   })
 
+  it('offers sign-in recovery after registration succeeds but session creation fails', async () => {
+    fetch
+      .mockResolvedValueOnce(jsonResponse(201, { email: 'new@example.com' }))
+      .mockResolvedValueOnce(jsonResponse(503, { detail: 'Please retry later.' }))
+    const user = userEvent.setup()
+    renderApp()
+    await fillRegistration(user, { password: 'test-pass', confirm: 'test-pass' })
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your account was created')
+    expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull()
+    await user.click(screen.getByRole('link', { name: 'Sign in' }))
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
   it('registers, signs in automatically and lands on the empty project table', async () => {
     mockRegisterAndLogin()
     const user = userEvent.setup()

@@ -43,7 +43,7 @@
   font-family: 'Bricolage Grotesque Variable', var(--font-text);
 }
 
-.product-experience a:not(.experience-action) {
+.product-experience :where(a:not(.experience-action, .button, .ui-button)) {
   color: inherit;
 }
 
@@ -72,7 +72,7 @@
   gap: clamp(0.65rem, 2vw, 1.8rem);
 }
 
-.experience-menu-toggle {
+.product-experience-nav .experience-menu-toggle {
   display: none;
 }
 
@@ -342,8 +342,18 @@
   visibility: hidden;
 }
 
+/* Reserve the same space before and after the media query hook runs. */
+.waitlist-preview-slot {
+  display: none;
+}
+@media (min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .waitlist-preview-slot {
+    display: block;
+    height: clamp(12rem, 17vw, 15rem);
+  }
+}
 .waitlist-preview-graph {
-  height: clamp(12rem, 17vw, 15rem);
+  height: 100%;
   border: 1px solid var(--experience-line);
   pointer-events: none;
 }
@@ -916,7 +926,7 @@
     justify-content: end;
     gap: 0.4rem;
   }
-  .experience-menu-toggle {
+  .product-experience-nav .experience-menu-toggle {
     display: inline-flex;
   }
   .product-experience-nav .experience-action {

@@ -1,0 +1,139 @@
+{
+  "title": "Maintenance requests",
+  "intake": {
+    "explicit": [
+      "A tenant must be able to report a leak with a unit number.",
+      "Our caretaker shall group related reports under one visit.",
+      "The caretaker can record the completion time for each repair.",
+      "The system must export a dated CSV of maintenance requests activity for the coordinator."
+    ],
+    "open_questions": [
+      "Who confirms access to an empty unit?",
+      "Who can review a correction after the weekly export?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The caretaker must group related reports under one visit easily.",
+        "criterion": null
+      },
+      {
+        "text": "A tenant must be able to report a leak with a unit number.",
+        "criterion": "After the tenant selects the option to report a leak with a unit number, Service desk shows one dated entry with the correct reference."
+      },
+      {
+        "text": "Export activity within TBD minutes of a request.",
+        "criterion": "Time the download."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "easily"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The caretaker must group related reports under one visit easily."
+      },
+      {
+        "requirement": 3,
+        "type": "completeness",
+        "span": "TBD"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Tenant",
+        "action": "report a leak with a unit number",
+        "source": "A tenant must be able to report a leak with a unit number.",
+        "kind": "task",
+        "component": "Service desk",
+        "record": "request",
+        "rule": "Allow the tenant to report a leak with a unit number once per reference.",
+        "acceptance_check": "After the tenant selects the option to report a leak with a unit number, Service desk shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Caretaker",
+        "action": "group related reports under one visit",
+        "source": "Our caretaker shall group related reports under one visit.",
+        "kind": "task",
+        "component": "Visit planner",
+        "record": "decision",
+        "rule": "Allow the caretaker to group related reports under one visit once per reference.",
+        "acceptance_check": "After the caretaker selects the option to group related reports under one visit, Visit planner shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Caretaker",
+        "action": "record the completion time for each repair",
+        "source": "The caretaker can record the completion time for each repair.",
+        "kind": "task",
+        "component": "Repair log",
+        "record": "completion",
+        "rule": "Allow the caretaker to record the completion time for each repair once per reference.",
+        "acceptance_check": "After the caretaker selects the option to record the completion time for each repair, Repair log shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of maintenance requests activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Service desk",
+      "Visit planner",
+      "Repair log"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Service desk"
+      ],
+      [
+        "REQ-002",
+        "Visit planner"
+      ],
+      [
+        "REQ-003",
+        "Repair log"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "The caretaker must obtain reviewer confirmation before attempting to group related reports under one visit.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Visit planner",
+        "Repair log"
+      ],
+      "expected_tests": [
+        "Verify REQ-002"
+      ]
+    }
+  }
+}

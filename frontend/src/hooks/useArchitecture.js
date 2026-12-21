@@ -10,7 +10,7 @@ export default function useArchitecture({ latestOnly = false } = {}) {
   const path = `/projects/${projectId}/architecture/revisions`
   const baselines = useQuery({
     queryKey: ['baselines', projectId],
-    queryFn: () => api.get(`/projects/${projectId}/baselines`),
+    queryFn: ({ signal }) => api.get(`/projects/${projectId}/baselines`, { signal }),
     select: (data) => data.filter((item) => item.manifest && item.sealed_by_id),
   })
   const baseline = selection.has('baseline')
@@ -19,7 +19,7 @@ export default function useArchitecture({ latestOnly = false } = {}) {
   const revisionsKey = ['architecture-revisions', projectId, baseline?.id]
   const revisions = useQuery({
     queryKey: revisionsKey,
-    queryFn: () => api.get(`${path}?baseline_id=${baseline.id}`),
+    queryFn: ({ signal }) => api.get(`${path}?baseline_id=${baseline.id}`, { signal }),
     enabled: Boolean(baseline),
   })
   const latest = revisions.data?.[0]
@@ -29,7 +29,7 @@ export default function useArchitecture({ latestOnly = false } = {}) {
       : latest
   const revision = useQuery({
     queryKey: ['architecture-revision', projectId, selected?.id],
-    queryFn: () => api.get(`${path}/${selected.id}`),
+    queryFn: ({ signal }) => api.get(`${path}/${selected.id}`, { signal }),
     enabled: Boolean(selected),
     staleTime: Infinity,
   })

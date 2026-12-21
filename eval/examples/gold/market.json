@@ -1,0 +1,138 @@
+{
+  "title": "Farm produce orders",
+  "intake": {
+    "explicit": [
+      "A buyer must be able to submit a crate order by variety.",
+      "Our vendor shall record the actual packed weight.",
+      "The vendor needs to issue a receipt using the measured weight.",
+      "The system must export a dated CSV of farm produce orders activity for the coordinator."
+    ],
+    "open_questions": [
+      "Are partial crates acceptable?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The vendor must record the actual packed weight without delay.",
+        "criterion": null
+      },
+      {
+        "text": "A buyer must be able to submit a crate order by variety.",
+        "criterion": "After the buyer selects the option to submit a crate order by variety, Order basket shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the packing log entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "without delay"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The vendor must record the actual packed weight without delay."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the packing log entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Buyer",
+        "action": "submit a crate order by variety",
+        "source": "A buyer must be able to submit a crate order by variety.",
+        "kind": "task",
+        "component": "Order basket",
+        "record": "request",
+        "rule": "Allow the buyer to submit a crate order by variety once per reference.",
+        "acceptance_check": "After the buyer selects the option to submit a crate order by variety, Order basket shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Vendor",
+        "action": "record the actual packed weight",
+        "source": "Our vendor shall record the actual packed weight.",
+        "kind": "task",
+        "component": "Packing log",
+        "record": "decision",
+        "rule": "Allow the vendor to record the actual packed weight once per reference.",
+        "acceptance_check": "After the vendor selects the option to record the actual packed weight, Packing log shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Vendor",
+        "action": "issue a receipt using the measured weight",
+        "source": "The vendor needs to issue a receipt using the measured weight.",
+        "kind": "task",
+        "component": "Receipt service",
+        "record": "completion",
+        "rule": "Allow the vendor to issue a receipt using the measured weight once per reference.",
+        "acceptance_check": "After the vendor selects the option to issue a receipt using the measured weight, Receipt service shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of farm produce orders activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Order basket",
+      "Packing log",
+      "Receipt service"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Order basket"
+      ],
+      [
+        "REQ-002",
+        "Packing log"
+      ],
+      [
+        "REQ-003",
+        "Receipt service"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "The vendor must obtain reviewer confirmation before attempting to record the actual packed weight.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Packing log",
+        "Receipt service"
+      ],
+      "expected_tests": [
+        "Verify REQ-002"
+      ]
+    }
+  }
+}

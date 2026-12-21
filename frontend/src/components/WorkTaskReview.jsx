@@ -44,6 +44,7 @@ export default function WorkTaskReview({
     onSuccess: onSaved,
   })
   const review = useMutation({
+    /** @param {ApiModels['ReviewTask']['decision']} decision */
     mutationFn: (decision) =>
       api.post(`${path}/review`, {
         expected_revision: task.revision,
@@ -125,7 +126,9 @@ export default function WorkTaskReview({
             className="stack"
             onSubmit={(event) => {
               event.preventDefault()
-              const decision = event.nativeEvent.submitter?.value
+              const decision =
+                event.nativeEvent instanceof SubmitEvent &&
+                event.nativeEvent.submitter?.getAttribute('value')
               if (review.isPending) return
               if (decision === 'approved' && canApprove) review.mutate(decision)
               if (decision === 'changes_requested' && note.trim()) review.mutate(decision)

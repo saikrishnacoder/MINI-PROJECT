@@ -1,0 +1,138 @@
+{
+  "title": "Clinic check-in",
+  "intake": {
+    "explicit": [
+      "A visitor must be able to check in with a booking code.",
+      "Our receptionist shall assign a numbered queue ticket.",
+      "The receptionist needs to call the next ticket without announcing a name.",
+      "The system must export a dated CSV of clinic check-in activity for the coordinator."
+    ],
+    "open_questions": [
+      "Do late arrivals keep their place?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The receptionist must assign a numbered queue ticket easily.",
+        "criterion": null
+      },
+      {
+        "text": "A visitor must be able to check in with a booking code.",
+        "criterion": "After the visitor selects the option to check in with a booking code, Arrival kiosk shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the queue manager entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "easily"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The receptionist must assign a numbered queue ticket easily."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the queue manager entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Visitor",
+        "action": "check in with a booking code",
+        "source": "A visitor must be able to check in with a booking code.",
+        "kind": "task",
+        "component": "Arrival kiosk",
+        "record": "request",
+        "rule": "Allow the visitor to check in with a booking code once per reference.",
+        "acceptance_check": "After the visitor selects the option to check in with a booking code, Arrival kiosk shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Receptionist",
+        "action": "assign a numbered queue ticket",
+        "source": "Our receptionist shall assign a numbered queue ticket.",
+        "kind": "task",
+        "component": "Queue manager",
+        "record": "decision",
+        "rule": "Allow the receptionist to assign a numbered queue ticket once per reference.",
+        "acceptance_check": "After the receptionist selects the option to assign a numbered queue ticket, Queue manager shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Receptionist",
+        "action": "call the next ticket without announcing a name",
+        "source": "The receptionist needs to call the next ticket without announcing a name.",
+        "kind": "task",
+        "component": "Waiting room display",
+        "record": "completion",
+        "rule": "Allow the receptionist to call the next ticket without announcing a name once per reference.",
+        "acceptance_check": "After the receptionist selects the option to call the next ticket without announcing a name, Waiting room display shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of clinic check-in activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Arrival kiosk",
+      "Queue manager",
+      "Waiting room display"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Arrival kiosk"
+      ],
+      [
+        "REQ-002",
+        "Queue manager"
+      ],
+      [
+        "REQ-003",
+        "Waiting room display"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "The receptionist must obtain reviewer confirmation before attempting to assign a numbered queue ticket.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Queue manager",
+        "Waiting room display"
+      ],
+      "expected_tests": [
+        "Verify REQ-002"
+      ]
+    }
+  }
+}

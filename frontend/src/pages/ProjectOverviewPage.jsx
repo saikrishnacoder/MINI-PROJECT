@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useOutletContext } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
@@ -10,7 +11,7 @@ import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 function DeveloperHome({ project }) {
   const plan = useQuery({
     queryKey: ['work-plan', project.id, null],
-    queryFn: () => api.get(`/projects/${project.id}/work-plan`),
+    queryFn: ({ signal }) => api.get(`/projects/${project.id}/work-plan`, { signal }),
     select: (data) =>
       data.selected?.tasks.filter(({ assignee_id }) => assignee_id === data.current_user_id) ?? [],
   })
@@ -43,7 +44,7 @@ function DeveloperHome({ project }) {
 }
 
 export default function ProjectOverviewPage() {
-  const project = useOutletContext()
+  const project = useProject()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const reviewPath = `../requirements${prototypeSetupSearch()}`

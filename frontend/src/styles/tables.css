@@ -136,3 +136,25 @@
   border-color: var(--danger);
   color: var(--danger);
 }
+
+.table-section,
+.table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.table-wrap {
+  scrollbar-color: var(--border-strong) var(--surface-muted);
+}
+.table-section > .note {
+  margin-bottom: var(--space-2);
+}
+@media (max-width: 680px) {
+  .data-table th:first-child,
+  .data-table td:first-child {
+    max-width: 40vw;
+    overflow-wrap: anywhere;
+  }
+  .data-table .sort-button {
+    min-height: 44px;
+  }
+}

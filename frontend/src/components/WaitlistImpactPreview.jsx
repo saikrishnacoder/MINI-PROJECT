@@ -23,6 +23,7 @@ const groups = [
 ]
 
 export default function WaitlistImpactPreview() {
+  const [exploring, setExploring] = useState(false)
   const [shortened, setShortened] = useState(false)
   const showGraph = useMedia(
     '(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
@@ -37,18 +38,26 @@ export default function WaitlistImpactPreview() {
       aria-labelledby="waitlist-preview-title"
     >
       <h2 id="waitlist-preview-title">Change the waitlist hold</h2>
-      <WaitlistHoldOptions shortened={shortened} onChange={setShortened} />
-      {showGraph && (
-        <SampleImpactGraph
-          className="sample-graph waitlist-preview-graph"
-          workflow={workflow}
-          impact={shortened ? impact : approvedImpact}
-          selected={hold.id}
-          stepDuration={330}
-          show3D
-          version={shortened ? 'proposed' : 'approved'}
-        />
-      )}
+      <WaitlistHoldOptions
+        shortened={shortened}
+        onChange={(value) => {
+          setExploring(true)
+          setShortened(value)
+        }}
+      />
+      <div className="waitlist-preview-slot">
+        {showGraph && (
+          <SampleImpactGraph
+            className="sample-graph waitlist-preview-graph"
+            workflow={workflow}
+            impact={shortened ? impact : approvedImpact}
+            selected={hold.id}
+            stepDuration={330}
+            show3D={exploring}
+            version={shortened ? 'proposed' : 'approved'}
+          />
+        )}
+      </div>
       <ol className="waitlist-preview-trace" aria-label="Waitlist impact trace" role="list">
         {groups.map(({ kind, label, Icon, nodes }, index) => (
           <li key={kind} data-affected={shortened} style={{ '--trace-delay': `${index * 140}ms` }}>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 export default function useFieldErrors() {
   const formRef = useRef(null)
-  const [errors, setErrors] = useState({})
+  const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}))
 
   useEffect(() => {
     if (Object.keys(errors).length) {

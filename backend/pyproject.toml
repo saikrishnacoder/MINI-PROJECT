@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Tenor API"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi",
+    "fastapi>=0.121.1",
     "uvicorn[standard]",
     "pydantic[email]",
     "pydantic-settings",
@@ -17,6 +17,9 @@ dependencies = [
     "httpx",
     "tenacity",
 ]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "python-dotenv"]
 
 [tool.ruff]
 line-length = 100

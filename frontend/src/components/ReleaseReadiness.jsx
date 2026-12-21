@@ -42,7 +42,10 @@ export default function ReleaseReadiness({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const path = `/projects/${projectId}/releases`
-  const records = useQuery({ queryKey: ['releases', projectId], queryFn: () => api.get(path) })
+  const records = useQuery({
+    queryKey: ['releases', projectId],
+    queryFn: ({ signal }) => api.get(path, { signal }),
+  })
   const signed = records.data?.find((record) => record.plan_id === planId)
   const [pendingPlan, setPendingPlan] = useState(null)
   const [summary, setSummary] = useState('')
@@ -50,10 +53,13 @@ export default function ReleaseReadiness({
     mutationFn: () => api.post(path, { expected_plan_id: pendingPlan, summary: summary.trim() }),
     onSuccess: (record) => {
       queryClient.setQueryData(['release', projectId, record.id], record)
-      queryClient.setQueryData(['releases', projectId], (current = []) => [
-        record,
-        ...current.filter(({ id }) => id !== record.id),
-      ])
+      queryClient.setQueryData(
+        ['releases', projectId],
+        /** @param {ApiModels['ReleaseSummary'][]} current */ (current = []) => [
+          record,
+          ...current.filter(({ id }) => id !== record.id),
+        ],
+      )
       setPendingPlan(null)
       void queryClient.invalidateQueries({ queryKey: ['project', projectId] })
       void queryClient.invalidateQueries({ queryKey: ['projects'] })

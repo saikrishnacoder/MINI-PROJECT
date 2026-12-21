@@ -1,0 +1,137 @@
+{
+  "title": "Room turnover",
+  "intake": {
+    "explicit": [
+      "A housekeeper must be able to submit a room cleaning checklist.",
+      "Our supervisor shall record an inspection result.",
+      "The supervisor needs to release a passed room to reception.",
+      "The system must export a dated CSV of room turnover activity for the coordinator."
+    ],
+    "open_questions": [
+      "Who can reopen a room after inspection?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The supervisor must record an inspection result quickly.",
+        "criterion": null
+      },
+      {
+        "text": "A housekeeper must be able to submit a room cleaning checklist.",
+        "criterion": "After the housekeeper selects the option to submit a room cleaning checklist, Cleaning log shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the inspection desk entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "quickly"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The supervisor must record an inspection result quickly."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the inspection desk entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Housekeeper",
+        "action": "submit a room cleaning checklist",
+        "source": "A housekeeper must be able to submit a room cleaning checklist.",
+        "kind": "task",
+        "component": "Cleaning log",
+        "record": "request",
+        "rule": "Allow the housekeeper to submit a room cleaning checklist once per reference.",
+        "acceptance_check": "After the housekeeper selects the option to submit a room cleaning checklist, Cleaning log shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Supervisor",
+        "action": "record an inspection result",
+        "source": "Our supervisor shall record an inspection result.",
+        "kind": "task",
+        "component": "Inspection desk",
+        "record": "decision",
+        "rule": "Allow the supervisor to record an inspection result once per reference.",
+        "acceptance_check": "After the supervisor selects the option to record an inspection result, Inspection desk shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Supervisor",
+        "action": "release a passed room to reception",
+        "source": "The supervisor needs to release a passed room to reception.",
+        "kind": "task",
+        "component": "Availability board",
+        "record": "completion",
+        "rule": "Allow the supervisor to release a passed room to reception once per reference.",
+        "acceptance_check": "After the supervisor selects the option to release a passed room to reception, Availability board shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of room turnover activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Cleaning log",
+      "Inspection desk",
+      "Availability board"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Cleaning log"
+      ],
+      [
+        "REQ-002",
+        "Inspection desk"
+      ],
+      [
+        "REQ-003",
+        "Availability board"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-003",
+      "text": "The supervisor must obtain reviewer confirmation before attempting to release a passed room to reception.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Availability board"
+      ],
+      "expected_tests": [
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

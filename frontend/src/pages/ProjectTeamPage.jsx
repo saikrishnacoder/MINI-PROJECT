@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useOutletContext } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
@@ -15,18 +15,19 @@ const roles = {
 }
 
 export default function ProjectTeamPage() {
-  const project = useOutletContext()
+  const project = useProject()
   const path = '/projects/' + project.id
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('editor')
   const team = useQuery({
     queryKey: ['project-team', project.id],
-    queryFn: () => api.get(path + '/team'),
+    queryFn: ({ signal }) => api.get(path + '/team', { signal }),
   })
   const invitation = useMutation({
     mutationFn: () => api.post(path + '/invitations', { email: email.trim(), role }),
   })
   const changeRole = useMutation({
+    /** @param {{id: string, nextRole: string}} input */
     mutationFn: ({ id, nextRole }) => api.patch(`${path}/team/${id}`, { role: nextRole }),
     onSuccess: () => team.refetch(),
   })
@@ -53,7 +54,11 @@ export default function ProjectTeamPage() {
                   onSubmit={(event) => {
                     event.preventDefault()
                     const nextRole = new FormData(event.currentTarget).get('role')
-                    if (nextRole !== member.role && !changeRole.isPending)
+                    if (
+                      typeof nextRole === 'string' &&
+                      nextRole !== member.role &&
+                      !changeRole.isPending
+                    )
                       changeRole.mutate({ id: member.user_id, nextRole })
                   }}
                 >
@@ -71,7 +76,12 @@ export default function ProjectTeamPage() {
                         ))}
                     </select>
                   </FormField>
-                  <button className="button" type="submit" aria-disabled={changeRole.isPending}>
+                  <button
+                    className="button"
+                    type="submit"
+                    aria-label={`Save role for ${member.full_name || member.email}`}
+                    aria-disabled={changeRole.isPending}
+                  >
                     Save role
                   </button>
                 </form>

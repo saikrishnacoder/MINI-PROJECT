@@ -22,6 +22,7 @@ function SharedFlow({ token }) {
     retry: false,
   })
   const feedback = useMutation({
+    /** @param {Pick<ApiModels['ReportPrototypeIssue'], 'title'|'description'>} details */
     mutationFn: (details) =>
       api.post('/prototype-preview/feedback', { ...details, token, screen_id: screen.id }, guest),
     onSuccess: () => {

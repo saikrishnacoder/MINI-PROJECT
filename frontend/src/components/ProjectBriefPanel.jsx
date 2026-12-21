@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import { projectBriefLimit } from '../lib/projectStart.js'
+import useFieldErrors from '../hooks/useFieldErrors.js'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import FormField from './FormField.jsx'
 import StatusLabel from './StatusLabel.jsx'
 
@@ -11,11 +13,13 @@ export default function ProjectBriefPanel({ project }) {
   const [editing, setEditing] = useState(false)
   const [brief, setBrief] = useState(project.description ?? '')
   const [title, setTitle] = useState(project.title)
+  const { formRef, errors, setErrors } = useFieldErrors()
+  useUnsavedChanges(editing && (title !== project.title || brief !== (project.description ?? '')))
   const queryClient = useQueryClient()
   const path = '/projects/' + project.id
   const openQuestions = useQuery({
     queryKey: ['clarifications', project.id, null],
-    queryFn: () => api.get(path + '/clarifications'),
+    queryFn: ({ signal }) => api.get(path + '/clarifications', { signal }),
     select: (questions) => questions.filter(({ status }) => status === 'open'),
   })
   const save = useMutation({
@@ -52,25 +56,33 @@ export default function ProjectBriefPanel({ project }) {
       </ol>
       {editing ? (
         <form
+          ref={formRef}
+          noValidate
           className="stack"
           onSubmit={(event) => {
             event.preventDefault()
-            if (!save.isPending && title.trim() && brief.trim()) save.mutate()
+            const issues = /** @type {Record<string, string>} */ ({})
+            if (!title.trim()) issues.title = 'Enter a project name.'
+            if (!brief.trim()) issues.brief = 'Enter a project brief.'
+            setErrors(issues)
+            if (!save.isPending && !Object.keys(issues).length) save.mutate()
           }}
         >
-          <FormField id="workspace-brief-title" label="Project name">
+          <FormField id="workspace-brief-title" error={errors.title} label="Project name">
             <input
               className="field-control"
               value={title}
+              disabled={save.isPending}
               required
               maxLength={200}
               onChange={(event) => setTitle(event.target.value)}
             />
           </FormField>
-          <FormField id="workspace-brief-text" label="Project brief">
+          <FormField id="workspace-brief-text" error={errors.brief} label="Project brief">
             <textarea
               className="field-control"
               value={brief}
+              disabled={save.isPending}
               required
               rows={5}
               maxLength={projectBriefLimit}
@@ -81,7 +93,12 @@ export default function ProjectBriefPanel({ project }) {
             <button className="button button--primary" type="submit" aria-disabled={save.isPending}>
               Save brief
             </button>
-            <button className="button" type="button" onClick={() => setEditing(false)}>
+            <button
+              className="button"
+              type="button"
+              disabled={save.isPending}
+              onClick={() => setEditing(false)}
+            >
               Cancel
             </button>
           </div>
@@ -97,6 +114,7 @@ export default function ProjectBriefPanel({ project }) {
               className="button"
               type="button"
               onClick={() => {
+                setErrors({})
                 save.reset()
                 setBrief(project.description ?? '')
                 setTitle(project.title)

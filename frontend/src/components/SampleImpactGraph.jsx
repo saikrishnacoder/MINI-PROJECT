@@ -1,7 +1,10 @@
 import { lazy, Suspense } from 'react'
+import useSceneVisibility from '../hooks/useSceneVisibility.js'
 
 const Scene = lazy(() =>
-  import('../three/SampleImpactScene.jsx').catch(() => ({ default: () => null })),
+  import('../three/SampleImpactScene.jsx').catch(() => ({
+    default: /** @type {typeof import('../three/SampleImpactScene.jsx').default} */ (() => null),
+  })),
 )
 const columns = { requirement: 91, component: 310, test: 529 }
 
@@ -75,22 +78,24 @@ export default function SampleImpactGraph({
   workflow,
   impact,
   selected,
-  onSelect,
+  onSelect = undefined,
   playing = false,
   show3D,
   version,
   stepDuration = 480,
   className = 'sample-graph',
 }) {
+  const scene = useSceneVisibility(show3D)
   const sceneProps = { workflow, impact, selected, onSelect, stepDuration }
   return (
     <div
+      ref={scene.ref}
       className={className}
       aria-hidden={onSelect ? undefined : true}
       style={{ '--packet-duration': `${stepDuration}ms` }}
     >
       <StaticMap key={version} {...sceneProps} />
-      {show3D && (
+      {scene.load && (
         <Suspense fallback={null}>
           <Scene {...sceneProps} playing={playing} />
         </Suspense>

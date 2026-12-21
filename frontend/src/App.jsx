@@ -1,5 +1,3 @@
-import { domAnimation, LazyMotion } from 'motion/react'
-
 import UnsavedChanges from './components/UnsavedChanges.jsx'
 import AppRoutes from './routes/AppRoutes.jsx'
 import RouteMetadata from './routes/RouteMetadata.jsx'
@@ -11,7 +9,7 @@ import RouteMetadata from './routes/RouteMetadata.jsx'
  */
 export default function App() {
   return (
-    <LazyMotion features={domAnimation} strict>
+    <>
       <a
         className="skip-link"
         href="#main-content"
@@ -28,6 +26,6 @@ export default function App() {
       <UnsavedChanges>
         <AppRoutes />
       </UnsavedChanges>
-    </LazyMotion>
+    </>
   )
 }

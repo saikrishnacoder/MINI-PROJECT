@@ -1,14 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Link,
-  NavLink,
-  Outlet,
-  useMatch,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom'
+import { Link, NavLink, Outlet, useMatch, useParams, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
@@ -32,22 +24,26 @@ const amountFormat = new Intl.NumberFormat('en-IN', {
 export default function ProjectLayout() {
   const section = useMatch('/projects/:projectId/:section')?.params.section
   const hasInspector = section === 'requirements'
-  const [search] = useSearchParams()
+  const nav = useRef(null)
   const { projectId } = useParams()
-  const navigate = useNavigate()
+  const [search] = useSearchParams()
 
   const projectQuery = useQuery({
     queryKey: ['project', projectId],
-    queryFn: () => api.get(`/projects/${projectId}`),
+    queryFn: ({ signal }) => api.get(`/projects/${projectId}`, { signal }),
   })
 
-  useEffect(() => {
-    if (projectQuery.error?.status === 401) {
-      navigate('/login', { replace: true })
-    }
-  }, [projectQuery.error, navigate])
-
   const project = projectQuery.data
+  useEffect(() => {
+    const group = nav.current
+    const active = group?.querySelector('[aria-current="page"]')
+    if (!active || group.scrollWidth <= group.clientWidth) return
+    const item = active.getBoundingClientRect()
+    const bounds = group.getBoundingClientRect()
+    if (item.left < bounds.left || item.right > bounds.right) {
+      group.scrollLeft += item.left - bounds.left - (bounds.width - item.width) / 2
+    }
+  }, [section, project?.role])
 
   return (
     <div className="app-shell">
@@ -55,7 +51,7 @@ export default function ProjectLayout() {
         <TenorBrand className="sidebar-brand" to="/projects" label="Tenor projects" />
         <nav aria-label="Project sections">
           <p className="nav-label">Project sections</p>
-          <div className="nav-group">
+          <div className="nav-group" ref={nav}>
             {PROJECT_SECTIONS.filter(
               ({ slug }) => slug !== 'settings' || project?.role === 'owner',
             ).map((section) => (

@@ -101,6 +101,21 @@ describe('projects screen', () => {
     expect(listCalls).toBe(2)
   })
 
+  it.each([null, {}, { id: '' }])(
+    'retains the form if creation returns an unconfirmed project %j',
+    async (body) => {
+      fetch.mockResolvedValueOnce(projectPage([])).mockResolvedValueOnce(jsonResponse(201, body))
+      renderProjectsPage()
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('button', { name: 'New project' }))
+      await user.type(screen.getByLabelText('Title'), 'Keep this project')
+      await user.click(screen.getByRole('button', { name: 'Create project' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Check My projects')
+      expect(screen.getByLabelText('Title')).toHaveValue('Keep this project')
+      expect(fetch).toHaveBeenCalledTimes(2)
+    },
+  )
+
   it('blocks creation without a title', async () => {
     fetch.mockResolvedValueOnce(projectPage([]))
     const user = userEvent.setup()

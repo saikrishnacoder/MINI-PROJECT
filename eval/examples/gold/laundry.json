@@ -1,0 +1,139 @@
+{
+  "title": "Laundry collection",
+  "intake": {
+    "explicit": [
+      "A customer must be able to schedule a collection window.",
+      "Our courier shall scan the bag tag at pickup.",
+      "The courier can record a signed return handover.",
+      "The system must export a dated CSV of laundry collection activity for the coordinator."
+    ],
+    "open_questions": [
+      "Can reception sign on behalf of the customer?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The courier must scan the bag tag at pickup without delay.",
+        "criterion": null
+      },
+      {
+        "text": "A customer must be able to schedule a collection window.",
+        "criterion": "After the customer selects the option to schedule a collection window, Pickup calendar shows one dated entry with the correct reference."
+      },
+      {
+        "text": "Export activity within TBD minutes of a request.",
+        "criterion": "Time the download."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "without delay"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The courier must scan the bag tag at pickup without delay."
+      },
+      {
+        "requirement": 3,
+        "type": "completeness",
+        "span": "TBD"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Customer",
+        "action": "schedule a collection window",
+        "source": "A customer must be able to schedule a collection window.",
+        "kind": "task",
+        "component": "Pickup calendar",
+        "record": "request",
+        "rule": "Allow the customer to schedule a collection window once per reference.",
+        "acceptance_check": "After the customer selects the option to schedule a collection window, Pickup calendar shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Courier",
+        "action": "scan the bag tag at pickup",
+        "source": "Our courier shall scan the bag tag at pickup.",
+        "kind": "task",
+        "component": "Collection log",
+        "record": "decision",
+        "rule": "Allow the courier to scan the bag tag at pickup once per reference.",
+        "acceptance_check": "After the courier selects the option to scan the bag tag at pickup, Collection log shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Courier",
+        "action": "record a signed return handover",
+        "source": "The courier can record a signed return handover.",
+        "kind": "task",
+        "component": "Delivery log",
+        "record": "completion",
+        "rule": "Allow the courier to record a signed return handover once per reference.",
+        "acceptance_check": "After the courier selects the option to record a signed return handover, Delivery log shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of laundry collection activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Pickup calendar",
+      "Collection log",
+      "Delivery log"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Pickup calendar"
+      ],
+      [
+        "REQ-002",
+        "Collection log"
+      ],
+      [
+        "REQ-003",
+        "Delivery log"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-001",
+      "text": "The customer must obtain reviewer confirmation before attempting to schedule a collection window.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Pickup calendar",
+        "Collection log",
+        "Delivery log"
+      ],
+      "expected_tests": [
+        "Verify REQ-001"
+      ]
+    }
+  }
+}

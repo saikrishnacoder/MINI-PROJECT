@@ -1,9 +1,10 @@
 import PrivacyPage from '../pages/PrivacyPage.jsx'
-import { lazy, Suspense } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Navigate, Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
-import { api, getSessionEmail, saveSession } from '../api/client.js'
+import { sessionQuery, useSessionEmail } from '../hooks/useSession.js'
 import ErrorScreen from '../components/ErrorScreen.jsx'
 import { demoProjectPath } from '../lib/demoProject.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
@@ -60,17 +61,16 @@ const WORKSPACE_PAGES = {
  */
 function RequireAuth({ children }) {
   const location = useLocation()
-  const email = getSessionEmail()
-  const session = useQuery({
-    queryKey: ['session'],
-    enabled: !email,
-    retry: false,
-    queryFn: async () => {
-      const profile = await api.get('/auth/session')
-      saveSession(profile.email)
-      return profile
-    },
-  })
+  const email = useSessionEmail()
+  const client = useQueryClient()
+  const authenticated = useRef(Boolean(email))
+  const expired = authenticated.current && !email
+  const session = useQuery({ ...sessionQuery, enabled: !email && !expired })
+  useEffect(() => {
+    if (email) authenticated.current = true
+    if (expired) client.clear()
+  }, [client, email, expired])
+  if (expired) return <Navigate to="/login" replace state={{ from: location }} />
   if (email) return children
   if (session.isPending) return <PendingPage session />
   if (session.error?.status === 401) {
@@ -90,7 +90,8 @@ function RequireAuth({ children }) {
       </ErrorScreen>
     )
   }
-  return children
+  // Only a verified identity can open a workspace, even if a previous query is cached.
+  return <PendingPage session />
 }
 
 function PendingPage({ nested = false, session = false, label = 'Loading workspace…' }) {
@@ -115,7 +116,7 @@ function HomeEntry() {
 }
 
 function ProjectWorkspaceEntry() {
-  const project = useOutletContext()
+  const project = useProject()
   const landing = { editor: 'requirements', approver: 'baselines' }
   return <Navigate to={landing[project.role] ?? 'overview'} replace />
 }

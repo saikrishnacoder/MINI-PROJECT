@@ -7,10 +7,15 @@ import { UnsavedChangesContext } from '../hooks/useUnsavedChanges.js'
 function switchesRevision({ currentLocation, nextLocation, historyAction }) {
   const section = matchPath('/projects/:projectId/:section', currentLocation.pathname)?.params
     .section
-  if (section !== 'architecture' && section !== 'prototype') return false
-
   const current = new URLSearchParams(currentLocation.search)
   const next = new URLSearchParams(nextLocation.search)
+  // In-page editor controls have already checked for unsaved edits. Nav links and Back have not.
+  if (section === 'requirements' || section === 'changes') {
+    if (historyAction === 'PUSH' && nextLocation.state?.editorChecked) return false
+    const fields = section === 'changes' ? ['change', 'issue'] : ['requirement_id']
+    return fields.some((field) => current.get(field) !== next.get(field))
+  }
+  if (section !== 'architecture' && section !== 'prototype') return false
   const nextRevision = next.get('revision')
   if (
     section === 'architecture' &&

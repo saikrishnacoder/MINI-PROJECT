@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.architecture import ArchitectureRevision
@@ -19,7 +19,8 @@ TASK_BLOCKERS = {
 }
 
 
-def _issues(session: Session, project_id: uuid.UUID, baseline_id: uuid.UUID):
+def _open_issues(session: Session, project_id: uuid.UUID):
+    # The original revision identifies the evidence. Only a passing retest closes the issue.
     has_passed = (
         select(PrototypeRetest.id)
         .where(PrototypeRetest.issue_id == PrototypeIssue.id, PrototypeRetest.outcome == "passed")
@@ -35,15 +36,7 @@ def _issues(session: Session, project_id: uuid.UUID, baseline_id: uuid.UUID):
         .join(
             ArchitectureRevision, ArchitectureRevision.id == PrototypeIssue.architecture_revision_id
         )
-        .outerjoin(ChangeRequest, ChangeRequest.prototype_issue_id == PrototypeIssue.id)
-        .where(
-            ArchitectureRevision.project_id == project_id,
-            or_(
-                ArchitectureRevision.baseline_id == baseline_id,
-                ChangeRequest.result_baseline_id == baseline_id,
-            ),
-            ~has_passed,
-        )
+        .where(ArchitectureRevision.project_id == project_id, ~has_passed)
         .order_by(PrototypeIssue.created_at, PrototypeIssue.id)
     )
 
@@ -100,18 +93,17 @@ def assess(
                     target_id=change.id,
                 )
             )
-        for issue_id, title, issue_baseline_id, architecture_id in _issues(
-            session, project_id, baseline_id
-        ):
-            blockers.append(
-                ReleaseBlocker(
-                    kind="issue",
-                    message=f"Resolve prototype issue “{title}”.",
-                    target_id=issue_id,
-                    baseline_id=issue_baseline_id,
-                    architecture_revision_id=architecture_id,
-                )
+
+    for issue_id, title, issue_baseline_id, architecture_id in _open_issues(session, project_id):
+        blockers.append(
+            ReleaseBlocker(
+                kind="issue",
+                message=f"Resolve prototype issue “{title}”.",
+                target_id=issue_id,
+                baseline_id=issue_baseline_id,
+                architecture_revision_id=architecture_id,
             )
+        )
 
     tasks = plan.tasks if plan else []
     for task in tasks:

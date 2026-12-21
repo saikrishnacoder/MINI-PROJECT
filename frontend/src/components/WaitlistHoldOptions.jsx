@@ -2,7 +2,7 @@ import { useId } from 'react'
 
 import { waitlistRehearsal } from '../lib/sampleWorkflows.js'
 
-export default function WaitlistHoldOptions({ shortened, onChange, children }) {
+export default function WaitlistHoldOptions({ shortened, onChange, children = undefined }) {
   const id = useId()
   const { approvedMinutes, proposedMinutes } = waitlistRehearsal
 

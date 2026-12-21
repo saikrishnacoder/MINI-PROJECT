@@ -168,6 +168,7 @@ export default function ChangeProposalEditor({
   scope,
   onSave,
   onCancel,
+  onDirtyChange,
   saving,
   error,
   baselineVersion,
@@ -196,7 +197,7 @@ export default function ChangeProposalEditor({
   )
   const draft = JSON.stringify([title, rationale, includeEstimate, estimate, operations])
   const [originalDraft] = useState(draft)
-  useUnsavedChanges(draft !== originalDraft)
+  useUnsavedChanges(draft !== originalDraft, onDirtyChange)
 
   function submit(event) {
     event.preventDefault()
@@ -226,126 +227,128 @@ export default function ChangeProposalEditor({
 
   return (
     <form className="section-stack" onSubmit={submit}>
-      <section className="panel stack">
-        <h2>{proposal ? 'Edit change proposal' : 'New change proposal'}</h2>
-        <p className="note">
-          Source B{baselineVersion} · Architecture revision {architectureNumber}
-        </p>
-        <FormField id="change-title" label="Change title">
-          <input
-            className="field-control"
-            required
-            maxLength={160}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
+      <fieldset className="editor-fields" disabled={saving}>
+        <section className="panel stack">
+          <h2>{proposal ? 'Edit change proposal' : 'New change proposal'}</h2>
+          <p className="note">
+            Source B{baselineVersion} · Architecture revision {architectureNumber}
+          </p>
+          <FormField id="change-title" label="Change title">
+            <input
+              className="field-control"
+              required
+              maxLength={160}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </FormField>
+          <FormField id="change-rationale" label="Reason for change">
+            <textarea
+              className="field-control"
+              required
+              maxLength={4000}
+              value={rationale}
+              onChange={(event) => setRationale(event.target.value)}
+            />
+          </FormField>
+        </section>
+        {operations.map((item, index) => (
+          <OperationEditor
+            key={item.editorId}
+            item={item}
+            index={index}
+            scope={scope}
+            canRemove={operations.length > 1}
+            update={(changes) =>
+              setOperations((items) =>
+                items.map((entry) =>
+                  entry.editorId === item.editorId ? { ...entry, ...changes } : entry,
+                ),
+              )
+            }
+            remove={() =>
+              setOperations((items) => items.filter((entry) => entry.editorId !== item.editorId))
+            }
           />
-        </FormField>
-        <FormField id="change-rationale" label="Reason for change">
-          <textarea
-            className="field-control"
-            required
-            maxLength={4000}
-            value={rationale}
-            onChange={(event) => setRationale(event.target.value)}
-          />
-        </FormField>
-      </section>
-      {operations.map((item, index) => (
-        <OperationEditor
-          key={item.editorId}
-          item={item}
-          index={index}
-          scope={scope}
-          canRemove={operations.length > 1}
-          update={(changes) =>
-            setOperations((items) =>
-              items.map((entry) =>
-                entry.editorId === item.editorId ? { ...entry, ...changes } : entry,
-              ),
-            )
-          }
-          remove={() =>
-            setOperations((items) => items.filter((entry) => entry.editorId !== item.editorId))
-          }
-        />
-      ))}
-      <div className="form-actions">
-        <button
-          type="button"
-          className="button"
-          disabled={operations.length >= 30}
-          onClick={() =>
-            setOperations((items) => [
-              ...items,
-              { ...emptyOperation, editorId: crypto.randomUUID() },
-            ])
-          }
-        >
-          Add operation
-        </button>
-      </div>
-      <section className="panel stack">
-        <label className="checkbox-field">
-          <input
-            type="checkbox"
-            checked={includeEstimate}
-            onChange={(event) => setIncludeEstimate(event.target.checked)}
-          />
-          Include a change estimate
-        </label>
-        {includeEstimate && (
-          <div className="form-grid">
-            {Object.entries(estimateFields).map(([name, label]) => (
-              <FormField
-                key={name}
-                id={`change-estimate-${name}`}
-                label={label}
-                optional={name === 'weekly_capacity_hours'}
-              >
+        ))}
+        <div className="form-actions">
+          <button
+            type="button"
+            className="button"
+            disabled={operations.length >= 30}
+            onClick={() =>
+              setOperations((items) => [
+                ...items,
+                { ...emptyOperation, editorId: crypto.randomUUID() },
+              ])
+            }
+          >
+            Add operation
+          </button>
+        </div>
+        <section className="panel stack">
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={includeEstimate}
+              onChange={(event) => setIncludeEstimate(event.target.checked)}
+            />
+            Include a change estimate
+          </label>
+          {includeEstimate && (
+            <div className="form-grid">
+              {Object.entries(estimateFields).map(([name, label]) => (
+                <FormField
+                  key={name}
+                  id={`change-estimate-${name}`}
+                  label={label}
+                  optional={name === 'weekly_capacity_hours'}
+                >
+                  <input
+                    className="field-control"
+                    type="number"
+                    step="0.01"
+                    min={name === 'weekly_capacity_hours' ? 0.01 : 0}
+                    required={name !== 'weekly_capacity_hours'}
+                    value={estimate[name] ?? ''}
+                    onChange={(event) =>
+                      setEstimate((values) => ({ ...values, [name]: event.target.value }))
+                    }
+                  />
+                </FormField>
+              ))}
+              <FormField id="change-estimate-currency" label="Currency code">
                 <input
                   className="field-control"
-                  type="number"
-                  step="0.01"
-                  min={name === 'weekly_capacity_hours' ? 0.01 : 0}
-                  required={name !== 'weekly_capacity_hours'}
-                  value={estimate[name] ?? ''}
+                  required
+                  pattern="[A-Z]{3}"
+                  value={estimate.currency}
+                  maxLength={3}
                   onChange={(event) =>
-                    setEstimate((values) => ({ ...values, [name]: event.target.value }))
+                    setEstimate((values) => ({
+                      ...values,
+                      currency: event.target.value.toUpperCase(),
+                    }))
                   }
                 />
               </FormField>
-            ))}
-            <FormField id="change-estimate-currency" label="Currency code">
-              <input
-                className="field-control"
-                required
-                pattern="[A-Z]{3}"
-                value={estimate.currency}
-                maxLength={3}
-                onChange={(event) =>
-                  setEstimate((values) => ({
-                    ...values,
-                    currency: event.target.value.toUpperCase(),
-                  }))
-                }
-              />
-            </FormField>
-          </div>
+            </div>
+          )}
+        </section>
+        {error && (
+          <p className="inline-message inline-message--error" role="alert">
+            {error}
+          </p>
         )}
-      </section>
-      {error && (
-        <p className="inline-message inline-message--error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="form-actions">
-        <button type="submit" className="button button--primary" disabled={saving}>
-          Save change draft
-        </button>
-        <button type="button" className="button" disabled={saving} onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
+        <div className="form-actions">
+          <button type="submit" className="button button--primary" disabled={saving}>
+            Save change draft
+          </button>
+          <button type="button" className="button" disabled={saving} onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      </fieldset>
     </form>
   )
 }

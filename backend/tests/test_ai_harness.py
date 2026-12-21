@@ -1,6 +1,7 @@
 """The AI harness: redaction, prompt loading, fake provider and the runner."""
 
 import hashlib
+import json
 import uuid
 
 import httpx
@@ -492,3 +493,9 @@ def test_oversized_prompt_is_rejected(
             )
     finally:
         get_settings.cache_clear()
+
+
+def test_fake_audit_reads_target_when_peers_come_first():
+    context = {"peers": [{"text": "Respond easily."}], "target": {"text": "Respond quickly."}}
+    reply = FakeClient(task="audit_requirement").complete("", json.dumps(context))
+    assert json.loads(reply)["findings"][0]["evidence"] == "quickly"

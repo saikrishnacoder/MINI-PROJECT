@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Layers, Network, Workflow } from 'lucide-
 import FormField from './FormField.jsx'
 import '../styles/trial-design.css'
 
+/** @type {[string, string, import('lucide-react').LucideIcon][]} */
 const views = [
   ['system', 'System overview', Network],
   ['technical', 'Technical overview', Layers],
@@ -198,7 +199,7 @@ function WorkflowPreview({ steps }) {
   )
 }
 
-export default function TrialDesignViews({ design, onEdit, initialView = 'system' }) {
+export default function TrialDesignViews({ design, onEdit = undefined, initialView = 'system' }) {
   const [active, setActive] = useState(initialView)
   const technical = design.workflow
 

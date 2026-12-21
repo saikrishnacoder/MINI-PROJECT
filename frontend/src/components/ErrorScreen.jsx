@@ -1,7 +1,7 @@
 import PageState from './PageState.jsx'
 import { TenorBrand } from './TenorBrand.jsx'
 
-export default function ErrorScreen({ heading, title, message, error, children }) {
+export default function ErrorScreen({ heading, title, message, error = undefined, children }) {
   return (
     <div className="page error-screen">
       <header className="page-header">

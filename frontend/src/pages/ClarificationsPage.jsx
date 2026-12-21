@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
@@ -237,7 +238,7 @@ function QuestionCard({ question, path, canEdit, requirements, onChange }) {
 
 export default function ClarificationsPage() {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const canEdit = ['editor', 'owner'].includes(project?.role)
   const [search, setSearch] = useSearchParams()
   const requirementFilter = search.get('requirement_id') ?? ''
@@ -247,16 +248,17 @@ export default function ClarificationsPage() {
   const path = `/projects/${projectId}/clarifications`
   const questions = useQuery({
     queryKey: ['clarifications', projectId, requirementFilter || null],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       api.get(
         requirementFilter
           ? `${path}?${new URLSearchParams({ requirement_id: requirementFilter })}`
           : path,
+        { signal },
       ),
   })
   const requirements = useQuery({
     queryKey: ['requirements', projectId],
-    queryFn: () => api.get(`/projects/${projectId}/requirements`),
+    queryFn: ({ signal }) => api.get(`/projects/${projectId}/requirements`, { signal }),
   })
 
   async function refresh(message) {

@@ -141,10 +141,6 @@ def create_change(
     _validate_proposal(payload.proposal, manifest)
     if payload.prototype_issue_id is not None:
         issue = prototype_issues.get_issue(session, project_id, payload.prototype_issue_id)
-        if issue.baseline_id != payload.baseline_id and not issue.guest_feedback:
-            raise InvalidProposal(
-                "Flag the issue on the current baseline's prototype before drafting a change."
-            )
         if issue.change_id is not None:
             raise ChangeConflict("This prototype issue already has a change request.")
     number = project.next_change_number
@@ -169,19 +165,30 @@ def create_change(
 def update_change(
     session: Session, project_id: uuid.UUID, change_id: uuid.UUID, payload: UpdateChange
 ) -> ChangeRequest:
-    requirements.lock_project(session, project_id)
+    project = requirements.lock_project(session, project_id)
     change = get_change(session, project_id, change_id)
     if change.revision != payload.expected_revision:
         raise ChangeConflict("The proposal has been edited. Reload it before saving.")
-    if change.status not in {"draft", "analyzed", "approved"}:
+    baseline_id = change.source_baseline_id
+    if payload.redraft_baseline_id is not None:
+        # An issue has a single change request. Keep its past runs and decisions
+        # while starting a new revision against the latest approved scope.
+        if (
+            project.status != "active"
+            or change.prototype_issue_id is None
+            or change.status not in {"draft", "analyzed", "approved", "rejected"}
+            or payload.redraft_baseline_id == baseline_id
+        ):
+            raise ChangeConflict(
+                "Only an unapplied issue from an earlier baseline can be redrafted."
+            )
+        baseline_id = payload.redraft_baseline_id
+    elif change.status not in {"draft", "analyzed", "approved"}:
         raise ChangeConflict("Only a change that is still under consideration can be edited.")
-    _, manifest, _ = _context(
-        session, project_id, change.source_baseline_id, payload.architecture_revision_id
-    )
-    _require_current(
-        session, project_id, change.source_baseline_id, payload.architecture_revision_id
-    )
+    _, manifest, _ = _context(session, project_id, baseline_id, payload.architecture_revision_id)
+    _require_current(session, project_id, baseline_id, payload.architecture_revision_id)
     _validate_proposal(payload.proposal, manifest)
+    change.source_baseline_id = baseline_id
     change.proposal = payload.proposal.model_dump(mode="json")
     change.description = payload.proposal.title
     change.architecture_revision_id = payload.architecture_revision_id

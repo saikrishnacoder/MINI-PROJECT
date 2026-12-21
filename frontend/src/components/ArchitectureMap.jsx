@@ -18,9 +18,9 @@ export default function ArchitectureMap({
   layoutKey,
   defaultOpen = false,
   interactive = false,
-  selectedId,
-  onSelect,
-  onEdit,
+  selectedId = undefined,
+  onSelect = undefined,
+  onEdit = undefined,
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const [localSelection, setLocalSelection] = useState(model.nodes[0]?.id)
