@@ -90,7 +90,8 @@ function RequireAuth({ children }) {
       </ErrorScreen>
     )
   }
-  return children
+  // Only a verified identity can open a workspace, even if a previous query is cached.
+  return <PendingPage session />
 }
 
 function PendingPage({ nested = false, session = false, label = 'Loading workspace…' }) {

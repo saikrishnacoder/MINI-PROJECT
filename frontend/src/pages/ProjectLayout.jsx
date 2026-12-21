@@ -25,6 +25,15 @@ export default function ProjectLayout() {
   const section = useMatch('/projects/:projectId/:section')?.params.section
   const hasInspector = section === 'requirements'
   const nav = useRef(null)
+  const { projectId } = useParams()
+  const [search] = useSearchParams()
+
+  const projectQuery = useQuery({
+    queryKey: ['project', projectId],
+    queryFn: ({ signal }) => api.get(`/projects/${projectId}`, { signal }),
+  })
+
+  const project = projectQuery.data
   useEffect(() => {
     const group = nav.current
     const active = group?.querySelector('[aria-current="page"]')
@@ -34,16 +43,7 @@ export default function ProjectLayout() {
     if (item.left < bounds.left || item.right > bounds.right) {
       group.scrollLeft += item.left - bounds.left - (bounds.width - item.width) / 2
     }
-  }, [section])
-  const [search] = useSearchParams()
-  const { projectId } = useParams()
-
-  const projectQuery = useQuery({
-    queryKey: ['project', projectId],
-    queryFn: ({ signal }) => api.get(`/projects/${projectId}`, { signal }),
-  })
-
-  const project = projectQuery.data
+  }, [section, project?.role])
 
   return (
     <div className="app-shell">

@@ -14,6 +14,7 @@ export function useSessionEmail() {
 export const sessionQuery = {
   queryKey: ['session'],
   retry: false,
+  staleTime: 0,
   queryFn: async ({ signal }) => {
     const version = getSessionVersion()
     const profile = await api.get('/auth/session', { signal })

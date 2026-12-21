@@ -160,4 +160,5 @@ it('asks before a history selection discards a new draft', async () => {
   await user.click(history)
   await user.click(screen.getByRole('button', { name: 'Discard edits' }))
   expect(screen.queryByLabelText('Requirement text')).not.toBeInTheDocument()
+  expect(screen.getByRole('complementary', { name: 'Requirement inspector' })).toHaveFocus()
 })

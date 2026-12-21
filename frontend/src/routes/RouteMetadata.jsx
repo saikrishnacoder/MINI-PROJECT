@@ -1,9 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 
 import { trackEvent } from '../lib/analytics.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import { pageMetadata, siteOrigin, socialMetadata, structuredData } from '../lib/seo.js'
+
+// Detach the previous entry's listener before a shorter destination clamps scrollY.
+const useScrollEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 function setHead(selector, tag, identity, field, value) {
   const existing = document.head.querySelector(selector)
@@ -47,7 +50,7 @@ export default function RouteMetadata() {
     }
   }, [])
 
-  useEffect(() => {
+  useScrollEffect(() => {
     const saved = positions.current
     const remember = () => {
       saved.set(key, window.scrollY)
@@ -59,7 +62,7 @@ export default function RouteMetadata() {
   const lastPath = useRef('')
   const focusPath = useRef(pathname)
 
-  useEffect(() => {
+  useScrollEffect(() => {
     if (pathname === focusPath.current) return
     focusPath.current = pathname
     if (hash) return

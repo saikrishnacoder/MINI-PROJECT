@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDraftSwitch } from '../hooks/useDraftSwitch.jsx'
@@ -20,7 +20,8 @@ export default function ChangesPage({ impact = false }) {
   const project = useProject()
   const draftSwitch = useDraftSwitch()
   const navigate = useNavigate()
-  const [selection, setSelection] = useSearchParams()
+  const [selection, setSearch] = useSearchParams()
+  const setSelection = (params) => setSearch(params, { state: { editorChecked: true } })
   const [manualEditor, setEditing] = useState(null)
   const [recommendation, setRecommendation] = useState('')
   const [cursors, setCursors] = useState([null])
@@ -126,14 +127,23 @@ export default function ChangesPage({ impact = false }) {
     setRecommendation('')
   }
 
+  const changeId = selection.get('change')
+  useEffect(() => {
+    setEditing(null)
+    setRecommendation('')
+  }, [changeId, issueId])
+
   const save = useMutation({
+    onMutate: () => draftSwitch.isCurrent,
     /** @param {{method: 'post'|'patch', url: string, body: object}} input */
     mutationFn: ({ method, url, body }) => api[method](url, body),
-    onSuccess: async (result, requestOptions) => {
+    onSuccess: async (result, requestOptions, isCurrent) => {
       queryClient.setQueryData(['change-request', projectId, result.id], result)
-      setEditing(null)
-      if (requestOptions.url.endsWith('/analyze')) navigate(`../impact?change=${result.id}`)
-      else setSelection({ change: result.id })
+      if (isCurrent()) {
+        setEditing(null)
+        if (requestOptions.url.endsWith('/analyze')) navigate(`../impact?change=${result.id}`)
+        else setSelection({ change: result.id })
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: listKey }),
         queryClient.invalidateQueries({ queryKey: ['project', projectId] }),

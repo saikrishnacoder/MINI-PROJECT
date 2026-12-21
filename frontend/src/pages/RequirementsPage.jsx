@@ -28,6 +28,18 @@ export default function RequirementsPage() {
   const selectedId = search.get('requirement_id')
   const setup = inPrototypeSetup(search)
   const [draft, setDraft] = useState(null)
+  const newButton = useRef(null)
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    if (wasEditing.current && !draft) {
+      const destination = selectedId ? detailAnchor.current : newButton.current
+      destination?.focus()
+    }
+    wasEditing.current = Boolean(draft)
+  }, [draft, selectedId])
+  useEffect(() => {
+    setDraft(null)
+  }, [selectedId])
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -71,7 +83,9 @@ export default function RequirementsPage() {
   }, [selectedRequirementId])
 
   function selectRequirement(id) {
-    setSearch(setup ? { setup: 'prototype', requirement_id: id } : { requirement_id: id })
+    setSearch(setup ? { setup: 'prototype', requirement_id: id } : { requirement_id: id }, {
+      state: { editorChecked: true },
+    })
   }
 
   async function refresh(id) {
@@ -89,8 +103,10 @@ export default function RequirementsPage() {
     onMutate: () => {
       setError('')
       setNotice('')
+      return draftSwitch.isCurrent
     },
-    onSuccess: async (result) => {
+    onSuccess: async (result, _input, isCurrent) => {
+      if (!isCurrent()) return refresh(result.id)
       setDraft(null)
       if (result.id !== selectedId) selectRequirement(result.id)
       setNotice(`Saved ${result.key} v${result.current_version.version_number}.`)
@@ -238,6 +254,7 @@ export default function RequirementsPage() {
             <button
               type="button"
               className="button button--primary"
+              ref={newButton}
               disabled={busy || draft === 'new'}
               onClick={() =>
                 draftSwitch.request(() => {
@@ -391,6 +408,7 @@ export default function RequirementsPage() {
                       type="button"
                       disabled={
                         busy ||
+                        Boolean(draft) ||
                         requirements.isFetching ||
                         !selected.current_version.acceptance_criterion
                       }

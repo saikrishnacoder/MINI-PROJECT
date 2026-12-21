@@ -6,6 +6,17 @@
   min-height: 100vh;
 }
 
+.app-shell p a:not(.button, .ui-button) {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.app-shell summary {
+  min-height: 32px;
+  padding-block: 6px;
+  cursor: pointer;
+}
+
 .app-shell--plain {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -268,6 +279,13 @@
 
 .workspace-list {
   padding-inline-start: var(--space-5);
+}
+
+.workspace-list > li > a:only-child {
+  display: inline-block;
+  min-height: 32px;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
 }
 
 .workspace-scope-picker {

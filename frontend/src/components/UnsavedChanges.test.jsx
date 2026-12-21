@@ -1,6 +1,6 @@
 import { transferableAbortController } from 'node:util'
 import { useState } from 'react'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Link, RouterProvider } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -55,3 +55,40 @@ it('warns before unloading or navigating away from an edited form', async () => 
   expect(await screen.findByRole('heading', { name: 'Done' })).toBeVisible()
   expect(unload()).toBe(true)
 })
+
+it.each(['requirements?requirement_id=', 'changes?change=', 'changes?issue='])(
+  'protects unsaved work on Back through %s',
+  async (path) => {
+    vi.stubGlobal('AbortController', function AbortController() {
+      return transferableAbortController()
+    })
+    const user = userEvent.setup()
+    const route = '/projects/project/' + path
+    const router = createMemoryRouter(
+      [
+        {
+          path: '*',
+          element: (
+            <UnsavedChanges>
+              <Editor />
+            </UnsavedChanges>
+          ),
+        },
+      ],
+      { initialEntries: [route + 'first', route + 'second'] },
+    )
+    render(<RouterProvider router={router} />)
+    await user.type(screen.getByRole('textbox'), 'Unsaved')
+    await act(async () => {
+      await router.navigate(-1)
+    })
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(router.state.location.search).toContain('second')
+    expect(screen.getByRole('textbox')).toHaveValue('Unsaved')
+    await act(async () => {
+      await router.navigate(-1)
+    })
+    await user.click(screen.getByRole('button', { name: 'Discard and switch' }))
+    expect(router.state.location.search).toContain('first')
+  },
+)

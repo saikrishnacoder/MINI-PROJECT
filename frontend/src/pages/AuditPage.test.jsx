@@ -135,3 +135,43 @@ it('shows rule and AI findings, filters by origin and applies the displayed EARS
   ).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Apply EARS Rewrite' })).not.toBeInTheDocument()
 })
+
+it.each([50, 51])('paginates %i findings without an empty final page', async (count) => {
+  const rows = Array.from({ length: count }, (_, i) => ({
+    ...ruleFinding,
+    id: String(i),
+    requirement_key: 'REQ-' + (i + 1),
+  }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url) => {
+      const path = new URL(url, 'http://localhost')
+      if (path.pathname.endsWith('/audit/summary')) return Response.json(summary)
+      expect(path.pathname).toMatch(/\/findings$/)
+      expect(path.searchParams.get('limit')).toEqual('51')
+      const offset = Number(path.searchParams.get('offset'))
+      return Response.json(rows.slice(offset, offset + 51))
+    }),
+  )
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/projects/test/audit']}>
+        <Routes>
+          <Route element={<Outlet context={{ role: 'viewer' }} />}>
+            <Route path="/projects/:projectId/audit" element={<AuditPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  await screen.findByText('REQ-50 v2')
+  expect(screen.queryByText('REQ-51 v2')).toBeNull()
+  const next = screen.queryByRole('button', { name: 'Next findings' })
+  if (count === 50) expect(next).toBeNull()
+  else {
+    await userEvent.setup().click(next)
+    expect(await screen.findByText('REQ-51 v2')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Next findings' })).toBeDisabled()
+  }
+})
