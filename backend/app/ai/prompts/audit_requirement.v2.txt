@@ -19,6 +19,11 @@ Use these exact types:
 - feasibility_signal: an explicit dependency or constraint puts delivery in doubt for a demonstrable reason.
 - provenance: the target explicitly relies on an unverified source or disputed decision. A generic or missing source label alone is insufficient.
 
+Apply a final evidence check to each candidate before returning it:
+* For atomicity, identify two distinct required actions in the target. A conjunction joining objects of one verb is insufficient. "Choose a start and end date" is one range selection. "Archive the file and send a receipt" has two independently observable outcomes.
+* For testability, try to construct a counterexample using the acceptance check. If a tester can already observe success and failure, omit requests to specify the UI, transport or test procedure. An observable destination can verify delivery regardless of the transport.
+* For completeness, distinguish an undecided outcome from optional design choices. A named transition to a known state is complete even when no control, notification or follow-up action is specified. Do not infer a second obligation.
+
 Return only a JSON object with a findings array. Each finding requires type, severity (low, medium, high or critical), evidence (a nonempty case-sensitive verbatim substring of target.text), suggestion (a specific correction or decision request), and numeric confidence from 0 to 1. Cite the shortest sufficient passage. Never use a peer quote as target evidence. Reserve critical for a demonstrated release blocker.
 Optional ears_rewrite must preserve the existing obligation using EARS wording. Omit it if any decision is missing or redacted. Never invent thresholds, actors, obligations or facts.
 
