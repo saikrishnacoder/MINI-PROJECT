@@ -34,15 +34,15 @@ export default function useArchitecture({ latestOnly = false } = {}) {
     staleTime: Infinity,
   })
 
-  function selectRevision(revisionId, baselineId = baseline.id) {
-    setArchitectureSelection({ baseline: baselineId, revision: revisionId })
+  function selectRevision(revisionId, baselineId = baseline.id, options) {
+    setArchitectureSelection({ baseline: baselineId, revision: revisionId }, options)
   }
 
-  function setArchitectureSelection(next) {
+  function setArchitectureSelection(next, options) {
     const retest = selection.get('retest')
     if (retest && next.baseline === baseline?.id) next.retest = retest
     if (inPrototypeSetup(selection)) next.setup = 'prototype'
-    setSelection(next)
+    setSelection(next, options)
   }
 
   return {
