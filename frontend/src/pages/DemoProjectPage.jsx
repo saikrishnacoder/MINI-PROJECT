@@ -5,6 +5,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import StatusLabel from '../components/StatusLabel.jsx'
 import ProductExperience from '../components/ProductExperience.jsx'
 import { demoProject } from '../lib/demoProject.js'
+import { beginPilot, trackPilotStep } from '../lib/pilotAnalytics.js'
 import { projectStartPath, sampleProjectPath } from '../lib/projectStart.js'
 import { waitlistRehearsal } from '../lib/sampleWorkflows.js'
 import { phoneWidthQuery, useMedia } from '../lib/useMedia.js'
@@ -148,10 +149,13 @@ export default function DemoProjectPage() {
   const [decision, setDecision] = useState(null)
   const phone = useMedia(phoneWidthQuery)
   const shortened = ready && params.get('hold') === proposedHold
+  const pilotRun = params.get('pilot')
 
   useEffect(() => setReady(true), [])
+  useEffect(() => beginPilot(pilotRun), [pilotRun])
 
   function changeHold(next) {
+    if (next) trackPilotStep('pilot_demo_toggled')
     setDecision(null)
     setParams(
       (previous) => {

@@ -2298,6 +2298,16 @@ export interface components {
             /** Service */
             service: string;
         };
+        /** IdeaEvent */
+        IdeaEvent: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "idea_viewed" | "idea_editable_brief_opened" | "idea_brief_started";
+            /** Idea */
+            idea: string;
+        };
         /** ImpactEstimate */
         ImpactEstimate: {
             hours: components["schemas"]["EstimateRange"];
@@ -2527,6 +2537,19 @@ export interface components {
              */
             token: string;
         };
+        /** PilotEvent */
+        PilotEvent: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "pilot_demo_opened" | "pilot_demo_toggled" | "pilot_project_created" | "pilot_first_baseline_sealed" | "pilot_first_impact_opened" | "pilot_first_impact_reviewed" | "pilot_change_summary_copied";
+            /**
+             * Pilot Run
+             * Format: uuid4
+             */
+            pilot_run: string;
+        };
         /** PlanComponent */
         PlanComponent: {
             /**
@@ -2715,6 +2738,7 @@ export interface components {
              * @enum {string}
              */
             workflow_stage: "Draft" | "In analysis" | "In review" | "Baselined" | "In build" | "Change review";
+            next_action: components["schemas"]["ProjectNextAction"];
         };
         /** ProjectIdea */
         ProjectIdea: {
@@ -2761,6 +2785,16 @@ export interface components {
             deadline: string | null;
             /** Ai Enabled */
             ai_enabled: boolean;
+        };
+        /** ProjectNextAction */
+        ProjectNextAction: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "prepare_scope" | "review_requirements" | "resolve_clarification" | "review_audit" | "seal_scope" | "review_architecture" | "draft_change" | "analyze_change" | "review_change" | "share_change";
+            /** Change Id */
+            change_id?: string | null;
         };
         /** ProjectNfrRecommendation */
         ProjectNfrRecommendation: {
@@ -4308,7 +4342,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Event"];
+                "application/json": components["schemas"]["Event"] | components["schemas"]["PilotEvent"] | components["schemas"]["IdeaEvent"];
             };
         };
         responses: {

@@ -37,7 +37,12 @@ export default function FundingPage() {
           </Link>
         </Button>
       </header>
-      <main className="studio-wrap idea-detail funding-guide" id="main-content" tabIndex={-1}>
+      <main
+        className="studio-wrap idea-detail funding-guide"
+        data-chooser={!selected}
+        id="main-content"
+        tabIndex={-1}
+      >
         <header className="idea-detail-heading">
           <p className="project-idea-category">India funding guide</p>
           <h1>Find funding for your startup</h1>
@@ -51,7 +56,11 @@ export default function FundingPage() {
           id="funding-categories"
           aria-label="Funding categories"
         >
-          <Link className="button" to={fundingPath()} aria-current={selected ? undefined : 'page'}>
+          <Link
+            className="button funding-all-categories"
+            to={fundingPath()}
+            aria-current={selected ? undefined : 'page'}
+          >
             All categories
           </Link>
           {fundingCategories.map(({ id, label }) => (
@@ -91,7 +100,7 @@ export default function FundingPage() {
                   </div>
                 </div>
                 <div className="funding-guide-grid">
-                  {guide.routes.map(({ name, kind, fit, apply, url }) => (
+                  {guide.routes.map(({ name, kind, fit, apply, url, verified }) => (
                     <article className="funding-guide-route" key={name}>
                       <p className="project-idea-category">{kind}</p>
                       <h3>{name}</h3>
@@ -108,6 +117,7 @@ export default function FundingPage() {
                       <a href={url} aria-label={`Official details for ${name}`}>
                         Official details <ArrowUpRight size={14} aria-hidden="true" />
                       </a>
+                      <VerifiedDate date={verified} />
                     </article>
                   ))}
                 </div>
@@ -138,15 +148,30 @@ export default function FundingPage() {
               <a href="https://seedfund.startupindia.gov.in/">
                 Startup India Seed Fund Scheme portal
               </a>
+              <VerifiedDate date="2026-12-16" />
             </li>
             <li>
               <a href="https://nidhi.dst.gov.in/nidhitbi/">
                 Directory of DST technology business incubators
               </a>
+              <VerifiedDate date="2026-12-16" />
             </li>
           </ul>
         </section>
       </main>
     </div>
+  )
+}
+
+function VerifiedDate({ date }) {
+  return (
+    <small className="funding-verified">
+      Last verified{' '}
+      <time dateTime={date}>
+        {new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+          new Date(date),
+        )}
+      </time>
+    </small>
   )
 }

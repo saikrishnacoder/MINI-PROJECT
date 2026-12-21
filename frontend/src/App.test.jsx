@@ -662,6 +662,134 @@ describe('App', () => {
     expect(screen.getByText('How to request deletion')).toBeVisible()
   })
 
+  it('takes an owner from Overview to a reviewed change summary', async () => {
+    const user = userEvent.setup()
+    saveSession('owner@example.com')
+    const root = '/projects/example'
+    const project = {
+      id: 'example',
+      title: 'Workshop booking',
+      role: 'owner',
+      next_action: { kind: 'review_change', change_id: 'change-1' },
+    }
+    const proposal = {
+      title: 'Shorter pickup hold',
+      rationale: 'Release unused slots sooner.',
+      operations: [],
+    }
+    const run = {
+      id: 'run-1',
+      hash: 'frozen-report',
+      snapshot: {
+        baseline_version: 1,
+        proposal_revision: 2,
+        architecture_number: 1,
+        proposal,
+        working_versions: [],
+        differences: [
+          {
+            operation: 'edit',
+            key: 'REQ-001',
+            before: 'Hold for 30 minutes.',
+            after: 'Hold for 15 minutes.',
+            criterion_after: 'Release at the cutoff.',
+          },
+        ],
+        impacts: [
+          {
+            artifact_type: 'component',
+            artifact_id: 'service',
+            name: 'Booking service',
+            reach: 'direct',
+            path: ['REQ-001', 'Booking service'],
+          },
+          {
+            artifact_type: 'test',
+            artifact_id: 'expiry',
+            name: 'Expiry check',
+            reach: 'direct',
+            path: ['REQ-001', 'Expiry check'],
+          },
+        ],
+        coverage_gaps: ['No linked test for simultaneous confirmation.'],
+      },
+      decision: null,
+    }
+    const change = {
+      id: 'change-1',
+      number: 1,
+      revision: 2,
+      status: 'analyzed',
+      description: proposal.title,
+      source_baseline_id: 'baseline-1',
+      proposal,
+      current_run: run,
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, options) => {
+        const path = new URL(url, 'http://localhost').pathname.replace('/api/v1', '')
+        if (path === root) return Response.json(project)
+        if (path === `${root}/baselines`) {
+          const baselines = [{ id: 'baseline-1', version: 1 }]
+          if (change.result_baseline_id)
+            baselines.push({ id: change.result_baseline_id, version: 2 })
+          return Response.json(baselines)
+        }
+        if (path === `${root}/changes/page`) return Response.json({ items: [change] })
+        if (path === `${root}/changes/change-1`) return Response.json(change)
+        if (path.endsWith('/impact-runs')) return Response.json([run])
+        if (path.endsWith('/apply')) {
+          change.status = 'applied'
+          change.result_baseline_id = 'baseline-2'
+          return Response.json(change)
+        }
+        if (path.endsWith('/comments')) return Response.json([])
+        if (path.endsWith('/review')) {
+          expect(JSON.parse(options.body)).toMatchObject({
+            expected_hash: run.hash,
+            decision: 'approved',
+          })
+          run.decision = {
+            decision: 'approved',
+            created_at: '2026-12-16T10:30:00Z',
+            note: 'Confirm the cutoff.',
+          }
+          change.status = 'approved'
+          project.next_action = { kind: 'share_change', change_id: change.id }
+          return Response.json(change)
+        }
+        throw new Error(`Unexpected request to ${url}`)
+      }),
+    )
+    renderApp([`${root}/overview`])
+    const next = within(await screen.findByRole('region', { name: 'Next action' }))
+    expect(next.getAllByRole('link')).toHaveLength(1)
+    await user.click(next.getByRole('link', { name: 'Review the analyzed change' }))
+    await user.click(await screen.findByRole('button', { name: 'Approve analyzed change' }))
+    await user.click(screen.getByRole('button', { name: 'Approve proposal' }))
+    const summary = within(await screen.findByRole('region', { name: 'Share the change decision' }))
+    await user.click(summary.getByRole('button', { name: 'Copy change summary' }))
+    expect(summary.getByRole('status')).toHaveTextContent('Change summary copied.')
+    const copied = await navigator.clipboard.readText()
+    expect(copied).toContain('Decision: Approved')
+    expect(copied).toContain('Approved wording: Hold for 30 minutes.')
+    expect(copied).toContain('Planned tests to rerun: Expiry check')
+    expect(copied).toContain('No linked test for simultaneous confirmation.')
+    expect(copied).toContain('Impact report: frozen-report')
+    await user.click(screen.getByRole('button', { name: 'Apply change and seal B2' }))
+    await user.click(screen.getByRole('button', { name: 'Seal B2' }))
+    await waitFor(() => expect(summary.queryByRole('status')).not.toBeInTheDocument())
+    const clipboard = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error())
+    try {
+      await user.click(summary.getByRole('button', { name: 'Copy change summary' }))
+      const fallback = await summary.findByRole('textbox', { name: 'Copy this text to share it' })
+      expect(fallback.value).toContain('Applied in baseline B2')
+    } finally {
+      clipboard.mockRestore()
+    }
+  })
+
   it.each([
     ['food-rescue', 'Food rescue pickup coordinator', 'Stores must publish'],
     ['neighborhood-requests', 'Neighborhood service requests', 'Residents must be able'],

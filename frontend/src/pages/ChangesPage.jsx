@@ -14,6 +14,7 @@ import StatusLabel from '../components/StatusLabel.jsx'
 import { changeCode, changeStatus } from '../lib/changes.js'
 import { ChangeReview } from '../components/ChangeReview.jsx'
 import { AppliedChange } from '../components/AppliedChange.jsx'
+import { trackPilotStep } from '../lib/pilotAnalytics.js'
 
 export default function ChangesPage({ impact = false }) {
   const { projectId } = useParams()
@@ -31,6 +32,7 @@ export default function ChangesPage({ impact = false }) {
   const canEdit = ['editor', 'developer', 'owner'].includes(project?.role)
   const canApprove = ['approver', 'owner'].includes(project?.role)
   const issueId = !impact ? selection.get('issue') : null
+  const startNew = !impact && !issueId && selection.get('new') === '1'
   const issueQuery = useQuery({
     queryKey: ['prototype-issue', projectId, issueId],
     queryFn: ({ signal }) => api.get(`${root}/prototypes/issues/${issueId}`, { signal }),
@@ -52,7 +54,7 @@ export default function ChangesPage({ impact = false }) {
     queryFn: ({ signal }) => api.get(`${root}/baselines`, { signal }),
     staleTime: 0,
   })
-  const selectedId = issueId ? null : (selection.get('change') ?? items[0]?.id)
+  const selectedId = issueId || startNew ? null : (selection.get('change') ?? items[0]?.id)
   const detail = useQuery({
     queryKey: ['change-request', projectId, selectedId],
     queryFn: ({ signal }) => api.get(`${path}/${selectedId}`, { signal }),
@@ -84,14 +86,31 @@ export default function ChangesPage({ impact = false }) {
     queryFn: ({ signal }) =>
       api.get(`${root}/architecture/revisions?baseline_id=${pin.id}`, { signal }),
     enabled: !impact && Boolean(pin?.manifest && pin?.sealed_by_id),
+    staleTime: 0,
   })
   const activeRevisions = useQuery({
     queryKey: ['architecture-revisions', projectId, activeBaseline?.id],
     queryFn: ({ signal }) =>
       api.get(`${root}/architecture/revisions?baseline_id=${activeBaseline.id}`, { signal }),
     enabled: !impact && Boolean(activeBaseline?.manifest && activeBaseline?.sealed_by_id),
+    staleTime: 0,
   })
   const issueCanDraft = canEdit && issue && !issue.change_id && activeRevisions.data?.[0]
+  const activeRevision = activeRevisions.data?.[0]
+  const activeBaselineId = activeBaseline?.id
+  useEffect(() => {
+    if (
+      !startNew ||
+      !canEdit ||
+      !activeBaselineId ||
+      !activeRevision ||
+      activeRevisions.isFetching
+    ) {
+      return
+    }
+    setEditing({ mode: 'new', baselineId: activeBaselineId, architecture: activeRevision })
+    setSearch({}, { replace: true, state: { editorChecked: true } })
+  }, [startNew, canEdit, activeBaselineId, activeRevision, activeRevisions.isFetching, setSearch])
   const editing =
     manualEditor ??
     (issueCanDraft
@@ -120,7 +139,6 @@ export default function ChangesPage({ impact = false }) {
       )
     : []
   const currentBaseline = request?.source_baseline_id === activeBaseline?.id
-
   function selectRequest(id) {
     setSelection(id ? { change: id } : {})
     setEditing(null)
@@ -138,6 +156,9 @@ export default function ChangesPage({ impact = false }) {
     /** @param {{method: 'post'|'patch', url: string, body: object}} input */
     mutationFn: ({ method, url, body }) => api[method](url, body),
     onSuccess: async (result, requestOptions, isCurrent) => {
+      if (requestOptions.url.endsWith('/review')) {
+        trackPilotStep('pilot_first_impact_reviewed', projectId)
+      }
       queryClient.setQueryData(['change-request', projectId, result.id], result)
       if (isCurrent()) {
         setEditing(null)
@@ -306,7 +327,7 @@ export default function ChangesPage({ impact = false }) {
       )}
       {!impact && !editing && !issueId && (
         <>
-          {Boolean(activeRevisions.data?.length) && (
+          {activeRevision && !startNew && (
             <div className="form-actions">
               <button
                 type="button"
@@ -319,14 +340,16 @@ export default function ChangesPage({ impact = false }) {
             </div>
           )}
           {activeRevisions.isError && <p role="alert">{activeRevisions.error.message}</p>}
-          {activeBaseline && (!activeBaseline.manifest || activeRevisions.data?.length === 0) && (
-            <p className="note">
-              <Link to={`../architecture?baseline=${activeBaseline.id}`}>
-                Review architecture for the current baseline
-              </Link>{' '}
-              before proposing a change.
-            </p>
-          )}
+          {activeBaseline &&
+            (!activeBaseline.manifest ||
+              (!activeRevisions.isFetching && activeRevisions.data?.length === 0)) && (
+              <p className="note">
+                <Link to={`../architecture?baseline=${activeBaseline.id}`}>
+                  Review architecture for the current baseline
+                </Link>{' '}
+                before proposing a change.
+              </p>
+            )}
           {baselineQuery.isSuccess && !activeBaseline && (
             <p>
               <Link to="../baselines">Seal a baseline</Link> to begin.
@@ -357,7 +380,7 @@ export default function ChangesPage({ impact = false }) {
             onCancel={() =>
               draftSwitch.request(() => {
                 setEditing(null)
-                if (issueId) setSelection({})
+                if (issueId || startNew) setSelection({})
               })
             }
           />
@@ -496,6 +519,8 @@ export default function ChangesPage({ impact = false }) {
               canApprove={canApprove}
               testedScope={testedScope}
               save={save}
+              projectTitle={project.title}
+              appliedVersion={appliedBaseline?.version}
             />
           )}
         </>

@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import ChangeDecisionSummary from './ChangeDecisionSummary.jsx'
+import { trackPilotStep } from '../lib/pilotAnalytics.js'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client.js'
@@ -6,7 +8,16 @@ import ChangeImpactReport from './ChangeImpactReport.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import FormField from './FormField.jsx'
 
-export function ChangeReview({ projectId, path, request, canApprove, testedScope, save }) {
+export function ChangeReview({
+  projectId,
+  path,
+  request,
+  canApprove,
+  testedScope,
+  save,
+  projectTitle,
+  appliedVersion,
+}) {
   const [selection, setSelection] = useSearchParams()
   const [decisionNote, setDecisionNote] = useState('')
   const [confirm, setConfirm] = useState(null)
@@ -20,8 +31,22 @@ export function ChangeReview({ projectId, path, request, canApprove, testedScope
     ? impactRuns.find((item) => item.id === selection.get('run'))
     : (request?.current_run ?? impactRuns[0])
   const currentRun = request?.current_run?.id === viewedRun?.id && Boolean(viewedRun)
+  const hasReport = Boolean(viewedRun)
+  useEffect(() => {
+    if (hasReport) trackPilotStep('pilot_first_impact_opened', projectId)
+  }, [hasReport, projectId])
   return (
     <>
+      {viewedRun?.decision && (
+        <ChangeDecisionSummary
+          key={viewedRun.id}
+          run={viewedRun}
+          number={request.number}
+          projectId={projectId}
+          projectTitle={projectTitle}
+          appliedVersion={currentRun ? appliedVersion : undefined}
+        />
+      )}
       {history.isPending && <p role="status">Loading impact reports…</p>}
       {history.isError && <p role="alert">{history.error.message}</p>}
       {impactRuns.length > 0 && (

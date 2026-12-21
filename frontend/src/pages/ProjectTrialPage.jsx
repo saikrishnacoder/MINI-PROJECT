@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -12,6 +12,8 @@ import TrialDesignViews from '../components/TrialDesignViews.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { trackEvent } from '../lib/analytics.js'
+import { changeSetupSearch } from '../lib/changeSetup.js'
+import { trackPilotStep } from '../lib/pilotAnalytics.js'
 import {
   projectBriefLimit,
   projectStartPath,
@@ -77,7 +79,9 @@ function ProjectTrial() {
   const [editingDesign, setEditingDesign] = useState(false)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const signedIn = Boolean(useSessionEmail())
+  const email = useSessionEmail()
+  const checkingSession = useIsFetching({ queryKey: ['session'] }) > 0 && !email
+  const signedIn = Boolean(email)
 
   if (!draft?.title.trim() || !draft?.brief.trim())
     return <Navigate to={projectStartPath} replace />
@@ -104,7 +108,7 @@ function ProjectTrial() {
 
   async function submit(event) {
     event.preventDefault()
-    if (creating || editingDesign) return
+    if (creating || editingDesign || checkingSession) return
     setMessage('')
     if (description.length > projectBriefLimit) {
       setMessage('Shorten the brief or review notes to fit within 20,000 characters.')
@@ -126,7 +130,9 @@ function ProjectTrial() {
       saveProjectDraft(null)
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
       trackEvent('project_created')
-      navigate(`/projects/${project.id}/${manualRequirements ? 'requirements' : 'overview'}`, {
+      trackPilotStep('pilot_project_created', project.id)
+      const destination = manualRequirements ? `requirements${changeSetupSearch()}` : 'overview'
+      navigate(`/projects/${project.id}/${destination}`, {
         replace: true,
       })
     } catch (error) {
@@ -247,14 +253,16 @@ function ProjectTrial() {
               Saving the project to your workspace…
             </p>
           )}
-          <Button type="submit" disabled={creating || editingDesign}>
+          <Button type="submit" disabled={creating || editingDesign || checkingSession}>
             {creating
               ? 'Creating project…'
-              : signedIn
-                ? manualRequirements
-                  ? 'Create project and open requirements'
-                  : 'Create project and open design'
-                : 'Sign in to save project'}{' '}
+              : checkingSession
+                ? 'Checking your session…'
+                : signedIn
+                  ? manualRequirements
+                    ? 'Create project and open requirements'
+                    : 'Create project and open design'
+                  : 'Sign in to save project'}{' '}
             <ArrowRight size={17} aria-hidden="true" />
           </Button>
         </form>

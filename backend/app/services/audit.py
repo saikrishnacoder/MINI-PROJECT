@@ -209,16 +209,30 @@ def run_ai(
         "peer_version_ids": [str(item.version.id) for item in peers],
     }
     discarded = 0
+    peer_keys = {item.requirement.key for item in peers}
     can_rewrite = redact(target_text) == target_text
 
     def ground(output: BaseModel) -> None:
         nonlocal discarded
         assert isinstance(output, SemanticAuditOutput)
         verified = []
+        seen = set()
         for finding in output.findings:
-            if not finding.evidence.strip() or finding.evidence not in target_text:
+            identity = (finding.type, finding.evidence.strip())
+            references = set(re.findall(r"\bREQ-\d+\b", finding.suggestion))
+            if (
+                not finding.evidence.strip()
+                or finding.evidence not in target_text
+                or identity in seen
+                or (
+                    finding.type in {"consistency", "duplication"}
+                    and not references.issubset(peer_keys | {target.requirement.key})
+                )
+                or (finding.type == "duplication" and not references.intersection(peer_keys))
+            ):
                 discarded += 1
                 continue
+            seen.add(identity)
             if finding.ears_rewrite and (
                 not can_rewrite
                 or any(mask in finding.ears_rewrite for mask in (EMAIL, PHONE, SECRET))

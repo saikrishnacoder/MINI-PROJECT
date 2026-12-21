@@ -184,6 +184,46 @@ def test_verified_ai_quotes_and_rules_share_view_and_rewrite_appends_draft(monke
     assert accepted.json()["new_version"] is None
 
 
+def test_duplicate_claims_need_a_supplied_peer_and_repeated_quotes_are_counted_once(monkeypatch):
+    _, owner = register()
+    path = f"/api/v1/projects/{_project(owner)}"
+    target = _requirement(path, owner)
+    peer = _requirement(path, owner, "Reserve the selected slot when Book is pressed.")
+
+    def duplicate(key):
+        return {
+            **_finding("reserve the selected slot", rewrite=None),
+            "type": "duplication",
+            "suggestion": f"Consolidate with {key}.",
+        }
+
+    valid = duplicate(peer["key"])
+    findings = [
+        duplicate("another requirement"),
+        duplicate(target["key"]),
+        duplicate("REQ-999"),
+        {**duplicate("REQ-999"), "type": "consistency"},
+        valid,
+        valid,
+        _finding("quickly"),
+    ]
+    provider = FakeClient(responses=[json.dumps({"findings": findings})])
+    monkeypatch.setattr(ai_client, "get_client", lambda task: provider)
+    response = client.post(
+        f"{path}/audit/ai",
+        headers=owner,
+        json={"requirement_version_id": target["current_version"]["id"]},
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["discarded_findings"] == 5
+    assert result["new_findings"] == 2
+    with SessionLocal.begin() as session:
+        execution = session.get(AIExecution, uuid.UUID(result["execution_id"]))
+        assert execution.prompt_version == "v2"
+        assert execution.output["findings"] == [valid, _finding("quickly")]
+
+
 def test_nfr_pass_stores_pending_recommendation_and_rule_score_works_without_ai(monkeypatch):
     _, owner = register()
     project_id = _project(owner)

@@ -11,6 +11,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import PageState from '../components/PageState.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
 import { trackEvent } from '../lib/analytics.js'
+import { trackPilotStep } from '../lib/pilotAnalytics.js'
 
 const amountFormat = new Intl.NumberFormat('en-IN', {
   minimumFractionDigits: 2,
@@ -122,7 +123,7 @@ export default function ProjectsPage() {
 
     setSubmitting(true)
     try {
-      await createProject({
+      const project = await createProject({
         title: values.title.trim(),
         description: values.description.trim() || null,
         budget_limit: values.budget_limit === '' ? null : Number(values.budget_limit),
@@ -133,6 +134,7 @@ export default function ProjectsPage() {
       setFormOpen(false)
       setCreatedTitle(values.title.trim())
       trackEvent('project_created')
+      trackPilotStep('pilot_project_created', project?.id)
       setCursors([null])
       await queryClient.invalidateQueries({ queryKey: ['projects'] })
     } catch (error) {

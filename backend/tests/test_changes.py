@@ -133,12 +133,35 @@ def test_change_request_pages_are_newest_first():
     assert response.json()["next_cursor"] is None
 
 
+def test_rejected_change_does_not_hide_an_earlier_pending_review():
+    _, owner = register()
+    project_id, baseline, _ = create_scope(owner, "Concurrent changes")
+    path = f"/api/v1/projects/{project_id}"
+    architecture = create_model(path, owner, baseline)
+    first = _propose(path, owner, baseline, architecture)
+    _analyze(f"{path}/changes/{first['id']}", owner)
+    second = _propose(path, owner, baseline, architecture)
+    url = f"{path}/changes/{second['id']}"
+    run = _analyze(url, owner)
+    review = client.post(
+        f"{url}/review",
+        headers=owner,
+        json={"expected_hash": run["hash"], "decision": "rejected"},
+    )
+    assert review.status_code == 200, review.text
+    assert client.get(path, headers=owner).json()["next_action"] == {
+        "kind": "review_change",
+        "change_id": first["id"],
+    }
+
+
 def test_salon_change_approved_and_applied_once_preserves_b1_and_pins_the_report():
     _, owner = register()
     editor_id, editor = register()
     _, outsider = register()
     project_id, b1, _ = create_scope(owner, "Salon changes")
     path = f"/api/v1/projects/{project_id}"
+    assert client.get(path, headers=owner).json()["next_action"]["kind"] == "review_architecture"
     with SessionLocal.begin() as session:
         session.add(
             ProjectMember(
@@ -148,9 +171,14 @@ def test_salon_change_approved_and_applied_once_preserves_b1_and_pins_the_report
             )
         )
     architecture = create_model(path, owner, b1)
+    assert client.get(path, headers=owner).json()["next_action"]["kind"] == "draft_change"
     change = _propose(path, editor, b1, architecture, include_edit=True)
     assert change["status"] == "draft"
     assert change["number"] == 1
+    assert client.get(path, headers=owner).json()["next_action"] == {
+        "kind": "analyze_change",
+        "change_id": change["id"],
+    }
     url = f"{path}/changes/{change['id']}"
     assert client.get(url, headers=outsider).status_code == 404
     comments = f"{url}/comments"
@@ -160,6 +188,7 @@ def test_salon_change_approved_and_applied_once_preserves_b1_and_pins_the_report
     assert posted.status_code == 201
     assert client.get(comments, headers=owner).json() == [posted.json()]
     run = _analyze(url, editor)
+    assert client.get(path, headers=owner).json()["next_action"]["kind"] == "review_change"
     assert run == _analyze(url, editor)
     snapshot = run["snapshot"]
     assert snapshot["baseline_hash"] == b1["hash"]
@@ -189,6 +218,10 @@ def test_salon_change_approved_and_applied_once_preserves_b1_and_pins_the_report
     review = client.post(f"{url}/review", headers=owner, json={**payload, "decision": "approved"})
     assert review.status_code == 200, review.text
     assert review.json()["current_run"]["decision"]["decision"] == "approved"
+    assert client.get(path, headers=owner).json()["next_action"] == {
+        "kind": "share_change",
+        "change_id": change["id"],
+    }
     assert client.get(f"{path}/baselines", headers=owner).json() == [b1]
 
     def apply(_):

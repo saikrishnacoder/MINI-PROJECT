@@ -9,6 +9,7 @@ import CursorPagination from '../components/CursorPagination.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
+import { changeSetupSearch, inChangeSetup } from '../lib/changeSetup.js'
 import { inPrototypeSetup, prototypeSetupSearch } from '../lib/prototypeSetup.js'
 import { TYPES, PRIORITIES } from '../lib/requirementLabels.js'
 import { ReviewStatus, Provenance } from '../components/RequirementStatus.jsx'
@@ -27,6 +28,7 @@ export default function RequirementsPage() {
   const [search, setSearch] = useSearchParams()
   const selectedId = search.get('requirement_id')
   const setup = inPrototypeSetup(search)
+  const changeSetup = inChangeSetup(search)
   const [draft, setDraft] = useState(null)
   const newButton = useRef(null)
   const wasEditing = useRef(false)
@@ -83,9 +85,9 @@ export default function RequirementsPage() {
   }, [selectedRequirementId])
 
   function selectRequirement(id) {
-    setSearch(setup ? { setup: 'prototype', requirement_id: id } : { requirement_id: id }, {
-      state: { editorChecked: true },
-    })
+    const selection = { requirement_id: id }
+    if (setup || changeSetup) selection.setup = search.get('setup')
+    setSearch(selection, { state: { editorChecked: true } })
   }
 
   async function refresh(id) {
@@ -268,7 +270,7 @@ export default function RequirementsPage() {
           )
         }
       />
-      {setup && page && (
+      {page && (setup || (changeSetup && page.active_count > 0)) && (
         <section className="panel stack" aria-label="Requirements review progress">
           <p>
             {page.active_count - page.pending_count} of {page.active_count} active requirements
@@ -294,7 +296,7 @@ export default function RequirementsPage() {
             )}
             <Link
               className={page.pending_count === 0 ? 'button button--primary' : 'button'}
-              to={`../baselines${prototypeSetupSearch()}`}
+              to={`../baselines${changeSetup ? changeSetupSearch() : prototypeSetupSearch()}`}
             >
               Continue to baseline review
             </Link>

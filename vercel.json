@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "codex/integrated-release-20261221": false } },
   "services": {
     "web": {
       "root": "frontend",
