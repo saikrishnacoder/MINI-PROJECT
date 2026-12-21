@@ -43,7 +43,7 @@
   font-family: 'Bricolage Grotesque Variable', var(--font-text);
 }
 
-.product-experience a:not(.experience-action) {
+.product-experience :where(a:not(.experience-action, .button, .ui-button)) {
   color: inherit;
 }
 

@@ -76,7 +76,7 @@ export default function FundingPage() {
               >
                 <header>
                   <h2 id={`funding-${id}`}>{label}</h2>
-                  <Link to={`/ideas?group=${id}`}>
+                  <Link aria-describedby={`funding-${id}`} to={`/ideas?group=${id}`}>
                     Browse ideas <ArrowRight size={15} aria-hidden="true" />
                   </Link>
                 </header>

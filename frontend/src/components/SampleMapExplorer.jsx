@@ -269,7 +269,15 @@ function WorkflowPanel({
           </WaitlistHoldOptions>
         )}
         <div className="sample-visual-toolbar">
-          <button type="button" aria-pressed={list} onClick={() => setListPreference(!list)}>
+          <span id={panelId + '-list-help'} className="visually-hidden">
+            Use the list to select requirements, components and tests with the keyboard.
+          </span>
+          <button
+            type="button"
+            aria-pressed={list}
+            aria-describedby={panelId + '-list-help'}
+            onClick={() => setListPreference(!list)}
+          >
             <List size={16} aria-hidden="true" /> List view
           </button>
           {allow3D && !desktop && !list && (

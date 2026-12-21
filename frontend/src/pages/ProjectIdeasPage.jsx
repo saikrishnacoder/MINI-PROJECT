@@ -48,7 +48,11 @@ export default function ProjectIdeasPage() {
             </Link>
           </div>
         ) : (
-          <p className="note">An editor can generate ideas when AI is enabled for this project.</p>
+          <p className="note">
+            {!project.ai_enabled
+              ? 'AI is disabled for this project.'
+              : 'An editor, approver or owner can generate project ideas.'}
+          </p>
         )}
         {generate.error && (
           <p role="alert" className="field-error">

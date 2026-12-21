@@ -76,7 +76,12 @@ export default function ProjectTeamPage() {
                         ))}
                     </select>
                   </FormField>
-                  <button className="button" type="submit" aria-disabled={changeRole.isPending}>
+                  <button
+                    className="button"
+                    type="submit"
+                    aria-label={`Save role for ${member.full_name || member.email}`}
+                    aria-disabled={changeRole.isPending}
+                  >
                     Save role
                   </button>
                 </form>

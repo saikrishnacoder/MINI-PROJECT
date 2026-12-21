@@ -259,3 +259,16 @@
     margin-top: 0.65rem;
   }
 }
+
+.demo-decision [role='status']:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+.demo-decision :is(button, a, [role='status']) {
+  scroll-margin-top: 6.5rem;
+}
+.demo-project-card a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}

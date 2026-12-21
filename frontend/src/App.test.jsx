@@ -344,7 +344,9 @@ describe('App', () => {
     await user.click(impact.getByRole('button', { name: 'Send back for review' }))
     expect(impact.getByRole('status')).toHaveTextContent('BL-01 remains approved')
     await user.click(impact.getByRole('button', { name: 'Reset sample decision' }))
+    expect(impact.getByRole('button', { name: 'Approve sample change' })).toHaveFocus()
     await user.click(impact.getByRole('button', { name: 'Approve sample change' }))
+    expect(impact.getByText(/Sample change approved/)).toHaveFocus()
     expect(impact.getByRole('status')).toHaveTextContent('BL-02 seals REQ-03 v2')
     expect(impact.getByRole('link', { name: 'Start your project brief' })).toHaveAttribute(
       'href',

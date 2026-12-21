@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Box, FileText, FlaskConical, GitPullRequest, LockKeyhole } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
@@ -40,6 +40,14 @@ const affectedItems = [
 function SampleDecision({ shortened, onPreview, decision, onDecision }) {
   const [copyState, setCopyState] = useState('')
   const approved = decision === 'approved'
+  const result = useRef(null)
+  const approve = useRef(null)
+  const reset = useRef(false)
+  useEffect(() => {
+    if (decision) result.current?.focus()
+    else if (reset.current) approve.current?.focus()
+    reset.current = false
+  }, [decision])
   const summary = [
     `Tenor sample decision · ${change.id} · ${decision === 'approved' ? 'Approved' : 'Returned for review'}`,
     `${changedRequirement.key} v${changedRequirement.version}: ${changedRequirement.detail}`,
@@ -65,7 +73,7 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
       <h3 id="demo-decision-title">Make a sample decision</h3>
       {decision ? (
         <>
-          <p role="status">
+          <p role="status" ref={result} tabIndex={-1}>
             {approved
               ? `Sample change approved. ${nextBaseline} seals ${changedRequirement.key} v${changedRequirement.version + 1} with the ${proposedHold}-minute hold. The other requirements retain their approved versions.`
               : `Sample change returned for review. ${baseline.id} remains approved with the ${waitlistRehearsal.approvedMinutes}-minute hold.`}
@@ -79,6 +87,7 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
               type="button"
               className="button"
               onClick={() => {
+                reset.current = true
                 onDecision(null)
                 setCopyState('')
               }}
@@ -113,6 +122,7 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
             <button
               type="button"
               className="button button--primary"
+              ref={approve}
               onClick={() => onDecision('approved')}
             >
               Approve sample change

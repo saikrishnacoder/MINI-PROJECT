@@ -622,3 +622,17 @@
     white-space: normal;
   }
 }
+
+@media (pointer: coarse) {
+  .auth-switch a,
+  .studio-nav a,
+  .idea-library-index a,
+  .idea-library-index summary {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .idea-library-index summary {
+    display: list-item;
+  }
+}
