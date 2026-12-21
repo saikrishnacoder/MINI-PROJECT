@@ -4,13 +4,18 @@ PIP := $(VENV)/bin/pip
 PYTEST := $(VENV)/bin/pytest
 RUFF := $(VENV)/bin/ruff
 
-.PHONY: install lock api web test eval lint format migrate revision clean
+.PHONY: install setup lock api web test eval lint format migrate revision clean
 
 install:
 	$(PYTHON) -m venv $(VENV)
 	$(PIP) install --upgrade pip
 	$(PIP) install -r backend/requirements-dev.txt
 	cd frontend && npm ci
+
+setup: install
+	test -f backend/.env || cp backend/.env.example backend/.env
+	docker compose up -d --wait db
+	$(MAKE) migrate
 
 lock:
 	cd backend && uv lock

@@ -56,32 +56,58 @@ eval/       Benchmark runner and reference-label schema
 
 ## Prerequisites
 
-- Python 3.12
-- Node.js 20 or newer
-- PostgreSQL 16, for the database-backed phases
-
-## Setup
-
-```bash
-make install
-cp backend/.env.example backend/.env
-```
+- Python 3.12 with venv and pip
+- Node.js 20 or newer and npm
+- Docker with Compose v2 supporting `--wait`, or a running PostgreSQL 16 instance
+- Make for the Linux and macOS shortcuts
 
 ## Running locally
 
+From a new checkout on Linux or macOS with Docker running, use:
+
 ```bash
-make api    # http://localhost:8000/api/v1/health
-make web    # http://localhost:5173
+git clone https://github.com/saikrishnacoder/MINI-PROJECT.git
+cd MINI-PROJECT
+make setup
+make api
 ```
 
-On Windows, start PostgreSQL with `docker compose up -d db` from the repository root
-or configure `backend/.env` for an existing PostgreSQL 16 instance. The following
-commands use PowerShell and Python 3.12.
+In a second terminal in the repository root:
+
+```bash
+make web
+```
+
+Open [the API health check](http://localhost:8000/api/v1/health) and confirm
+`{"status":"ok","service":"tenor-api"}`. Open [the web app](http://localhost:5173/)
+and create a local account to exercise the database. The default AI provider runs
+offline. No provider key is needed.
+
+`make setup` installs the locked dependencies, copies `backend/.env.example` if
+`backend/.env` is absent, waits for the Compose database on port 5432, then runs
+`make migrate`. Existing settings are preserved. Check `DATABASE_URL` before
+running setup on an existing checkout, since shell variables take precedence
+over the file and migrations apply to the configured database.
+
+For an existing PostgreSQL 16 server, skip Compose. Run `make install`, copy
+`backend/.env.example` to `backend/.env` if needed and set both database URLs.
+Create the application database before running `make migrate`, then start
+`make api` and `make web` as above.
+
+To stop the local servers use Ctrl+C in each terminal. Stop the Compose database
+with `docker compose stop db`. For later starts run `docker compose up -d --wait db`
+and `make migrate` before starting the servers.
+
+### Windows PowerShell
+
+Run from the repository root. Skip the Docker command if using an existing
+PostgreSQL database, and update `backend/.env` before applying migrations.
 
 ```powershell
-# API terminal, from the repository root
+# API terminal
+docker compose up -d --wait db
 Set-Location backend
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 py -3.12 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python -m alembic upgrade head
@@ -94,6 +120,8 @@ Set-Location frontend
 npm.cmd ci
 npm.cmd run dev
 ```
+
+### First project
 
 Open [Tenor locally](http://localhost:5173/) to watch a change-impact trace and try
 a sample project. The guest demo at `/demo` opens with approved requirements, a
@@ -158,6 +186,8 @@ planning effort.
 
 | Target | Action |
 | --- | --- |
+| `make setup` | Install dependencies, prepare local settings, start PostgreSQL and migrate |
+| `make lock` | Refresh Python lock and installation exports with uv |
 | `make install` | Create the backend virtualenv, install Python and Node dependencies |
 | `make api` | Run the FastAPI app with reload on port 8000 |
 | `make web` | Run the Vite dev server on port 5173 |
