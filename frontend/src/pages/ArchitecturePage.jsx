@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import useProject from '../hooks/useProject.js'
@@ -83,6 +83,10 @@ export default function ArchitecturePage() {
   const current = revision.data
   const layoutKey = `tenor.architecture.layout.${projectId}.${baseline?.id}`
 
+  useEffect(() => {
+    if (editing && !isEditing) setEditing(null)
+  }, [editing, isEditing])
+
   function startEditing(selectedId) {
     save.reset()
     setEditing({
@@ -106,7 +110,9 @@ export default function ArchitecturePage() {
         ],
       )
       queryClient.setQueryData(['architecture-revision', projectId, result.id], result)
-      workspace.selectRevision(result.id, result.baseline_id)
+      workspace.selectRevision(result.id, result.baseline_id, {
+        state: { savedArchitectureRevision: result.id },
+      })
       setEditing(null)
       queryClient.invalidateQueries({ queryKey: key })
       queryClient.invalidateQueries({ queryKey: ['project', projectId] })
