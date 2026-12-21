@@ -19,9 +19,9 @@ from app.ai.runner import (
     PromptTooLarge,
     run_task,
 )
-from app.api.deps import get_current_user, require_project_role
+from app.api.ai_errors import provider_http_error
+from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
 from app.api.routes.requirements import requirement_response
-from app.db import get_session
 from app.models.ai import AIExecution, AISuggestion
 from app.models.users import Project, ProjectMember, User
 from app.schemas.ai import (
@@ -63,7 +63,7 @@ def run_intake(
     project_id: uuid.UUID,
     payload: IntakeRequest,
     membership: ProjectMember = Depends(editor_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> IntakeResponse:
     """Extract candidates from free text and store them as pending suggestions."""
     project = _project(session, project_id)
@@ -80,14 +80,14 @@ def run_intake(
     except AIDisabled as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except AIOutputRejected as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PromptTooLarge as exc:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail=str(exc)
         ) from exc
-    except (AIResponseError, AIProviderError) as exc:
+    except AIProviderError as exc:
+        raise provider_http_error(exc) from None
+    except AIResponseError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
     suggestions = (
@@ -112,7 +112,7 @@ def list_suggestions(
     project_id: uuid.UUID,
     suggestion_status: str | None = Query(default=None, alias="status"),
     membership: ProjectMember = Depends(viewer_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[SuggestionResponse]:
     """List intake suggestions, newest first, optionally filtered by status."""
     if suggestion_status is not None and suggestion_status not in STATUSES:
@@ -143,7 +143,7 @@ def accept_suggestion(
     payload: AcceptSuggestionRequest | None = None,
     _membership: ProjectMember = Depends(editor_project),
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> AcceptSuggestionResponse:
     """Create the requirement from the candidate, optionally with edited text."""
     try:
@@ -160,9 +160,7 @@ def accept_suggestion(
     except suggestion_service.SuggestionConflict as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except suggestion_service.InvalidSuggestion as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     return AcceptSuggestionResponse(
         requirement=requirement_response(created),
@@ -177,7 +175,7 @@ def resolve_question(
     payload: ResolveQuestionRequest,
     _membership: ProjectMember = Depends(editor_project),
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> SuggestionResponse:
     try:
         suggestion = suggestion_service.resolve_question(
@@ -201,7 +199,7 @@ def reject_suggestion(
     suggestion_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     membership: ProjectMember = Depends(editor_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> SuggestionResponse:
     """Dismiss a suggestion; no requirement is created."""
     try:

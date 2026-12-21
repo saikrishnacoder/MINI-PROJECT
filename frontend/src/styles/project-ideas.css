@@ -313,6 +313,11 @@
   background: var(--public-gold-hover);
 }
 
+.funding-verified {
+  display: block;
+  color: var(--muted);
+}
+
 @media (max-width: 670px) {
   .idea-library {
     padding-block-start: 1.25rem;
@@ -588,7 +593,20 @@
   }
 
   .funding-guide-tabs {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     overflow: visible;
+  }
+
+  .funding-guide-tabs .button {
+    min-height: 44px;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .funding-guide[data-chooser='true']
+    :is(.funding-all-categories, .funding-guide-categories, .funding-guide-preparation) {
+    display: none;
   }
 }

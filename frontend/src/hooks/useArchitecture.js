@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
+import { inChangeSetup } from '../lib/changeSetup.js'
 import { inPrototypeSetup } from '../lib/prototypeSetup.js'
 
 export default function useArchitecture({ latestOnly = false } = {}) {
@@ -34,15 +35,16 @@ export default function useArchitecture({ latestOnly = false } = {}) {
     staleTime: Infinity,
   })
 
-  function selectRevision(revisionId, baselineId = baseline.id) {
-    setArchitectureSelection({ baseline: baselineId, revision: revisionId })
+  function selectRevision(revisionId, baselineId = baseline.id, options) {
+    setArchitectureSelection({ baseline: baselineId, revision: revisionId }, options)
   }
 
-  function setArchitectureSelection(next) {
+  function setArchitectureSelection(next, options) {
     const retest = selection.get('retest')
     if (retest && next.baseline === baseline?.id) next.retest = retest
     if (inPrototypeSetup(selection)) next.setup = 'prototype'
-    setSelection(next)
+    if (inChangeSetup(selection)) next.setup = 'change'
+    setSelection(next, options)
   }
 
   return {

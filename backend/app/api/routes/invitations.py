@@ -12,9 +12,8 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_project_role
+from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
 from app.config import Settings, get_settings
-from app.db import get_session
 from app.models.users import ProjectInvitation, ProjectMember, User
 from app.schemas.work_plan import PlanMember
 from app.services.mail import send_email
@@ -56,7 +55,7 @@ def send_invitation(settings: Settings, email: str, code: str) -> None:
 def read_team(
     project_id: uuid.UUID,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[PlanMember]:
     return list_members(session, project_id)
 
@@ -67,7 +66,7 @@ def change_role(
     user_id: uuid.UUID,
     payload: TeamRole,
     _owner: ProjectMember = Depends(owner),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> None:
     lock_project(session, project_id)
     membership = session.scalar(
@@ -88,7 +87,7 @@ def invite(
     project_id: uuid.UUID,
     payload: InviteRequest,
     _owner: ProjectMember = Depends(owner),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
     settings: Settings = Depends(get_settings),
 ):
     lock_project(session, project_id)
@@ -147,7 +146,7 @@ def invite(
 def accept(
     payload: AcceptInvitation,
     user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ):
     key = digest(payload.code)
     project_id = session.scalar(

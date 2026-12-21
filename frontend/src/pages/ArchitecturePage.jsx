@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 
@@ -12,6 +12,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import TrialDesignViews from '../components/TrialDesignViews.jsx'
 import useArchitecture from '../hooks/useArchitecture.js'
 import { NODE_KINDS } from '../lib/architecture.js'
+import { changeSetupSearch, inChangeSetup } from '../lib/changeSetup.js'
 import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 
 function MermaidSource({ projectId, path, revision }) {
@@ -68,6 +69,7 @@ export default function ArchitecturePage() {
   const { baseline, latest, selected, revision, revisions, projectId, path, setup } = workspace
   const project = useOutletContext()
   const [search] = useSearchParams()
+  const changeSetup = inChangeSetup(search)
   const retest = search.get('retest')
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(null)
@@ -81,6 +83,10 @@ export default function ArchitecturePage() {
     (!latest || (latest.id === selected?.id && revision.isSuccess))
   const current = revision.data
   const layoutKey = `tenor.architecture.layout.${projectId}.${baseline?.id}`
+
+  useEffect(() => {
+    if (editing && !isEditing) setEditing(null)
+  }, [editing, isEditing])
 
   function startEditing(selectedId) {
     save.reset()
@@ -101,7 +107,9 @@ export default function ArchitecturePage() {
         ...items.filter((item) => item.id !== result.id),
       ])
       queryClient.setQueryData(['architecture-revision', projectId, result.id], result)
-      workspace.selectRevision(result.id, result.baseline_id)
+      workspace.selectRevision(result.id, result.baseline_id, {
+        state: { savedArchitectureRevision: result.id },
+      })
       setEditing(null)
       queryClient.invalidateQueries({ queryKey: key })
       queryClient.invalidateQueries({ queryKey: ['project', projectId] })
@@ -189,7 +197,7 @@ export default function ArchitecturePage() {
         <div className="form-actions">
           {fromTrial && (
             <button
-              className={setup ? 'button button--primary' : 'button'}
+              className={setup || changeSetup ? 'button button--primary' : 'button'}
               type="button"
               disabled={trialDraft.isPending}
               onClick={() => trialDraft.mutate(baseline.id)}
@@ -244,6 +252,16 @@ export default function ArchitecturePage() {
               Reviewed model hash · <code>{current.hash}</code>
             </p>
             <div className="form-actions">
+              {changeSetup &&
+                current.id === latest?.id &&
+                baseline.id === workspace.baselines.data?.at(-1)?.id && (
+                  <Link
+                    className="button button--primary"
+                    to={`../changes${changeSetupSearch({ new: '1' })}`}
+                  >
+                    Propose a change
+                  </Link>
+                )}
               <Link
                 className={setup || retest ? 'button button--primary' : undefined}
                 to={`../prototype${prototypeQuery}`}

@@ -10,8 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_project_role
-from app.db import get_session
+from app.api.deps import REQUEST_TRANSACTION, require_project_role
 from app.models.architecture import ArchitectureRevision
 from app.models.users import ProjectMember
 from app.models.workflow_records import ArchitectureTestResult
@@ -36,7 +35,7 @@ def list_revisions(
     project_id: uuid.UUID,
     baseline_id: uuid.UUID,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[RevisionSummary]:
     try:
         return [
@@ -54,7 +53,7 @@ def save_revision(
     project_id: uuid.UUID,
     payload: SaveArchitectureRevision,
     membership: ProjectMember = Depends(developer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RevisionResponse:
     try:
         revision = service.save_revision(session, project_id, membership.user_id, payload)
@@ -71,7 +70,7 @@ def _revision(
     project_id: uuid.UUID,
     revision_id: uuid.UUID,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ArchitectureRevision:
     try:
         return service.get_revision(session, project_id, revision_id)
@@ -84,7 +83,7 @@ def get_trial_architecture_draft(
     project_id: uuid.UUID,
     baseline_id: uuid.UUID,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ArchitectureModel:
     try:
         return trial_design.draft_architecture(session, project_id, baseline_id)
@@ -102,7 +101,7 @@ def get_revision(revision: ArchitectureRevision = Depends(_revision)) -> Revisio
 @router.get("/{revision_id}/coverage")
 def get_coverage(
     revision: ArchitectureRevision = Depends(_revision),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> CoverageResponse:
     return service.get_coverage(session, revision)
 
@@ -114,7 +113,7 @@ class TestOutcome(BaseModel):
 @router.get("/{revision_id}/test-results")
 def test_results(
     revision: ArchitectureRevision = Depends(_revision),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> dict[str, str]:
     rows = session.execute(
         select(ArchitectureTestResult.test_id, ArchitectureTestResult.outcome).where(
@@ -130,7 +129,7 @@ def record_result(
     payload: TestOutcome,
     revision: ArchitectureRevision = Depends(_revision),
     membership: ProjectMember = Depends(developer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> None:
     if not any(str(test_id) == test["id"] for test in revision.model["tests"]):
         raise HTTPException(404, "Planned test not found in this revision.")
@@ -150,6 +149,6 @@ def record_result(
 def get_mermaid(
     view: DiagramView = "technical",
     revision: ArchitectureRevision = Depends(_revision),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> dict[str, str]:
     return {"source": service.project_mermaid(session, revision, view)}

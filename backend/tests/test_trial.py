@@ -200,3 +200,30 @@ def test_provider_failure_does_not_expose_inputs(monkeypatch, caplog):
     assert response.status_code == 502
     assert "Your text is still here" in response.json()["detail"]
     assert VALID["brief"] not in response.text + caplog.text
+
+
+@pytest.mark.parametrize(
+    "upstream_status,upstream_retry,status,retry_after",
+    [(None, None, 504, None), (503, "23", 502, "23"), (429, "invalid", 429, "60")],
+)
+def test_trial_maps_provider_failures_and_forwards_retry_after(
+    monkeypatch, upstream_status, upstream_retry, status, retry_after
+):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "llm_provider", "gemini")
+    monkeypatch.setattr(settings, "gemini_api_key", "synthetic")
+
+    def fail(url, **_):
+        request = httpx.Request("POST", url)
+        if upstream_status is None:
+            raise httpx.ReadTimeout("synthetic provider timeout", request=request)
+        return httpx.Response(
+            upstream_status, request=request, headers={"Retry-After": upstream_retry}
+        )
+
+    monkeypatch.setattr(httpx, "post", fail)
+    with TestClient(create_app(), headers=HEADERS) as client:
+        response = client.post(PATH, json=VALID)
+    assert response.status_code == status
+    assert response.headers.get("retry-after") == retry_after
+    assert "synthetic provider timeout" not in response.text

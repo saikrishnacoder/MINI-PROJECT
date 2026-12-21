@@ -7,10 +7,6 @@ from functools import partial
 from json import dumps
 from time import sleep
 
-from dataset import CRITERIA, Gold, normalized
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
 from app.ai.client import AIProviderError, AIProviderRateLimit
 from app.ai.runner import AIOutputRejected, AIResponseError, run_task
 from app.models.ai import AIExecution
@@ -29,6 +25,9 @@ from app.services import (
     suggestions,
     trial_design,
 )
+from dataset import CRITERIA, Gold, normalized
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 PROVIDER_ERRORS = (AIProviderError, AIOutputRejected, AIResponseError)
 

@@ -26,6 +26,7 @@ import {
   saveProjectDraft,
 } from '../lib/projectStart.js'
 import { ideaDraft, startupIdeas } from '../lib/startupIdeas.js'
+import { trackIdeaEvent } from '../lib/analytics.js'
 import '../styles/project-start.css'
 import '../styles/welcome.css'
 import '../styles/brief-studio.css'
@@ -41,6 +42,7 @@ export default function ProjectStartPage() {
       idea={slug === null ? state?.idea : idea}
       unknownIdea={slug !== null && !preset}
       focusIdea={state?.focusIdea === true}
+      fromIdeaPage={state?.fromIdeaPage === preset?.slug && Boolean(preset)}
     />
   )
 }
@@ -179,7 +181,7 @@ function BriefPreview({ title, status }) {
   )
 }
 
-function StartForm({ idea, unknownIdea, focusIdea }) {
+function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
   const navigate = useNavigate()
   const [saved] = useState(readProjectDraft)
   const resume = idea?.ideaSlug && saved?.ideaSlug === idea.ideaSlug
@@ -196,6 +198,14 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
     (saved?.title || saved?.brief) &&
     (idea.title !== saved.title || idea.brief !== saved.brief),
   )
+  const trackedIdea = useRef(false)
+  const startedIdea = useRef(null)
+  useEffect(() => {
+    if (!fromIdeaPage || needsChoice || draft.ideaSlug !== idea.ideaSlug || trackedIdea.current)
+      return
+    trackedIdea.current = true
+    trackIdeaEvent('idea_editable_brief_opened', idea.ideaSlug)
+  }, [fromIdeaPage, needsChoice, draft.ideaSlug, idea])
   const { formRef, errors, setErrors } = useFieldErrors()
   const [touched, setTouched] = useState({})
   const ideaPicker = useRef(null)
@@ -264,6 +274,10 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
   }
 
   function openTrial(next) {
+    if (next.ideaSlug && startedIdea.current !== next.ideaSlug) {
+      startedIdea.current = next.ideaSlug
+      trackIdeaEvent('idea_brief_started', next.ideaSlug)
+    }
     saveProjectDraft(next)
     navigate(projectTrialPath)
   }
@@ -320,10 +334,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
       <main className="brief-studio-layout studio-wrap" id="main-content" tabIndex={-1}>
         <section className="brief-studio-intro" aria-labelledby="project-start-heading">
           <h1 id="project-start-heading">Start with a clear brief.</h1>
-          <p>
-            Capture the people, the goal, and the constraints. Tenor carries that brief into
-            requirements, approved scope, and the changes you’ll need to trace.
-          </p>
+          <p>Describe who will use the project and what they need to do.</p>
         </section>
         <form
           ref={formRef}
@@ -428,7 +439,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
               value={draft.brief}
               onChange={(event) => update('brief', event.target.value)}
               onBlur={() => touch('brief')}
-              rows={6}
+              rows={4}
               placeholder="When an appointment is canceled, staff need to offer the slot to the next person on the waitlist…"
               disabled={generate.isPending || needsChoice}
               required
@@ -446,9 +457,8 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
                   <strong>Leave out personal, sensitive and confidential information.</strong>
                 </p>
                 <p>
-                  “Draft my design” sends your project name and brief to Google’s Gemini to draft a
-                  workflow with users and success checks. Google may use your input and the design
-                  to improve its products. Human reviewers may read both.{' '}
+                  Drafting sends your project name and brief to Google’s Gemini. Google may use both
+                  the brief and the draft to improve its products. Human reviewers may read both.{' '}
                   <Link to="/privacy">Privacy</Link>
                 </p>
               </>

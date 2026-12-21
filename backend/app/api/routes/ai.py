@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 from app.ai.client import AIProviderError
 from app.ai.intake import UnsupportedCandidate
 from app.ai.runner import AIDisabled, AIOutputRejected, AIResponseError, PromptTooLarge, run_task
-from app.api.deps import require_project_role
-from app.db import get_session
+from app.api.ai_errors import provider_http_error
+from app.api.deps import REQUEST_TRANSACTION, require_project_role
 from app.models.ai import AIExecution, AISuggestion
 from app.models.users import Project
 from app.schemas.ai import (
@@ -49,7 +49,7 @@ def run_ai_task(
     project_id: uuid.UUID,
     payload: RunTaskRequest,
     membership: object = Depends(editor_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RunTaskResponse:
     """Run a registered AI task and store its execution and pending suggestions."""
     schema = TASK_SCHEMAS.get(payload.task)
@@ -97,7 +97,9 @@ def run_ai_task(
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail=str(exc)
         ) from exc
-    except (AIResponseError, AIProviderError) as exc:
+    except AIProviderError as exc:
+        raise provider_http_error(exc) from None
+    except AIResponseError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
     suggestions = (
@@ -121,7 +123,7 @@ def run_ai_task(
 def latest_project_ideas(
     project_id: uuid.UUID,
     membership: object = Depends(viewer_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ProjectIdeaRun | None:
     """Read the most recent idea generation for this project."""
     execution = session.scalar(
@@ -142,7 +144,7 @@ def latest_project_ideas(
 def list_executions(
     project_id: uuid.UUID,
     membership: object = Depends(viewer_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[ExecutionResponse]:
     """List the project's provider calls, newest first, capped at 100."""
     executions = (

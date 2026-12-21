@@ -9,9 +9,8 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_project_role
+from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
 from app.config import Settings, get_settings
-from app.db import get_session
 from app.models.changes import ChangeRequest
 from app.models.users import ProjectMember, User
 from app.models.work_plan import WorkPlan, WorkTask
@@ -59,7 +58,7 @@ def change_errors():
 def list_changes(
     project_id: uuid.UUID,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[ChangeSummary]:
     return service.list_changes(session, project_id)
 
@@ -75,7 +74,7 @@ def page_changes(
     limit: int = Query(default=25, ge=1, le=100),
     after: uuid.UUID | None = None,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ChangePage:
     visible = select(ChangeRequest).where(
         ChangeRequest.project_id == project_id, ChangeRequest.proposal.is_not(None)
@@ -96,7 +95,7 @@ def create_change(
     project_id: uuid.UUID,
     payload: NewChange,
     membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ChangeResponse:
     with change_errors():
         change = service.create_change(session, project_id, membership.user_id, payload)
@@ -108,7 +107,7 @@ def get_change(
     project_id: uuid.UUID,
     change_id: uuid.UUID,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ChangeResponse:
     with change_errors():
         return service.change_response(session, service.get_change(session, project_id, change_id))
@@ -129,7 +128,7 @@ def read_comments(
     project_id: uuid.UUID,
     change_id: uuid.UUID,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[CommentResponse]:
     with change_errors():
         service.get_change(session, project_id, change_id)
@@ -157,7 +156,7 @@ def post_comment(
     payload: CommentRequest,
     _membership: ProjectMember = Depends(member),
     actor: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> CommentResponse:
     with change_errors():
         service.get_change(session, project_id, change_id)
@@ -177,7 +176,7 @@ def list_impact_runs(
     project_id: uuid.UUID,
     change_id: uuid.UUID,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[RunResponse]:
     with change_errors():
         return service.list_runs(session, service.get_change(session, project_id, change_id))
@@ -189,7 +188,7 @@ def update_change(
     change_id: uuid.UUID,
     payload: UpdateChange,
     _membership: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ChangeResponse:
     with change_errors():
         change = service.update_change(session, project_id, change_id, payload)
@@ -202,7 +201,7 @@ def analyze_change(
     change_id: uuid.UUID,
     payload: AnalyzeChange,
     _membership: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
     settings: Settings = Depends(get_settings),
 ) -> ChangeResponse:
     with change_errors():
@@ -272,7 +271,7 @@ def review_change(
     change_id: uuid.UUID,
     payload: ReviewChange,
     membership: ProjectMember = Depends(approver),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ChangeResponse:
     with change_errors():
         change = service.review_change(session, project_id, change_id, membership.user_id, payload)
@@ -286,7 +285,7 @@ def apply_change(
     payload: ApplyChange,
     _membership: ProjectMember = Depends(approver),
     actor: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ChangeResponse:
     with change_errors():
         change = service.apply_change(session, project_id, change_id, actor, payload.expected_hash)

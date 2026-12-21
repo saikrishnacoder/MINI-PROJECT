@@ -5,8 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_browser_header, require_project_role
-from app.db import get_session
+from app.api.deps import REQUEST_TRANSACTION, require_browser_header, require_project_role
 from app.models.users import ProjectMember
 from app.schemas.prototypes import (
     CreatePrototypeShare,
@@ -43,7 +42,7 @@ editor = require_project_role(roles=("editor", "developer", "approver", "owner")
 
 @guest_router.post("/open")
 def open_preview(
-    payload: OpenPrototypeShare, session: Session = Depends(get_session)
+    payload: OpenPrototypeShare, session: Session = REQUEST_TRANSACTION
 ) -> SharedPrototype:
     try:
         return prototype_shares.open_snapshot(session, payload.token)
@@ -53,7 +52,7 @@ def open_preview(
 
 @guest_router.post("/feedback", status_code=204)
 def submit_feedback(
-    payload: GuestPrototypeFeedback, session: Session = Depends(get_session)
+    payload: GuestPrototypeFeedback, session: Session = REQUEST_TRANSACTION
 ) -> None:
     try:
         prototype_shares.leave_feedback(session, payload)
@@ -68,7 +67,7 @@ def read_share(
     project_id: uuid.UUID,
     architecture_revision_id: uuid.UUID,
     _member: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PrototypeShareSummary | None:
     try:
         return prototype_shares.active_share(session, project_id, architecture_revision_id)
@@ -82,7 +81,7 @@ def share_saved_prototype(
     architecture_revision_id: uuid.UUID,
     payload: CreatePrototypeShare,
     _member: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PrototypeShareSummary:
     try:
         return prototype_shares.create_share(
@@ -100,7 +99,7 @@ def revoke_share(
     architecture_revision_id: uuid.UUID,
     share_id: uuid.UUID,
     _member: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> None:
     try:
         prototype_shares.revoke_share(session, project_id, architecture_revision_id, share_id)
@@ -113,7 +112,7 @@ def read_issue(
     project_id: uuid.UUID,
     issue_id: uuid.UUID,
     _member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PrototypeIssueDetail:
     try:
         return prototype_issues.get_issue(session, project_id, issue_id)
@@ -126,7 +125,7 @@ def list_issues(
     project_id: uuid.UUID,
     architecture_revision_id: uuid.UUID,
     _member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[PrototypeIssueState]:
     try:
         return prototype_issues.list_issues(session, project_id, architecture_revision_id)
@@ -140,7 +139,7 @@ def record_retest(
     issue_id: uuid.UUID,
     payload: RecordPrototypeRetest,
     member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PrototypeIssueDetail:
     try:
         return prototype_issues.record_retest(
@@ -160,7 +159,7 @@ def report_issue(
     architecture_revision_id: uuid.UUID,
     payload: ReportPrototypeIssue,
     member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PrototypeIssueSummary:
     try:
         return prototype_issues.report_issue(
@@ -179,7 +178,7 @@ def read(
     project_id: uuid.UUID,
     architecture_revision_id: uuid.UUID,
     _member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PrototypeResponse:
     try:
         return read_prototype(session, project_id, architecture_revision_id)
@@ -195,7 +194,7 @@ def save(
     architecture_revision_id: uuid.UUID,
     payload: SavePrototype,
     _member: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PrototypeResponse:
     try:
         return save_prototype(session, project_id, architecture_revision_id, payload)

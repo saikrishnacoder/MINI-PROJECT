@@ -14,7 +14,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://tenor:tenor@localhost:5432/tenor
       TEST_DATABASE_URL: postgresql+psycopg://tenor:tenor@localhost:5432/tenor_test
-      JWT_SECRET: ci-only-secret
+      JWT_SECRET: ci-only-secret-for-isolated-tenor-tests
       LLM_PROVIDER: fake
     services:
       db:
@@ -37,11 +37,14 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: pip install -r requirements-dev.txt
-      - run: ruff check .
-      - run: ruff format --check .
+      - run: ruff check backend eval
+        working-directory: .
+      - run: ruff format --check backend eval
+        working-directory: .
       - run: docker exec ${{ job.services.db.id }} createdb -U tenor tenor_test
       - run: alembic upgrade head
       - run: pytest
+      - run: python -m unittest discover -s ../scripts -p 'test_smoke.py'
 
   frontend:
     runs-on: ubuntu-latest
@@ -53,8 +56,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install
+      - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
       - run: npm run format:check
       - run: npm run test:run
       - run: npm run build
+      - run: npm run seo:check

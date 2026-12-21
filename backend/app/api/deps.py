@@ -19,6 +19,8 @@ CREDENTIALS_ERROR = HTTPException(
 )
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=False)
+# Finish the shared transaction before FastAPI sends the response.
+REQUEST_TRANSACTION = Depends(get_session, scope="function")
 
 
 def require_browser_header(request: Request) -> None:
@@ -30,7 +32,7 @@ def require_browser_header(request: Request) -> None:
 def get_current_user(
     request: Request,
     token: str | None = Depends(oauth2_scheme),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> User:
     """Resolve a bearer token or browser session to a user."""
     audience = None
@@ -62,7 +64,7 @@ def require_project_role(*, minimum_role: str = "viewer", roles: tuple[str, ...]
     def dependency(
         project_id: uuid.UUID,
         current_user: User = Depends(get_current_user),
-        session: Session = Depends(get_session),
+        session: Session = REQUEST_TRANSACTION,
     ) -> ProjectMember:
         membership = session.execute(
             select(ProjectMember).where(

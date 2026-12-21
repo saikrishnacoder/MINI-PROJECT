@@ -10,6 +10,8 @@ import PageHeader from '../components/PageHeader.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
 import { changeCode } from '../lib/changes.js'
 import { inPrototypeSetup, prototypeSetupSearch } from '../lib/prototypeSetup.js'
+import { changeSetupSearch, inChangeSetup } from '../lib/changeSetup.js'
+import { trackPilotStep } from '../lib/pilotAnalytics.js'
 
 const scopeColumns = [
   {
@@ -232,6 +234,7 @@ export default function BaselinesPage() {
   const project = useOutletContext()
   const [search] = useSearchParams()
   const setup = inPrototypeSetup(search)
+  const changeSetup = inChangeSetup(search)
   const canSeal = ['owner', 'approver'].includes(project?.role)
   const path = `/projects/${projectId}/baselines`
   const queryClient = useQueryClient()
@@ -260,6 +263,7 @@ export default function BaselinesPage() {
         note: note.trim() || null,
       }),
     onSuccess: async (baseline) => {
+      if (baseline.version === 1) trackPilotStep('pilot_first_baseline_sealed', projectId)
       queryClient.setQueryData(['baselines', projectId], (current = []) =>
         [...current.filter((item) => item.id !== baseline.id), baseline].sort(
           (a, b) => a.version - b.version,
@@ -296,6 +300,8 @@ export default function BaselinesPage() {
   const refusal = seal.error?.payload?.detail?.reasons
   const dialogReasons = refusal ?? approval?.blocking_reasons ?? []
   const latestSealed = list.data?.filter((item) => item.manifest && item.sealed_by_id).at(-1)
+  const continueToArchitecture = latestSealed && (changeSetup || (setup && reviewedScopeIsSealed))
+  const setupQuery = changeSetup ? changeSetupSearch : prototypeSetupSearch
   const previousRequirements = new Map(
     latestSealed?.manifest.requirements.map((item) => [item.key, item]),
   )
@@ -336,13 +342,16 @@ export default function BaselinesPage() {
         title="Baselines"
         description="Inspect sealed scope and the approved changes between baselines."
       />
-      {setup && latestSealed && reviewedScopeIsSealed && (
-        <section className="panel stack" aria-label="Prototype baseline">
+      {continueToArchitecture && (
+        <section
+          className="panel stack"
+          aria-label={changeSetup ? 'Approved scope' : 'Prototype baseline'}
+        >
           <p>Baseline B{latestSealed.version} is sealed and ready for architecture review.</p>
           <div className="form-actions">
             <Link
               className="button button--primary"
-              to={`../architecture${prototypeSetupSearch({ baseline: latestSealed.id })}`}
+              to={`../architecture${setupQuery({ baseline: latestSealed.id })}`}
             >
               Continue to architecture
             </Link>
@@ -353,7 +362,7 @@ export default function BaselinesPage() {
       {list.isError && <p role="alert">{list.error.message}</p>}
       {list.isSuccess && candidate.isPending && <p role="status">Checking baseline readiness…</p>}
       {candidate.isError && <p role="alert">{candidate.error.message}</p>}
-      {candidate.data && !(setup && reviewedScopeIsSealed && latestSealed) && (
+      {candidate.data && !(continueToArchitecture && reviewedScopeIsSealed) && (
         <section className="panel stack" aria-label={`B${nextVersion} candidate`}>
           <h2>B{nextVersion} candidate</h2>
           {candidate.data.review_comment && (
@@ -369,7 +378,7 @@ export default function BaselinesPage() {
               <BlockerList reasons={reasons} />
               <div className="form-actions">
                 {reasons.some((reason) => reason.requirement_key) && (
-                  <Link to={`../requirements${setup ? prototypeSetupSearch() : ''}`}>
+                  <Link to={`../requirements${setup || changeSetup ? setupQuery() : ''}`}>
                     Review requirements
                   </Link>
                 )}

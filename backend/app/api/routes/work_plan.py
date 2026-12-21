@@ -5,9 +5,8 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_project_role
+from app.api.deps import REQUEST_TRANSACTION, require_project_role
 from app.config import Settings, get_settings
-from app.db import get_session
 from app.models.users import ProjectMember, User
 from app.models.work_plan import WorkTask
 from app.schemas.work_plan import (
@@ -36,7 +35,7 @@ def read(
     project_id: uuid.UUID,
     plan_id: uuid.UUID | None = None,
     member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PlanWorkspace:
     try:
         return service.workspace(session, project_id, member.user_id, plan_id)
@@ -49,7 +48,7 @@ def generate(
     project_id: uuid.UUID,
     payload: PlanSource,
     member: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PlanWorkspace:
     try:
         plan_id = service.generate_plan(session, project_id, payload)
@@ -63,7 +62,7 @@ def add_member(
     project_id: uuid.UUID,
     payload: AddPlanMember,
     _member: ProjectMember = Depends(owner),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> PlanMember:
     try:
         return service.add_member(session, project_id, payload.email)
@@ -77,7 +76,7 @@ def update_task(
     task_id: uuid.UUID,
     payload: UpdateTask,
     member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
     settings: Settings = Depends(get_settings),
 ) -> TaskResponse:
     try:
@@ -114,7 +113,7 @@ def submit_task(
     task_id: uuid.UUID,
     payload: SubmitTask,
     member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> TaskResponse:
     try:
         return service.submit_task(session, member, task_id, payload)
@@ -131,7 +130,7 @@ def review_task(
     task_id: uuid.UUID,
     payload: ReviewTask,
     member: ProjectMember = Depends(approver),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> TaskResponse:
     try:
         return service.review_task(session, member, task_id, payload)

@@ -1,0 +1,123 @@
+import unittest
+from unittest.mock import Mock, call, patch
+from urllib.parse import parse_qs, urlsplit
+
+from smoke import INVITATION_SUBJECT, InvitationInbox, invite_member
+
+ORIGIN = "https://staging.example.com"
+PROJECT = "/projects/synthetic"
+
+
+def message(message_id, email, subject=INVITATION_SUBJECT):
+    return {"ID": message_id, "Subject": subject, "To": [{"Address": email}]}
+
+
+class InvitationSmokeTests(unittest.TestCase):
+    def test_workflow_accepts_inline_invitations_without_an_inbox(self):
+        code = "i" * 43
+        owner = Mock(origin=ORIGIN)
+        owner.api.return_value = {"email_sent": False, "code": code}
+        recipient = Mock()
+        recipient.api.side_effect = [{"project_id": "synthetic"}, {"role": "developer"}]
+
+        invite_member(owner, recipient, PROJECT, "developer@example.com", "developer", None)
+
+        self.assertEqual(
+            recipient.api.call_args_list,
+            [call("/invitations/accept", {"code": code}), call(PROJECT)],
+        )
+
+    def test_smtp_handoffs_read_the_fresh_invite_for_each_role(self):
+        for role in ("developer", "approver"):
+            with self.subTest(role=role):
+                email = f"{role}@example.com"
+                code = role[0] * 43
+                old = message("old", email)
+                inbox = InvitationInbox("https://mail.example.com")
+                with (
+                    patch.object(
+                        inbox.browser,
+                        "api",
+                        side_effect=[
+                            {"messages": [old]},
+                            {"messages": [old]},
+                            {
+                                "messages": [
+                                    old,
+                                    message("other-email", f"different-{email}"),
+                                    message("other-subject", email, "New Tenor work assignment"),
+                                    message("new", email.upper()),
+                                ]
+                            },
+                            {"Text": f"Accept your invitation:\r\n{ORIGIN}/join#{code}\r\n"},
+                        ],
+                    ) as mail,
+                    patch("smoke.sleep"),
+                ):
+                    owner = Mock(origin=ORIGIN)
+
+                    def invitation(*_args, **_options):
+                        self.assertEqual(mail.call_count, 1)
+                        return {"email_sent": True}
+
+                    owner.api.side_effect = invitation
+                    recipient = Mock()
+                    recipient.api.side_effect = [{"project_id": "synthetic"}, {"role": role}]
+
+                    invite_member(owner, recipient, PROJECT, email, role, inbox)
+
+                    query = parse_qs(urlsplit(mail.call_args_list[0].args[0]).query)
+                    self.assertEqual(
+                        query["query"], [f'to:"{email}" subject:"{INVITATION_SUBJECT}"']
+                    )
+                    self.assertEqual(mail.call_args_list[-1], call("/message/new"))
+                    owner.api.assert_called_once_with(
+                        f"{PROJECT}/invitations", {"email": email, "role": role}, status=201
+                    )
+                    self.assertEqual(
+                        recipient.api.call_args_list,
+                        [call("/invitations/accept", {"code": code}), call(PROJECT)],
+                    )
+
+    def test_smtp_requires_an_inbox_instead_of_an_inline_code(self):
+        owner = Mock(origin=ORIGIN)
+        owner.api.return_value = {"email_sent": True}
+        recipient = Mock()
+        with self.assertRaisesRegex(RuntimeError, "SMOKE_MAILPIT_URL"):
+            invite_member(owner, recipient, PROJECT, "developer@example.com", "developer", None)
+        recipient.api.assert_not_called()
+
+    def test_existing_messages_do_not_satisfy_a_new_invite(self):
+        inbox = InvitationInbox("https://mail.example.com")
+        with (
+            patch.object(inbox, "invitation_ids", return_value={"old"}),
+            self.assertRaisesRegex(RuntimeError, "Timed out"),
+        ):
+            inbox.wait_for_code("developer@example.com", ORIGIN, {"old"}, timeout=0)
+
+    def test_invitations_for_another_origin_are_rejected(self):
+        inbox = InvitationInbox("https://mail.example.com")
+        with (
+            patch.object(inbox, "invitation_ids", return_value={"new"}),
+            patch.object(
+                inbox.browser,
+                "api",
+                return_value={"Text": f"https://other.example.com/join#{'x' * 43}"},
+            ),
+            self.assertRaisesRegex(RuntimeError, "invitation for staging"),
+        ):
+            inbox.wait_for_code("developer@example.com", ORIGIN, set())
+
+    def test_multiple_fresh_invitations_are_not_guessed(self):
+        inbox = InvitationInbox("https://mail.example.com")
+        with (
+            patch.object(inbox, "invitation_ids", return_value={"first", "second"}),
+            patch.object(inbox.browser, "api") as mail,
+            self.assertRaisesRegex(RuntimeError, "Multiple new invitations"),
+        ):
+            inbox.wait_for_code("developer@example.com", ORIGIN, set())
+        mail.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

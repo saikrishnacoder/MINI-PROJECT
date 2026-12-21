@@ -7,10 +7,18 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 DesignText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
 DesignLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
+BudgetLimit = Annotated[Decimal, Field(ge=0)]
 
 
 class TrialWorkflowStep(BaseModel):
@@ -67,7 +75,7 @@ class ProjectCreateRequest(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     description: str | None = None
-    budget_limit: Decimal | None = None
+    budget_limit: BudgetLimit | None = None
     deadline: date | None = None
     ai_enabled: bool = True
     trial_design: ProjectTrialDesign | None = None
@@ -78,9 +86,16 @@ class ProjectPatchRequest(BaseModel):
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
-    budget_limit: Decimal | None = None
+    budget_limit: BudgetLimit | None = None
     deadline: date | None = None
     ai_enabled: bool | None = None
+
+    @field_validator("title", "ai_enabled")
+    @classmethod
+    def reject_explicit_null(cls, value: str | bool | None) -> str | bool:
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
 
 
 class ProjectListItem(BaseModel):
@@ -109,12 +124,29 @@ class ProjectResponse(ProjectListItem):
     description: str | None
 
 
+class ProjectNextAction(BaseModel):
+    kind: Literal[
+        "prepare_scope",
+        "review_requirements",
+        "resolve_clarification",
+        "review_audit",
+        "seal_scope",
+        "review_architecture",
+        "draft_change",
+        "analyze_change",
+        "review_change",
+        "share_change",
+    ]
+    change_id: uuid.UUID | None = None
+
+
 class ProjectDetail(ProjectResponse):
     role: str
     trial_design: ProjectTrialDesign | None = None
     workflow_stage: Literal[
         "Draft", "In analysis", "In review", "Baselined", "In build", "Change review"
     ]
+    next_action: ProjectNextAction
 
 
 class ProjectPage(BaseModel):

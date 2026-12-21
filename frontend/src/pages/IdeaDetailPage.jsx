@@ -1,8 +1,10 @@
+import { useEffect, useRef } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
+import { trackIdeaEvent } from '../lib/analytics.js'
 import { fundingCategoryFor, fundingPath } from '../lib/fundingCategories.js'
 import { projectStartPath } from '../lib/projectStart.js'
 import { startupIdeas } from '../lib/startupIdeas.js'
@@ -12,6 +14,12 @@ import '../styles/project-ideas.css'
 export default function IdeaDetailPage() {
   const { slug } = useParams()
   const idea = startupIdeas.find((item) => item.slug === slug)
+  const lastViewed = useRef(null)
+  useEffect(() => {
+    if (!idea || lastViewed.current === idea.slug) return
+    lastViewed.current = idea.slug
+    trackIdeaEvent('idea_viewed', idea.slug)
+  }, [idea])
   if (!idea) return <NotFoundPage />
   const funding = fundingCategoryFor(idea.category)
 
@@ -31,7 +39,7 @@ export default function IdeaDetailPage() {
           <h1>{idea.title}</h1>
           <p>{idea.problem}</p>
           <Button asChild>
-            <Link to={`${projectStartPath}?idea=${idea.slug}`}>
+            <Link to={`${projectStartPath}?idea=${idea.slug}`} state={{ fromIdeaPage: idea.slug }}>
               Open this template <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </Button>

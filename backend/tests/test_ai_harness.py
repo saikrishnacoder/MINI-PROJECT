@@ -252,7 +252,7 @@ def test_5xx_gives_up_after_two_attempts(monkeypatch: pytest.MonkeyPatch) -> Non
 
     monkeypatch.setattr(provider_client.httpx, "post", always_503)
     settings = get_settings_with(provider="openai", key="placeholder", model="m")
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(AIProviderError, match="HTTP 502"):
         provider_client._call_openai(settings, "s", "u", 0.0, 1.0)
     assert len(calls) == 2
 
@@ -266,7 +266,7 @@ def test_4xx_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(provider_client.httpx, "post", refuse)
     settings = get_settings_with(provider="openai", key="placeholder", model="m")
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(AIProviderError, match="refused access"):
         provider_client._call_openai(settings, "s", "u", 0.0, 1.0)
     assert len(calls) == 1
 
@@ -287,6 +287,58 @@ def test_timeout_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = get_settings_with(provider="openai", key="placeholder", model="m")
     assert provider_client._call_openai(settings, "s", "u", 0.0, 1.0) == "ok"
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("provider", ["openai", "anthropic", "gemini", "groq"])
+@pytest.mark.parametrize(
+    "failure,attempts,message",
+    [
+        ("connection", 1, "could not reach"),
+        ("timeout", 2, "timed out"),
+        ("bad gateway", 2, "HTTP 502"),
+        ("rate limit", 1, "rate limit"),
+        ("unavailable", 1, "HTTP 503"),
+        ("malformed response", 1, "invalid JSON"),
+    ],
+)
+def test_provider_failures_are_normalized(monkeypatch, provider, failure, attempts, message):
+    settings = get_settings_with(provider=provider, key="synthetic-key", model="test-model")
+    settings.gemini_api_key = settings.groq_api_key = "synthetic-key"
+    monkeypatch.setattr(provider_client, "get_settings", lambda: settings)
+    calls = 0
+
+    def fail(url, **_):
+        nonlocal calls
+        calls += 1
+        request = httpx.Request("POST", url)
+        if failure == "connection":
+            raise httpx.ConnectError("synthetic private transport detail", request=request)
+        if failure == "timeout":
+            raise httpx.ReadTimeout("synthetic private transport detail", request=request)
+        if failure == "malformed response":
+            return httpx.Response(200, text="synthetic private transport detail", request=request)
+        status, headers = {
+            "bad gateway": (502, {}),
+            "rate limit": (429, {"Retry-After": "0"}),
+            "unavailable": (503, {"Retry-After": "17"}),
+        }[failure]
+        return httpx.Response(
+            status, request=request, headers=headers, text="synthetic private transport detail"
+        )
+
+    monkeypatch.setattr(provider_client.httpx, "post", fail)
+    with pytest.raises(AIProviderError, match=message) as error:
+        complete("system", "user")
+    assert calls == attempts
+    assert "private transport detail" not in str(error.value)
+    if failure == "rate limit":
+        assert isinstance(error.value, AIProviderRateLimit)
+        assert error.value.retry_after == 0
+        assert error.value.retry_after_header == "0"
+    elif failure == "timeout":
+        assert isinstance(error.value, provider_client.AIProviderTimeout)
+    elif failure == "unavailable":
+        assert error.value.retry_after_header == "17"
 
 
 def test_openai_provider_requires_model_from_config(monkeypatch: pytest.MonkeyPatch) -> None:

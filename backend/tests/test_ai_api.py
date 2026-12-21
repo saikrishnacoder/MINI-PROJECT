@@ -3,6 +3,8 @@
 import uuid
 from datetime import UTC, datetime
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -174,3 +176,39 @@ def test_project_ideas_use_saved_review_material_and_can_be_reopened() -> None:
         "execution": run["execution"],
         "output": run["output"],
     }
+
+
+@pytest.mark.parametrize(
+    "route,payload",
+    [
+        ("/ai/run", {"task": "smoke_test", "context": {}}),
+        ("/audit/ai", {}),
+        ("/intake", {"text": "Staff need to confirm a room reservation."}),
+    ],
+)
+def test_project_ai_endpoints_forward_rate_limit_and_retry_after(monkeypatch, route, payload):
+    owner = _register("ai-rate-limit")
+    path = f"/api/v1/projects/{_project(owner)['id']}"
+    headers = _auth(owner)
+    requirement = client.post(
+        path + "/requirements",
+        json={"type": "functional", "text": "Staff need to confirm a room reservation."},
+        headers=headers,
+    )
+    assert requirement.status_code == 201
+    settings = get_settings()
+    monkeypatch.setattr(settings, "llm_provider", "anthropic")
+    monkeypatch.setattr(settings, "llm_api_key", "synthetic-key")
+    monkeypatch.setattr(settings, "llm_model", "test-model")
+    retry_at = "Fri, 01 Jan 2100 00:00:00 GMT"
+
+    def limited(url, **_):
+        return httpx.Response(
+            429, request=httpx.Request("POST", url), headers={"Retry-After": retry_at}
+        )
+
+    monkeypatch.setattr(httpx, "post", limited)
+    response = client.post(path + route, json=payload, headers=headers)
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == retry_at
+    assert client.get(path + "/ai/executions", headers=headers).json() == []

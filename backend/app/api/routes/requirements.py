@@ -8,8 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_project_role
-from app.db import get_session
+from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
 from app.models.audit import AuditFinding
 from app.models.requirements import Requirement, RequirementVersion
 from app.models.users import ProjectMember, User
@@ -99,7 +98,7 @@ def create_requirement(
     payload: RequirementCreateRequest,
     _membership: ProjectMember = Depends(editor_project),
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RequirementResponse:
     """Create a requirement with the next project key and its first version."""
     if payload.validation_status != "unvalidated":
@@ -119,7 +118,7 @@ def draft_from_trial(
     project_id: uuid.UUID,
     _membership: ProjectMember = Depends(editor_project),
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> dict[str, int]:
     try:
         return {"created_count": trial_design.draft_requirements(session, project_id, current_user)}
@@ -133,7 +132,7 @@ def draft_from_trial(
 def list_requirements(
     project_id: uuid.UUID,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[RequirementResponse]:
     """List every requirement with its current version; viewers and above."""
     items = service.list_current(session, project_id)
@@ -183,7 +182,7 @@ def page_requirements(
     current_status: RequirementStatus | None = None,
     priority: RequirementPriority | None = None,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RequirementPage:
     # Quality findings compare requirements across the project, including ones off-page.
     items = service.list_current(session, project_id)
@@ -222,7 +221,7 @@ def get_requirement(
     project_id: uuid.UUID,
     requirement_id: uuid.UUID,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RequirementResponse:
     """Read one requirement with its current version; viewers and above."""
     requirement = _load_requirement(session, project_id, requirement_id)
@@ -236,7 +235,7 @@ def patch_requirement(
     payload: RequirementPatchRequest,
     _membership: ProjectMember = Depends(editor_project),
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RequirementResponse:
     """Save a new draft from a known version without changing the review record."""
     requirement = _load_requirement(session, project_id, requirement_id)
@@ -269,7 +268,7 @@ def list_versions(
     project_id: uuid.UUID,
     requirement_id: uuid.UUID,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[RequirementVersionResponse]:
     """Read the full version history, oldest first; viewers and above."""
     requirement = _load_requirement(session, project_id, requirement_id)
@@ -286,7 +285,7 @@ def confirm_version(
     version_number: int,
     membership: ProjectMember = Depends(approver_project),
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RequirementVersionResponse:
     """Confirm the latest version through the existing API."""
     return review_version(
@@ -306,7 +305,7 @@ def submit_version(
     requirement_id: uuid.UUID,
     version_number: int,
     _membership: ProjectMember = Depends(editor_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RequirementResponse:
     service.lock_project(session, project_id)
     requirement = _load_requirement(session, project_id, requirement_id)
@@ -334,7 +333,7 @@ def review_version(
     payload: RequirementReviewRequest,
     membership: ProjectMember = Depends(approver_project),
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RequirementVersionResponse:
     """Confirm or reject the exact latest version and keep the review note."""
     requirement = _load_requirement(session, project_id, requirement_id)
