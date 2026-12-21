@@ -333,6 +333,10 @@ def test_measurement_duplicates_do_not_hide_independent_checks():
 
     limit = "Complete the transfer within TBD seconds."
     assert _same_missing_limit(limit, "Specify the deadline.", {"tbd"})
+    timing = "Define a pass/fail criterion for the elapsed time."
+    assert _same_missing_limit(limit, timing, {"tbd"})
+    assert not _same_missing_limit("Send the report to TBD.", timing, {"tbd"})
+    assert not _same_missing_limit(limit, "Define a pass/fail check for data loss.", {"tbd"})
     assert not _same_missing_limit(limit, "Specify the deadline.", set())
     assert not _same_missing_limit(limit, "Specify the start event for the duration.", {"tbd"})
     assert not _same_missing_limit(

@@ -244,14 +244,27 @@ def _same_missing_limit(quote: str, suggestion: str, unresolved: set[str]) -> bo
         return False
     if AMBIGUOUS.search(quote) or UNBOUNDED_TIME.search(quote):
         return False
+    if re.search(r"\b(?:start|end|clock|unit|method|event)s?\b", suggestion, re.I):
+        return False
+    limit_request = re.search(
+        r"\b(?:threshold|duration|measurable (?:boundary|limit|target)|"
+        r"time (?:limit|frame|window)|deadline|numeric(?:al)? value)\b",
+        suggestion,
+        re.I,
+    )
+    # Measuring a duration gives no pass/fail result until its limit is set.
+    missing_duration = re.match(
+        r"\s*(?:ms|s|sec|mins?|milliseconds?|seconds?|minutes?|hours?|days?)\b",
+        quote[limits[0].end() :],
+        re.I,
+    )
     return bool(
-        re.search(
-            r"\b(?:threshold|duration|measurable (?:boundary|limit|target)|"
-            r"time (?:limit|frame|window)|deadline|numeric(?:al)? value)\b",
-            suggestion,
-            re.I,
+        limit_request
+        or (
+            missing_duration
+            and re.search(r"\bpass\s*[/ -]\s*fail\b", suggestion, re.I)
+            and re.search(r"\b(?:timing|time|elapsed|latency|speed)\b", suggestion, re.I)
         )
-        and not re.search(r"\b(?:start|end|clock|unit|method|event)s?\b", suggestion, re.I)
     )
 
 
