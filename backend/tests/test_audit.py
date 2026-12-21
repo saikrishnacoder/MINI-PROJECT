@@ -328,6 +328,39 @@ def test_missing_check_is_not_a_second_omission():
     assert [item.type for item in output.findings] == ["completeness"]
 
 
+def test_measurement_duplicates_do_not_hide_independent_checks():
+    from app.services.audit import _same_missing_limit
+
+    limit = "Complete the transfer within TBD seconds."
+    assert _same_missing_limit(limit, "Specify the deadline.", {"tbd"})
+    assert not _same_missing_limit(limit, "Specify the deadline.", set())
+    assert not _same_missing_limit(limit, "Specify the start event for the duration.", {"tbd"})
+    assert not _same_missing_limit(
+        "Transfer within TBD seconds and notify users.", "Specify the deadline.", {"tbd"}
+    )
+    assert not _same_missing_limit(limit, "Define the output format.", {"tbd"})
+
+
+def test_trigger_duplicates_preserve_an_independent_missing_decision():
+    from app.schemas.audit import SemanticAuditOutput
+    from app.services.audit import _ground_findings
+
+    text = "Rotate backups when appropriate."
+    unclear = {
+        **_finding("when appropriate", rewrite=None),
+        "suggestion": "Clarify when to rotate.",
+    }
+    missing = {
+        **_finding(text, rewrite=None),
+        "type": "completeness",
+        "suggestion": "Define the trigger for rotation.",
+    }
+    independent = {**missing, "evidence": "backups", "suggestion": "Specify the retention policy."}
+    output = SemanticAuditOutput(findings=[missing, unclear, independent])
+    _ground_findings(output, text, None, "REQ-001", set())
+    assert [f.evidence for f in output.findings] == ["when appropriate", "backups"]
+
+
 def test_consistency_must_involve_the_target():
     from app.services.audit import _supported_comparison
 

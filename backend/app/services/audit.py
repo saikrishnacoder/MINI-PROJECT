@@ -235,6 +235,26 @@ def _asks_for_implementation(suggestion: str) -> bool:
     )
 
 
+def _same_missing_limit(quote: str, suggestion: str, unresolved: set[str]) -> bool:
+    """Keep independent measurement problems, including in compound requirements."""
+    limits = list(PLACEHOLDER.finditer(quote))
+    if len(limits) != 1 or limits[0].group().casefold() not in unresolved:
+        return False
+    if re.search(r"\b(?:and|also|then|or)\b|[;.!?]\s+\S", quote, re.I):
+        return False
+    if AMBIGUOUS.search(quote) or UNBOUNDED_TIME.search(quote):
+        return False
+    return bool(
+        re.search(
+            r"\b(?:threshold|duration|measurable (?:boundary|limit|target)|"
+            r"time (?:limit|frame|window)|deadline|numeric(?:al)? value)\b",
+            suggestion,
+            re.I,
+        )
+        and not re.search(r"\b(?:start|end|clock|unit|method|event)s?\b", suggestion, re.I)
+    )
+
+
 def _ground_findings(
     output: SemanticAuditOutput,
     target_text: str,
@@ -269,6 +289,27 @@ def _ground_findings(
         ):
             continue
         if finding.type == "atomicity" and _single_capability(target_text, finding.suggestion):
+            continue
+        if finding.type == "testability" and _same_missing_limit(
+            quote, finding.suggestion, unresolved
+        ):
+            continue
+        # An unspecified trigger can be described as both missing and ambiguous.
+        # Prefer the narrower quote when both suggestions ask for that trigger.
+        if (
+            finding.type == "completeness"
+            and not PLACEHOLDER.search(quote)
+            and re.search(r"\b(?:triggers?|conditions?)\b", finding.suggestion, re.I)
+            and any(
+                other.type == "ambiguity"
+                and other.evidence.strip()
+                and other.evidence in quote
+                and re.search(
+                    r"\b(?:when|triggers?|triggering|conditions?)\b", other.suggestion, re.I
+                )
+                for other in output.findings
+            )
+        ):
             continue
         if (
             checked
