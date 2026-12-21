@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
@@ -10,13 +11,13 @@ import StatusLabel from '../components/StatusLabel.jsx'
 import WorkTaskReview from '../components/WorkTaskReview.jsx'
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 
-const statuses = [
+const statuses = /** @type {const} */ ([
   { value: 'todo', label: 'To do', variant: 'draft' },
   { value: 'in_progress', label: 'In progress', variant: 'suggested' },
   { value: 'submitted', label: 'Awaiting review', variant: 'suggested' },
   { value: 'changes_requested', label: 'Changes requested', variant: 'suspect' },
   { value: 'approved', label: 'Approved', variant: 'approved' },
-]
+])
 
 function sourceLabel(source) {
   const prototype = source.prototype_revision
@@ -298,7 +299,7 @@ function Team({ members, canAdd, path, onAdded }) {
 
 export default function WorkPlanPage() {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const [params, select] = useSearchParams()
   const [filter, setFilter] = useState(() => (params.get('filter') === 'mine' ? 'mine' : 'all'))
   const queryClient = useQueryClient()
@@ -452,13 +453,16 @@ export default function WorkPlanPage() {
             canAdd={project.role === 'owner'}
             path={path}
             onAdded={(member) => {
-              queryClient.setQueryData(key, (current) => ({
-                ...current,
-                members: [
-                  ...current.members.filter(({ user_id }) => user_id !== member.user_id),
-                  member,
-                ].sort((a, b) => a.email.localeCompare(b.email)),
-              }))
+              queryClient.setQueryData(
+                key,
+                /** @param {ApiModels['PlanWorkspace']} current */ (current) => ({
+                  ...current,
+                  members: [
+                    ...current.members.filter(({ user_id }) => user_id !== member.user_id),
+                    member,
+                  ].sort((a, b) => a.email.localeCompare(b.email)),
+                }),
+              )
               void queryClient.invalidateQueries({ queryKey: ['work-plan', projectId] })
             }}
           />
@@ -496,15 +500,18 @@ export default function WorkPlanPage() {
                   path={path}
                   onReload={() => query.refetch()}
                   onSaved={(updated) => {
-                    queryClient.setQueryData(key, (current) => ({
-                      ...current,
-                      selected: {
-                        ...current.selected,
-                        tasks: current.selected.tasks.map((item) =>
-                          item.id === updated.id ? updated : item,
-                        ),
-                      },
-                    }))
+                    queryClient.setQueryData(
+                      key,
+                      /** @param {ApiModels['PlanWorkspace']} current */ (current) => ({
+                        ...current,
+                        selected: {
+                          ...current.selected,
+                          tasks: current.selected.tasks.map((item) =>
+                            item.id === updated.id ? updated : item,
+                          ),
+                        },
+                      }),
+                    )
                     void queryClient.invalidateQueries({ queryKey: ['work-plan', projectId] })
                   }}
                 />

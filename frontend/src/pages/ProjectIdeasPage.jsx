@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
@@ -7,7 +8,7 @@ import ProjectIdeaCard from '../components/ProjectIdeaCard.jsx'
 import '../styles/project-ideas.css'
 
 export default function ProjectIdeasPage() {
-  const project = useOutletContext()
+  const project = useProject()
   const { projectId } = useParams()
   const queryClient = useQueryClient()
   const key = ['project-ideas', projectId]

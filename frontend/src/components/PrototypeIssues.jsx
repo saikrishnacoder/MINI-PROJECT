@@ -6,7 +6,7 @@ import { prototypeIssueLink, prototypeRetestSearch } from '../lib/prototypeIssue
 
 export function PrototypeIssueForm({
   screen,
-  savingPrototype,
+  savingPrototype = undefined,
   savingIssue,
   error,
   onSubmit,

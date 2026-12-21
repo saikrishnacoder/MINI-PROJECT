@@ -1,7 +1,8 @@
 import PrivacyPage from '../pages/PrivacyPage.jsx'
 import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Navigate, Route, Routes, useLocation, useOutletContext } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api, getSessionEmail, saveSession } from '../api/client.js'
 import ErrorScreen from '../components/ErrorScreen.jsx'
@@ -115,7 +116,7 @@ function HomeEntry() {
 }
 
 function ProjectWorkspaceEntry() {
-  const project = useOutletContext()
+  const project = useProject()
   const landing = { editor: 'requirements', approver: 'baselines' }
   return <Navigate to={landing[project.role] ?? 'overview'} replace />
 }

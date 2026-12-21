@@ -19,6 +19,7 @@ const buttonVariants = cva('ui-button', {
   defaultVariants: { variant: 'default', size: 'default' },
 })
 
+/** @param {import('react').ButtonHTMLAttributes<HTMLButtonElement> & import('class-variance-authority').VariantProps<typeof buttonVariants> & {asChild?: boolean}} props */
 export function Button({ className, variant, size, asChild = false, type = 'button', ...props }) {
   const Component = asChild ? Slot.Root : 'button'
   return (

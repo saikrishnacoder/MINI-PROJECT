@@ -44,7 +44,7 @@ const columns = [
   {
     key: 'budget_limit',
     header: 'Budget limit',
-    align: 'right',
+    align: /** @type {const} */ ('right'),
     sortValue: (row) => (row.budget_limit === null ? null : Number(row.budget_limit)),
     render: (row) =>
       row.budget_limit === null ? '—' : amountFormat.format(Number(row.budget_limit)),
@@ -82,7 +82,7 @@ export default function ProjectsPage() {
   const [formOpen, setFormOpen] = useState(false)
   const titleInput = useRef(null)
   const [values, setValues] = useState(EMPTY_VALUES)
-  const [errors, setErrors] = useState({})
+  const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}))
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [createdTitle, setCreatedTitle] = useState('')

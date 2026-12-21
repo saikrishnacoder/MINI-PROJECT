@@ -35,6 +35,8 @@ eval:
 lint:
 	$(RUFF) check backend eval
 	$(RUFF) format --check backend eval
+	cd frontend && npm run api:types -- --check
+	cd frontend && npm run typecheck
 	cd frontend && npm run lint
 	cd frontend && npm run format:check
 

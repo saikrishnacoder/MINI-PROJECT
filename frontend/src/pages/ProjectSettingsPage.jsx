@@ -1,18 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Navigate, useOutletContext } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
 
 export default function ProjectSettingsPage() {
-  const project = useOutletContext()
+  const project = useProject()
   const queryClient = useQueryClient()
   const save = useMutation({
+    /** @param {boolean} enabled */
     mutationFn: (enabled) => api.patch(`/projects/${project.id}`, { ai_enabled: enabled }),
     onSuccess: async (result) => {
       queryClient.setQueryData(
         ['project', project.id],
-        (current) => current && { ...current, ai_enabled: result.ai_enabled },
+        /** @param {ApiModels['ProjectDetail']} current */ (current) =>
+          current && { ...current, ai_enabled: result.ai_enabled },
       )
       await queryClient.invalidateQueries({ queryKey: ['projects'] })
     },

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import ChangeImpactReport from '../components/ChangeImpactReport.jsx'
@@ -17,7 +18,7 @@ import { prototypeRetestSearch } from '../lib/prototypeIssues.js'
 
 export default function ChangesPage({ impact = false }) {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const navigate = useNavigate()
   const [selection, setSelection] = useSearchParams()
   const [manualEditor, setEditing] = useState(null)
@@ -138,6 +139,7 @@ export default function ChangesPage({ impact = false }) {
   }
 
   const save = useMutation({
+    /** @param {{method: 'post'|'patch', url: string, body: object}} input */
     mutationFn: ({ method, url, body }) => api[method](url, body),
     onSuccess: async (result, requestOptions) => {
       queryClient.setQueryData(['change-request', projectId, result.id], result)

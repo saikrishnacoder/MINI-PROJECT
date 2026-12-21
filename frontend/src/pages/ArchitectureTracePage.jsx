@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import ArchitectureRevisionPicker from '../components/ArchitectureRevisionPicker.jsx'
@@ -45,7 +46,7 @@ const traceColumns = [
 ]
 
 export default function ArchitectureTracePage({ showTests = false }) {
-  const project = useOutletContext()
+  const project = useProject()
   const queryClient = useQueryClient()
   const workspace = useArchitecture()
   const { baseline, path, projectId, selected, revision } = workspace
@@ -63,9 +64,13 @@ export default function ArchitectureTracePage({ showTests = false }) {
     enabled: Boolean(selected) && showTests,
   })
   const record = useMutation({
+    /** @param {{id: string, outcome: string}} input */
     mutationFn: ({ id, outcome }) => api.put(`${resultPath}/${id}`, { outcome }),
     onSuccess: (_, { id, outcome }) => {
-      queryClient.setQueryData(resultKey, (current) => ({ ...current, [id]: outcome }))
+      queryClient.setQueryData(
+        resultKey,
+        /** @param {Record<string, string>} current */ (current) => ({ ...current, [id]: outcome }),
+      )
     },
   })
   const testColumns = [

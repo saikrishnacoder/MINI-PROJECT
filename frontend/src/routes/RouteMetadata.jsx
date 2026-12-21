@@ -29,14 +29,14 @@ function setStructuredData(data) {
   }
   const script = existing ?? document.createElement('script')
   script.id = 'tenor-site-data'
-  script.type = 'application/ld+json'
+  script.setAttribute('type', 'application/ld+json')
   script.textContent = JSON.stringify(data)
   if (!existing) document.head.appendChild(script)
 }
 
 export default function RouteMetadata() {
   const { pathname, hash } = useLocation()
-  const lastPath = useRef()
+  const lastPath = useRef('')
   const focusPath = useRef(pathname)
 
   useEffect(() => {

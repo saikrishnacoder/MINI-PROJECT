@@ -78,9 +78,11 @@ export default function PrototypeRetest({
           className="stack"
           onSubmit={(event) => {
             event.preventDefault()
-            const outcome = event.nativeEvent.submitter?.value
+            const outcome =
+              event.nativeEvent instanceof SubmitEvent &&
+              event.nativeEvent.submitter?.getAttribute('value')
             const note = new FormData(event.currentTarget).get('note')
-            if (outcome && !obsoleteAttempt) onSubmit(outcome, note.trim() || null)
+            if (outcome && !obsoleteAttempt) onSubmit(outcome, String(note ?? '').trim() || null)
           }}
         >
           <p>

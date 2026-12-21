@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import FormField from './FormField.jsx'
 
+/** @type {[string, string, number][]} */
 const stepFields = [
   ['actor', 'Actor', 180],
   ['action', 'User action', 400],

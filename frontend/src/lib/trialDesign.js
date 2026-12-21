@@ -102,7 +102,7 @@ function chooseKind(action) {
   return chosen
 }
 
-export function designTrial({ title, brief, trial }) {
+export function designTrial({ title, brief, trial = undefined }) {
   const candidates = extractSteps(brief)
   const users = compact(trial?.users ?? '', 180)
   const firstTask = compact(trial?.task ?? '')

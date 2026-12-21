@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import DataTable from '../components/DataTable.jsx'
@@ -31,7 +32,7 @@ const STATUS_VARIANTS = {
  */
 export default function IntakePage() {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const canEdit = ['editor', 'owner'].includes(project?.role)
   const canExtract = canEdit && project?.ai_enabled !== false
   const queryClient = useQueryClient()
@@ -76,6 +77,7 @@ export default function IntakePage() {
   })
 
   const acceptMutation = useMutation({
+    /** @param {{id: string, editedText?: string, adoptionRationale?: string}} input */
     mutationFn: ({ id, editedText, adoptionRationale }) =>
       api.post(`/projects/${projectId}/suggestions/${id}/accept`, {
         ...(editedText ? { text: editedText } : {}),
@@ -95,6 +97,7 @@ export default function IntakePage() {
   })
 
   const resolveMutation = useMutation({
+    /** @param {{id: string, answer: string}} input */
     mutationFn: ({ id, answer }) =>
       api.post(`/projects/${projectId}/suggestions/${id}/resolve`, { answer }),
     onSuccess: () => {

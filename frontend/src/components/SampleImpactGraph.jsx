@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react'
 
 const Scene = lazy(() =>
-  import('../three/SampleImpactScene.jsx').catch(() => ({ default: () => null })),
+  import('../three/SampleImpactScene.jsx').catch(() => ({
+    default: /** @type {typeof import('../three/SampleImpactScene.jsx').default} */ (() => null),
+  })),
 )
 const columns = { requirement: 91, component: 310, test: 529 }
 
@@ -75,7 +77,7 @@ export default function SampleImpactGraph({
   workflow,
   impact,
   selected,
-  onSelect,
+  onSelect = undefined,
   playing = false,
   show3D,
   version,

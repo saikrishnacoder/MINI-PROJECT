@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import ArchitectureRevisionPicker from '../components/ArchitectureRevisionPicker.jsx'
@@ -95,6 +96,7 @@ function PrototypeWorkspace({
     enabled: Boolean(retestId),
   })
   const retest = useMutation({
+    /** @param {Pick<ApiModels['RecordPrototypeRetest'], 'outcome'|'note'>} input */
     mutationFn: ({ outcome, note }) =>
       api.post(`${retestPath}/retests`, {
         architecture_revision_id: revision.id,
@@ -121,6 +123,7 @@ function PrototypeWorkspace({
     },
   })
   const save = useMutation({
+    /** @param {{model: ApiModels['PrototypeModel'], expectedRevision: number}} input */
     mutationFn: ({ model, expectedRevision }) =>
       api.put(path, { expected_revision: expectedRevision, model }),
     onSuccess: (result) => {
@@ -133,6 +136,7 @@ function PrototypeWorkspace({
     },
   })
   const report = useMutation({
+    /** @param {Pick<ApiModels['ReportPrototypeIssue'], 'title'|'description'>} details */
     mutationFn: async (details) => {
       const version = draft
         ? await save.mutateAsync({
@@ -153,10 +157,13 @@ function PrototypeWorkspace({
       })
     },
     onSuccess: (issue) => {
-      queryClient.setQueryData(issuesKey, (current = []) => [
-        issue,
-        ...current.filter(({ id }) => id !== issue.id),
-      ])
+      queryClient.setQueryData(
+        issuesKey,
+        /** @param {ApiModels['PrototypeIssueState'][]} current */ (current = []) => [
+          issue,
+          ...current.filter(({ id }) => id !== issue.id),
+        ],
+      )
       setFlaggedScreen(null)
       void queryClient.invalidateQueries({ queryKey: issuesKey })
     },
@@ -358,7 +365,7 @@ function PrototypeWorkspace({
 }
 
 function CapturedPrototype({ projectId, issueId, requestedScreenId, baseline, revision }) {
-  const project = useOutletContext()
+  const project = useProject()
   const canDraft = ['editor', 'developer', 'owner'].includes(project.role)
   const capture = useQuery({
     queryKey: ['prototype-issue', projectId, issueId],
@@ -418,7 +425,7 @@ function CapturedPrototype({ projectId, issueId, requestedScreenId, baseline, re
 }
 
 export default function PrototypePage() {
-  const project = useOutletContext()
+  const project = useProject()
   const [params] = useSearchParams()
   const issueId = params.get('issue')
   const retestId = params.get('retest')

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import ArchitectureEditor from '../components/ArchitectureEditor.jsx'
@@ -66,7 +67,7 @@ function MermaidSource({ projectId, path, revision }) {
 export default function ArchitecturePage() {
   const workspace = useArchitecture()
   const { baseline, latest, selected, revision, revisions, projectId, path, setup } = workspace
-  const project = useOutletContext()
+  const project = useProject()
   const [search] = useSearchParams()
   const retest = search.get('retest')
   const queryClient = useQueryClient()
@@ -93,13 +94,17 @@ export default function ArchitecturePage() {
   }
 
   const save = useMutation({
+    /** @param {ApiModels['SaveArchitectureRevision']} draft */
     mutationFn: (draft) => api.post(path, draft),
     onSuccess: (result) => {
       const key = ['architecture-revisions', projectId, result.baseline_id]
-      queryClient.setQueryData(key, (items = []) => [
-        result,
-        ...items.filter((item) => item.id !== result.id),
-      ])
+      queryClient.setQueryData(
+        key,
+        /** @param {ApiModels['RevisionSummary'][]} items */ (items = []) => [
+          result,
+          ...items.filter((item) => item.id !== result.id),
+        ],
+      )
       queryClient.setQueryData(['architecture-revision', projectId, result.id], result)
       workspace.selectRevision(result.id, result.baseline_id)
       setEditing(null)

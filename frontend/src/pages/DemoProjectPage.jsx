@@ -28,7 +28,7 @@ const referenceSections = new Set([
 const proposedHold = String(waitlistRehearsal.proposedMinutes)
 
 const affectedItems = [
-  ...components.map((item) => ({ ...item, label: 'Component', Icon: Box })),
+  ...components.map((item) => ({ ...item, label: 'Component', Icon: Box, review: undefined })),
   ...tests.map((item) => ({
     ...item,
     label: 'Planned test',

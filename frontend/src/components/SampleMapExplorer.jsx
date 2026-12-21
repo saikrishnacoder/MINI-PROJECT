@@ -436,7 +436,7 @@ function WorkflowPanel({
   )
 }
 
-export default function SampleMapExplorer({ rehearsal, preferListOnPhone = false }) {
+export default function SampleMapExplorer({ rehearsal = undefined, preferListOnPhone = false }) {
   const [index, setIndex] = useState(defaultWorkflowIndex)
   const [playing, setPlaying] = useState(true)
   const phone = useMedia(phoneWidthQuery)

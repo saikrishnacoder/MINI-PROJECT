@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import DataTable from '../components/DataTable.jsx'
@@ -307,7 +308,7 @@ function RequirementHistory({
 
 export default function RequirementsPage() {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const canEdit = ['editor', 'owner'].includes(project?.role)
   const canReview = ['approver', 'owner'].includes(project?.role)
   const path = `/projects/${projectId}/requirements`
@@ -390,6 +391,7 @@ export default function RequirementsPage() {
     },
   })
   const review = useMutation({
+    /** @param {{decision: string, note: string}} input */
     mutationFn: ({ decision, note }) =>
       api.post(
         `${path}/${selected.id}/versions/${selected.current_version.version_number}/review`,

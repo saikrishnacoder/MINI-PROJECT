@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
@@ -237,7 +238,7 @@ function QuestionCard({ question, path, canEdit, requirements, onChange }) {
 
 export default function ClarificationsPage() {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const canEdit = ['editor', 'owner'].includes(project?.role)
   const [search, setSearch] = useSearchParams()
   const requirementFilter = search.get('requirement_id') ?? ''

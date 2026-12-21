@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
@@ -23,6 +24,7 @@ const EMPTY = {
   assumptions: '',
 }
 
+/** @type {[string, string, number?][]} */
 const estimateNumbers = [
   ['low_hours', 'Low effort (hours)'],
   ['expected_hours', 'Expected effort (hours)'],
@@ -315,7 +317,7 @@ function BaselinePlanning({ baselineId, projectId, canEdit }) {
 
 export default function EstimatesPage() {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const [params, setParams] = useSearchParams()
   const baselines = useQuery({
     queryKey: ['baselines', projectId],

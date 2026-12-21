@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -229,7 +230,7 @@ function BlockerList({ reasons }) {
 
 export default function BaselinesPage() {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const [search] = useSearchParams()
   const setup = inPrototypeSetup(search)
   const canSeal = ['owner', 'approver'].includes(project?.role)
@@ -253,6 +254,7 @@ export default function BaselinesPage() {
     staleTime: 0,
   })
   const seal = useMutation({
+    /** @param {ApiModels['BaselineCandidate']} preview */
     mutationFn: (preview) =>
       api.post(path, {
         expected_hash: preview.hash,
@@ -260,10 +262,12 @@ export default function BaselinesPage() {
         note: note.trim() || null,
       }),
     onSuccess: async (baseline) => {
-      queryClient.setQueryData(['baselines', projectId], (current = []) =>
-        [...current.filter((item) => item.id !== baseline.id), baseline].sort(
-          (a, b) => a.version - b.version,
-        ),
+      queryClient.setQueryData(
+        ['baselines', projectId],
+        /** @param {ApiModels['BaselineResponse'][]} current */ (current = []) =>
+          [...current.filter((item) => item.id !== baseline.id), baseline].sort(
+            (a, b) => a.version - b.version,
+          ),
       )
       setApproval(null)
       await Promise.all([
@@ -277,6 +281,7 @@ export default function BaselinesPage() {
     },
   })
   const returnCandidate = useMutation({
+    /** @param {ApiModels['BaselineCandidate']} preview */
     mutationFn: (preview) =>
       api.post(`${path}/candidate/return`, {
         expected_hash: preview.hash,

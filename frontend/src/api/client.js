@@ -54,7 +54,13 @@ function errorMessage(payload) {
   if (payload && typeof payload === 'object' && 'detail' in payload) {
     const { detail } = payload
     if (typeof detail === 'string') return detail
-    if (typeof detail?.message === 'string') return detail.message
+    if (
+      detail &&
+      typeof detail === 'object' &&
+      'message' in detail &&
+      typeof detail.message === 'string'
+    )
+      return detail.message
     if (Array.isArray(detail)) {
       const parts = detail
         .map((item) => (item && typeof item.msg === 'string' ? item.msg : null))

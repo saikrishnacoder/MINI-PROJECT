@@ -84,7 +84,9 @@ const previewLabels = {
 }
 
 const BriefAssembly = lazy(() =>
-  import('../three/BriefAssemblyScene.jsx').catch(() => ({ default: () => null })),
+  import('../three/BriefAssemblyScene.jsx').catch(() => ({
+    default: /** @type {typeof import('../three/BriefAssemblyScene.jsx').default} */ (() => null),
+  })),
 )
 
 function BriefPreview({ title, status }) {
@@ -210,6 +212,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
   const generate = useMutation({
     retry: false,
     networkMode: 'always',
+    /** @param {ApiModels['TrialDesignRequest']} input */
     mutationFn: async (input) => {
       const result = await api.post('/trial/design', input, { auth: false })
       const parsed = designSchema.safeParse(result)

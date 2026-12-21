@@ -36,8 +36,8 @@ export default function ArchitectureScene({
   onSelect,
   positions,
   onMove,
-  onConnect,
-  connectionSource,
+  onConnect = undefined,
+  connectionSource = undefined,
   cameraReset,
   showLabels = false,
 }) {

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
 import DataTable from '../components/DataTable.jsx'
@@ -25,12 +26,12 @@ function readable(value) {
 function QualityBreakdown({ quality }) {
   const columns = [
     { key: 'criterion', header: 'Criterion', render: (row) => readable(row.criterion) },
-    { key: 'weight', header: 'Weight', align: 'right' },
-    { key: 'checked', header: 'Versions checked', align: 'right' },
+    { key: 'weight', header: 'Weight', align: /** @type {const} */ ('right') },
+    { key: 'checked', header: 'Versions checked', align: /** @type {const} */ ('right') },
     {
       key: 'passed',
       header: 'Versions passed',
-      align: 'right',
+      align: /** @type {const} */ ('right'),
       render: (row) => (row.checked ? row.passed : '—'),
     },
   ]
@@ -168,7 +169,7 @@ function FindingReview({ finding, canEdit, pending, decide, close }) {
 
 export default function AuditPage() {
   const { projectId } = useParams()
-  const project = useOutletContext()
+  const project = useProject()
   const canEdit = ['editor', 'owner'].includes(project?.role)
   const aiEnabled = Boolean(project?.ai_enabled)
   const basePath = `/projects/${projectId}`
@@ -191,7 +192,10 @@ export default function AuditPage() {
   const findings = useQuery({
     queryKey: ['audit-findings', projectId, filters, page],
     queryFn: () => {
-      const params = new URLSearchParams({ offset: page * pageSize, limit: pageSize })
+      const params = new URLSearchParams({
+        offset: String(page * pageSize),
+        limit: String(pageSize),
+      })
       for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value)
       return api.get(`${basePath}/findings?${params}`)
     },
@@ -207,6 +211,7 @@ export default function AuditPage() {
   const selected = findings.data?.find((row) => row.id === selectedFinding)
 
   const mutate = useMutation({
+    /** @param {{url: string, data: object, kind?: string}} input */
     mutationFn: ({ url, data }) => api.post(`${basePath}${url}`, data),
     onMutate: () => setNotice(''),
     onSuccess: async (data, variables) => {

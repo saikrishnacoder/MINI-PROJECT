@@ -176,6 +176,14 @@ to refresh `uv.lock` and both pip exports. For intentional upgrades, run
 generated files with the manifest. CI verifies the exports and runs the pip
 installation used by contributors. Use `npm ci` for reproducible frontend builds.
 
+## Frontend type checks
+
+Run `npm run typecheck` in `frontend` to check production JS and JSX with TypeScript.
+The existing sample workflow and impact modules also run under strict mode. The
+broader check allows implicit types while we add annotations to existing code.
+After changing FastAPI schemas, run `npm run api:types` in `frontend` with the
+backend dependencies installed. CI checks the generated declarations for drift.
+
 ## Testing and linting
 
 ```bash
