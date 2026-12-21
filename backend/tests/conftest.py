@@ -2,6 +2,7 @@
 
 import contextlib
 import os
+import re
 from collections.abc import Generator
 from pathlib import Path
 
@@ -18,10 +19,15 @@ _FALLBACK_DATABASE_URL = "postgresql+psycopg://tenor:tenor@127.0.0.1:5432/tenor"
 def _testing_database_url() -> str:
     """The throwaway database the suite owns: TEST_DATABASE_URL, else <database>_test."""
     explicit = os.environ.get("TEST_DATABASE_URL")
-    if explicit:
-        return explicit
     base = make_url(os.environ.get("DATABASE_URL") or _FALLBACK_DATABASE_URL)
-    return base.set(database=f"{base.database}_test").render_as_string(hide_password=False)
+    target = make_url(explicit) if explicit else base.set(database=f"{base.database}_test")
+    if (
+        not base.database
+        or target.database == base.database
+        or not re.fullmatch(r"[A-Za-z0-9_-]{1,58}_test", target.database or "")
+    ):
+        raise pytest.UsageError("Use a separate disposable database with a name ending in _test")
+    return target.render_as_string(hide_password=False)
 
 
 def _ensure_database(url: URL) -> None:
@@ -53,7 +59,7 @@ os.environ["ENVIRONMENT"] = "test"
 os.environ["VERCEL"] = "0"
 os.environ["UPSTASH_REDIS_REST_URL"] = ""
 os.environ["UPSTASH_REDIS_REST_TOKEN"] = ""
-os.environ.setdefault("JWT_SECRET", "test-only-secret")
+os.environ.setdefault("JWT_SECRET", "test-only-secret-for-isolated-tenor-tests")
 os.environ.setdefault("AUTH_ATTEMPTS_PER_MINUTE", "10000")
 
 from alembic import command  # noqa: E402
@@ -75,8 +81,13 @@ def engine() -> Generator[Engine, None, None]:
     settings = get_settings()
     test_engine = create_engine(settings.test_database_url or settings.database_url)
 
-    Base.metadata.drop_all(test_engine)
     with test_engine.begin() as connection:
+        if (
+            connection.scalar(text("SELECT current_database()"))
+            != make_url(_TEST_DATABASE_URL).database
+        ):
+            raise pytest.UsageError("Connected database does not match the requested test database")
+        Base.metadata.drop_all(connection)
         connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
         connection.execute(text("DROP FUNCTION IF EXISTS reject_append_only_mutation()"))
         connection.execute(text("DROP FUNCTION IF EXISTS check_sealed_baseline_membership()"))

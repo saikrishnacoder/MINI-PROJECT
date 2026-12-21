@@ -10,11 +10,12 @@ from app.models.baselines import Baseline, BaselineFeedback
 from app.models.changes import ChangeRequest
 from app.models.clarifications import Clarification
 from app.models.users import ProjectMember
-from app.services.baselines import preview_baseline
+from app.schemas.projects import ProjectNextAction
+from app.services.baselines import governance_blockers, preview_baseline
 from app.services.requirements import list_current
 
 
-def project_stage(session: Session, project_id: uuid.UUID) -> str:
+def project_workflow(session: Session, project_id: uuid.UUID) -> tuple[str, ProjectNextAction]:
     baseline_id = session.scalar(
         select(Baseline.id)
         .where(Baseline.project_id == project_id, Baseline.sealed_by_id.is_not(None))
@@ -22,26 +23,41 @@ def project_stage(session: Session, project_id: uuid.UUID) -> str:
         .limit(1)
     )
     if baseline_id is not None:
-        latest = session.scalar(
-            select(ChangeRequest.status)
+        # A newer closed decision must not hide work still pending on this scope.
+        latest = session.execute(
+            select(ChangeRequest.id, ChangeRequest.status)
             .where(
                 ChangeRequest.project_id == project_id,
+                ChangeRequest.status != "withdrawn",
                 (ChangeRequest.source_baseline_id == baseline_id)
                 | (ChangeRequest.result_baseline_id == baseline_id),
             )
-            .order_by(ChangeRequest.number.desc().nulls_last(), ChangeRequest.created_at.desc())
+            .order_by(
+                ChangeRequest.status.in_(("applied", "rejected")),
+                ChangeRequest.number.desc().nulls_last(),
+                ChangeRequest.created_at.desc(),
+                ChangeRequest.id.desc(),
+            )
             .limit(1)
-        )
-        if latest in {"open", "analysing", "draft", "analyzed", "approved"}:
-            return "Change review"
-        if latest in {"applied", "rejected"}:
-            return "Baselined"
+        ).first()
+        if latest is not None:
+            if latest.status in {"approved", "rejected", "applied"}:
+                stage = "Change review" if latest.status == "approved" else "Baselined"
+                return stage, ProjectNextAction(kind="share_change", change_id=latest.id)
+            if latest.status == "analyzed":
+                return "Change review", ProjectNextAction(kind="review_change", change_id=latest.id)
+            if latest.status in {"open", "analysing", "draft"}:
+                return "Change review", ProjectNextAction(
+                    kind="analyze_change", change_id=latest.id
+                )
         architecture = session.scalar(
             select(ArchitectureRevision.id)
             .where(ArchitectureRevision.baseline_id == baseline_id)
             .limit(1)
         )
-        return "In build" if architecture else "Baselined"
+        if architecture is not None:
+            return "In build", ProjectNextAction(kind="draft_change")
+        return "Baselined", ProjectNextAction(kind="review_architecture")
 
     scope = [
         item
@@ -59,8 +75,15 @@ def project_stage(session: Session, project_id: uuid.UUID) -> str:
             reason.code == "candidate_returned"
             for reason in preview_baseline(session, project_id).blocking_reasons
         ):
-            return "In analysis"
-        return "In review"
+            return "In analysis", ProjectNextAction(kind="review_requirements")
+        if all(item.version.validation_status == "confirmed" for item in scope):
+            blockers = governance_blockers(session, project_id)
+            if any(item.clarification_id is not None for item in blockers):
+                return "In review", ProjectNextAction(kind="resolve_clarification")
+            if any(item.finding_id is not None for item in blockers):
+                return "In review", ProjectNextAction(kind="review_audit")
+            return "In review", ProjectNextAction(kind="seal_scope")
+        return "In review", ProjectNextAction(kind="review_requirements")
     collaboration_started = session.scalar(
         select(
             select(Clarification.id)
@@ -71,4 +94,7 @@ def project_stage(session: Session, project_id: uuid.UUID) -> str:
             .exists()
         )
     )
-    return "In analysis" if scope or collaboration_started else "Draft"
+    if scope:
+        return "In analysis", ProjectNextAction(kind="review_requirements")
+    stage = "In analysis" if collaboration_started else "Draft"
+    return stage, ProjectNextAction(kind="prepare_scope")

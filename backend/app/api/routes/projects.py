@@ -16,7 +16,7 @@ from app.schemas.projects import (
     ProjectPatchRequest,
     ProjectResponse,
 )
-from app.services.project_workflow import project_stage
+from app.services.project_workflow import project_workflow
 from app.services.requirements import lock_project
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -120,11 +120,13 @@ def get_project(
     project = session.get(Project, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    stage, next_action = project_workflow(session, project_id)
     return ProjectDetail(
         **ProjectResponse.model_validate(project).model_dump(),
         role=membership.role,
         trial_design=project.trial_design,
-        workflow_stage=project_stage(session, project_id),
+        workflow_stage=stage,
+        next_action=next_action,
     )
 
 

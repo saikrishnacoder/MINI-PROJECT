@@ -124,12 +124,29 @@ class ProjectResponse(ProjectListItem):
     description: str | None
 
 
+class ProjectNextAction(BaseModel):
+    kind: Literal[
+        "prepare_scope",
+        "review_requirements",
+        "resolve_clarification",
+        "review_audit",
+        "seal_scope",
+        "review_architecture",
+        "draft_change",
+        "analyze_change",
+        "review_change",
+        "share_change",
+    ]
+    change_id: uuid.UUID | None = None
+
+
 class ProjectDetail(ProjectResponse):
     role: str
     trial_design: ProjectTrialDesign | None = None
     workflow_stage: Literal[
         "Draft", "In analysis", "In review", "Baselined", "In build", "Change review"
     ]
+    next_action: ProjectNextAction
 
 
 class ProjectPage(BaseModel):

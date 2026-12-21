@@ -11,7 +11,8 @@ export const fundingGuide = {
         fit: 'Technology founders who fit a participating agency’s Tier II or III city requirements.',
         apply:
           'Find an implementing agency on MeitY Startup Hub and check its current cohort, support track, and eligibility before applying.',
-        url: 'https://msh.meity.gov.in/schemes/genesis',
+        url: 'https://www.meity.gov.in/static/uploads/2024/02/About-GENESIS_Scheme.pdf',
+        verified: '2026-12-16',
       },
       {
         name: 'NIDHI Seed Support Program',
@@ -20,6 +21,7 @@ export const fundingGuide = {
         apply:
           'Find a listed technology business incubator and confirm its intake, eligibility and funding terms. Bring pilot results and a plan for bringing the product to market.',
         url: 'https://nidhi.dst.gov.in/nidhissp/',
+        verified: '2026-12-16',
       },
     ],
   },
@@ -36,6 +38,7 @@ export const fundingGuide = {
         apply:
           'Read the current guidelines and identify a participating centre with a matching call. Define what you will build, how you will test it, and the cost of each milestone.',
         url: 'https://nidhi.dst.gov.in/prayas2-0/',
+        verified: '2026-12-16',
       },
       {
         name: 'AgriSURE Direct Scheme',
@@ -44,6 +47,7 @@ export const fundingGuide = {
         apply:
           'Review the Direct Scheme and contact NABVENTURES through its official page. Present field results, unit economics, and the route from one site to repeatable sales.',
         url: 'https://nabventures.in/agrisure.aspx',
+        verified: '2026-12-16',
       },
     ],
   },
@@ -60,6 +64,7 @@ export const fundingGuide = {
         apply:
           'Read the current BIG guidelines and check the active call and partner list on BIRAC. Prepare a proof-of-concept plan, technical milestones, and a budget.',
         url: 'https://birac.nic.in/big.php',
+        verified: '2026-12-16',
       },
       {
         name: 'Atal New India Challenge',
@@ -68,6 +73,7 @@ export const fundingGuide = {
         apply:
           'Look for a matching challenge on the official page. Submit only when a relevant round is open, with a prototype, field partner, and measurable pilot plan.',
         url: 'https://aim.gov.in/atal-new-india-challenge-2.0.php',
+        verified: '2026-12-16',
       },
     ],
   },
@@ -83,7 +89,8 @@ export const fundingGuide = {
         fit: 'An eligible microenterprise seeking institutional credit for business equipment or working capital.',
         apply:
           'Contact a member lending institution. Confirm the loan category, required documents, interest, and repayment schedule with the lender.',
-        url: 'https://financialservices.gov.in/node/3467',
+        url: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2240159&lang=2&reg=48',
+        verified: '2026-12-16',
       },
       {
         name: 'Prime Minister’s Employment Generation Programme',
@@ -91,7 +98,8 @@ export const fundingGuide = {
         fit: 'A qualifying new microenterprise with capital expenditure. The portal lists a separate route for eligible upgrades.',
         apply:
           'Check the activity and applicant rules on the official portal, prepare a detailed project report, and submit through the listed implementing agency and bank process.',
-        url: 'https://www.msme.gov.in/offerings/schemes-and-services/details/prime-minister-employment-generation-programme-and-other-credit-support-schemes-1-MDMzETMtQWa',
+        url: 'https://common-pmegp.msme.gov.in/Home/TermsAndConditions',
+        verified: '2026-12-16',
       },
     ],
   },
@@ -108,6 +116,7 @@ export const fundingGuide = {
         apply:
           'Check the current calls and requirements. Show how the prototype helps children and how you will meet the open-source conditions.',
         url: 'https://www.unicefventurefund.org/apply-funding',
+        verified: '2026-12-16',
       },
       {
         name: 'Government e-Marketplace',
@@ -115,7 +124,8 @@ export const fundingGuide = {
         fit: 'An eligible seller with a deliverable product or service for a government buyer. Revenue comes from winning and delivering an order.',
         apply:
           'Review the GeM seller registration guide, verify registration and listing requirements, and check the buyer’s technical and delivery terms before bidding.',
-        url: 'https://assets-bg.gem.gov.in/resources/pdf/register-on-gem-consolidated-11-languages.pdf',
+        url: 'https://mkp.gem.gov.in/registration/signup#!',
+        verified: '2026-12-16',
       },
     ],
   },

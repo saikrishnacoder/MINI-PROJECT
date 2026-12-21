@@ -65,8 +65,9 @@ export default function PrivacyPage() {
         <p>
           Vercel processes request details such as IP address, time and route. If analytics are
           enabled, Tenor logs named events such as a trial view or project creation without
-          including the brief in those events. Log retention depends on the hosting and logging
-          settings.
+          including the brief in those events. Observed pilot sessions use a random run code to link
+          milestones, without sending project or account identifiers in those events. Log retention
+          depends on the hosting and logging settings.
         </p>
         <h2>How to request deletion</h2>
         <p>

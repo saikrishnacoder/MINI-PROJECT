@@ -176,8 +176,9 @@ make lint
 
 The backend suite needs two disposable PostgreSQL databases. Alembic must be at head
 on `DATABASE_URL` before the run. The integration fixtures recreate the schema on
-`TEST_DATABASE_URL`, so use a separate database for it. With the default Compose
-setup, create it once with `docker compose exec db createdb -U tenor tenor_test`.
+`TEST_DATABASE_URL`. Use a separate disposable database whose name ends in `_test`.
+By default the suite appends `_test` to the application database name and creates
+it if needed. With a restricted database role, have an administrator create it first.
 
 ## Evaluation
 
@@ -318,6 +319,82 @@ Each run retains a synthetic project for inspection. The checks exercise cookie
 sign-in, invitations, approval role checks, B1, impact review, B2, prototype
 revision, and a recorded retest. The public check uses read-only requests and
 requires no accounts.
+
+### Idea-to-brief tracking
+
+With analytics enabled, filter the API log for `tenor_idea` and group the
+`idea_viewed`, `idea_editable_brief_opened`, and `idea_brief_started` events by
+public slug. The middle event requires an editable template after opening it from
+its idea page. The last also includes drafts that originated in the `/start`
+picker and reached the brief review. Compare counts over the same date range,
+then prioritize ideas with repeated starts for deeper first-pilot instructions,
+acceptance checks, and failure cases. Counts are events and can include repeat
+visits. Brief contents and identifiable visitor data are absent from these events.
+
+## Observed client-change pilot
+
+Recruit five people who own scope decisions for paid client work, such as agency
+owners, delivery leads, or product leads. Run one 30-minute session per person.
+Use a pilot environment with both analytics flags enabled. Generate one random
+UUID v4 per session and open `/demo?pilot=<uuid>` in a fresh browser tab. Keep the
+participant in that tab and use a separate browser profile for the facilitator.
+Keep the run codes beside P01–P05 in the scorecard. Ask for consent to observe
+and collect the listed milestone names before opening the link. Use the fictional
+brief below and take notes without client material or personal information.
+
+Read this same prompt to everyone:
+
+> A client runs a booking service. When a slot frees up, the first person on the
+> waitlist is offered it and has 30 minutes to accept. Unclaimed slots go to the
+> next person, and a slot can only be booked once. The client wants to shorten
+> the hold to 15 minutes. First, use the sample to see what the request affects.
+> Then set up the original 30-minute agreement in a Tenor project. Review the
+> requested change, decide whether it is ready, and prepare something you would
+> send back to the client. You can think aloud as you work.
+
+Let the participant work without navigation hints. If asked for help, first ask
+“What would you try next?” Mark any instructions you later give as coaching,
+with the step and elapsed time. Use the same three-minute stall threshold across
+sessions. Once the participant seals B1 and initiates the developer handoff,
+the facilitator plays the developer using a separate account: link the approved
+hold requirement to the booking portal, waitlist service, and offer store, and
+link tests for expired offers and one-time confirmation. Record the handoff wait
+separately. Treat that role handoff as part of the exercise. Count a hint to find
+or request the handoff as coaching. Complete the pilot when the participant
+records a decision on the real impact report and finds the shareable summary.
+Ask “Would you send this as it is? To whom, and what would you change first?”
+
+Record a checkpoint or screen, elapsed time, and what the participant expected
+for each visible stall, wrong turn, or request for help. Fill in one row per run.
+
+| Run | Buyer role | Completed without coaching? | Hesitation and time | Coaching and handoff wait | Would share as-is? Why? |
+| --- | --- | --- | --- | --- | --- |
+| P01 | | | | | |
+| P02 | | | | | |
+| P03 | | | | | |
+| P04 | | | | | |
+| P05 | | | | | |
+
+Filter the API logs for `tenor_pilot` and the run code. Count each milestone once
+per run. Compare the funnel against the observer’s notes and distinguish a
+missing event from a step the participant skipped. Report uncoached completions
+and willingness to share as counts out of five, with recurring friction and the
+next change to try.
+
+| Event | Checkpoint |
+| --- | --- |
+| `pilot_demo_opened` | Pilot link opened |
+| `pilot_demo_toggled` | Switched the demo to 15 minutes |
+| `pilot_project_created` | First project saved successfully |
+| `pilot_first_baseline_sealed` | B1 sealed successfully |
+| `pilot_first_impact_opened` | First real impact report opened |
+| `pilot_first_impact_reviewed` | First approval or rejection successfully recorded |
+| `pilot_change_summary_copied` | Copy button successfully wrote the reviewed summary to the clipboard |
+
+Pilot events contain a fixed event name and the random run code. The browser
+keeps the first project ID in the tab to match later steps. Analytics requests
+omit session cookies and follow Global Privacy Control. Capture manual copying,
+coaching, and willingness to share in the observation notes.
 
 ## Performance
 

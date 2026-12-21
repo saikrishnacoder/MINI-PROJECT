@@ -3,6 +3,7 @@
 from uuid import UUID, uuid4
 
 import pytest
+from conftest import _testing_database_url
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, event, select, text
 from sqlalchemy.orm import Session
@@ -10,6 +11,14 @@ from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.main import create_app
 from app.models.users import Project, ProjectMember
+
+
+@pytest.mark.parametrize("name", ["tenor", "live_test", "postgres", "x" * 59 + "_test"])
+def test_refuses_unsafe_schema_reset(monkeypatch, name):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://localhost/live_test")
+    monkeypatch.setenv("TEST_DATABASE_URL", f"postgresql://localhost/{name}")
+    with pytest.raises(pytest.UsageError, match="separate disposable database"):
+        _testing_database_url()
 
 
 def test_session_runs_select_one(db_session: Session) -> None:
