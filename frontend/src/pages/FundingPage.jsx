@@ -46,7 +46,11 @@ export default function FundingPage() {
             bring, and where to check eligibility.
           </p>
         </header>
-        <nav className="idea-library-filters funding-guide-tabs" aria-label="Funding categories">
+        <nav
+          className="idea-library-filters funding-guide-tabs"
+          id="funding-categories"
+          aria-label="Funding categories"
+        >
           <Link className="button" to={fundingPath()} aria-current={selected ? undefined : 'page'}>
             All categories
           </Link>
@@ -115,6 +119,7 @@ export default function FundingPage() {
           className="idea-detail-panel funding-guide-preparation"
           aria-labelledby="funding-before"
         >
+          <a href="#funding-categories">Back to categories</a>
           <h2 id="funding-before">Before you apply</h2>
           <ol>
             {preparation.map(([title, detail]) => (

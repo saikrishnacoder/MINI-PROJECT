@@ -72,7 +72,7 @@
   gap: clamp(0.65rem, 2vw, 1.8rem);
 }
 
-.experience-menu-toggle {
+.product-experience-nav .experience-menu-toggle {
   display: none;
 }
 
@@ -926,7 +926,7 @@
     justify-content: end;
     gap: 0.4rem;
   }
-  .experience-menu-toggle {
+  .product-experience-nav .experience-menu-toggle {
     display: inline-flex;
   }
   .product-experience-nav .experience-action {

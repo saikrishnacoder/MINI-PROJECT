@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useMatch, useParams, useSearchParams } from 'react-router-dom'
 
@@ -23,6 +24,17 @@ const amountFormat = new Intl.NumberFormat('en-IN', {
 export default function ProjectLayout() {
   const section = useMatch('/projects/:projectId/:section')?.params.section
   const hasInspector = section === 'requirements'
+  const nav = useRef(null)
+  useEffect(() => {
+    const group = nav.current
+    const active = group?.querySelector('[aria-current="page"]')
+    if (!active || group.scrollWidth <= group.clientWidth) return
+    const item = active.getBoundingClientRect()
+    const bounds = group.getBoundingClientRect()
+    if (item.left < bounds.left || item.right > bounds.right) {
+      group.scrollLeft += item.left - bounds.left - (bounds.width - item.width) / 2
+    }
+  }, [section])
   const [search] = useSearchParams()
   const { projectId } = useParams()
 
@@ -39,7 +51,7 @@ export default function ProjectLayout() {
         <TenorBrand className="sidebar-brand" to="/projects" label="Tenor projects" />
         <nav aria-label="Project sections">
           <p className="nav-label">Project sections</p>
-          <div className="nav-group">
+          <div className="nav-group" ref={nav}>
             {PROJECT_SECTIONS.filter(
               ({ slug }) => slug !== 'settings' || project?.role === 'owner',
             ).map((section) => (
