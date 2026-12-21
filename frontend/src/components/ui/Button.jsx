@@ -1,7 +1,7 @@
 // Adapted from shadcn/ui's Radix Button source for Tenor's CSS tokens.
 import { cva } from 'class-variance-authority'
 import { clsx } from 'clsx'
-import { Slot } from 'radix-ui'
+import { Slot } from '@radix-ui/react-slot'
 
 const buttonVariants = cva('ui-button', {
   variants: {
@@ -21,7 +21,7 @@ const buttonVariants = cva('ui-button', {
 
 /** @param {import('react').ButtonHTMLAttributes<HTMLButtonElement> & import('class-variance-authority').VariantProps<typeof buttonVariants> & {asChild?: boolean}} props */
 export function Button({ className, variant, size, asChild = false, type = 'button', ...props }) {
-  const Component = asChild ? Slot.Root : 'button'
+  const Component = asChild ? Slot : 'button'
   return (
     <Component
       data-slot="button"

@@ -38,17 +38,19 @@ export default function WaitlistImpactPreview() {
     >
       <h2 id="waitlist-preview-title">Change the waitlist hold</h2>
       <WaitlistHoldOptions shortened={shortened} onChange={setShortened} />
-      {showGraph && (
-        <SampleImpactGraph
-          className="sample-graph waitlist-preview-graph"
-          workflow={workflow}
-          impact={shortened ? impact : approvedImpact}
-          selected={hold.id}
-          stepDuration={330}
-          show3D
-          version={shortened ? 'proposed' : 'approved'}
-        />
-      )}
+      <div className="waitlist-preview-slot">
+        {showGraph && (
+          <SampleImpactGraph
+            className="sample-graph waitlist-preview-graph"
+            workflow={workflow}
+            impact={shortened ? impact : approvedImpact}
+            selected={hold.id}
+            stepDuration={330}
+            show3D
+            version={shortened ? 'proposed' : 'approved'}
+          />
+        )}
+      </div>
       <ol className="waitlist-preview-trace" aria-label="Waitlist impact trace" role="list">
         {groups.map(({ kind, label, Icon, nodes }, index) => (
           <li key={kind} data-affected={shortened} style={{ '--trace-delay': `${index * 140}ms` }}>

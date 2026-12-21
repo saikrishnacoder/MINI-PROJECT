@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import useSceneVisibility from '../hooks/useSceneVisibility.js'
+import { useMedia } from '../lib/useMedia.js'
 import { ArrowRight, FileText, GitPullRequest, Layers, LockKeyhole, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { demoProjectPath } from '../lib/demoProject.js'
@@ -48,47 +50,13 @@ const BriefAssembly = lazy(() =>
 )
 
 export function BriefPreview({ title, status }) {
-  const [motion, setMotion] = useState(false)
-  const [use3D, setUse3D] = useState(false)
+  const motion = useMedia('(prefers-reduced-motion: no-preference)')
+  const desktop = useMedia('(min-width: 921px) and (pointer: fine)')
+  const { ref, load: use3D } = useSceneVisibility(motion && desktop)
   const [replay, setReplay] = useState(0)
 
-  useEffect(() => {
-    const preference = window.matchMedia?.('(prefers-reduced-motion: no-preference)')
-    const desktop = window.matchMedia?.('(min-width: 921px) and (pointer: fine)')
-    if (!preference || !desktop) return
-    let frame
-
-    function update() {
-      cancelAnimationFrame(frame)
-      setMotion(preference.matches)
-      if (
-        preference.matches &&
-        desktop.matches &&
-        window.WebGL2RenderingContext &&
-        window.ResizeObserver &&
-        window.IntersectionObserver &&
-        !navigator.connection?.saveData
-      ) {
-        frame = requestAnimationFrame(() => {
-          frame = requestAnimationFrame(() => setUse3D(true))
-        })
-      } else {
-        setUse3D(false)
-      }
-    }
-
-    update()
-    preference.addEventListener('change', update)
-    desktop.addEventListener('change', update)
-    return () => {
-      cancelAnimationFrame(frame)
-      preference.removeEventListener('change', update)
-      desktop.removeEventListener('change', update)
-    }
-  }, [])
-
   return (
-    <figure className="brief-preview" data-state={status}>
+    <figure ref={ref} className="brief-preview" data-state={status}>
       <div className="brief-preview-grid" aria-hidden="true" />
       <div className="brief-preview-source">
         <FileText size={20} aria-hidden="true" />

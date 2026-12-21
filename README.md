@@ -324,7 +324,11 @@ homepage views and successful project creations in `tenor_engagement` log entrie
 ## Performance
 
 The browser loads workspace screens on demand. The architecture map shows a
-lightweight preview until the visitor opens the 3D view.
+lightweight preview until the visitor opens the 3D view. Homepage and brief
+scenes load Three.js near the viewport when the device supports it and
+data saving is off. After `npm run build` in `frontend`, run `npm run bundle:check`.
+CI limits entry scripts and preloads to 135 kB combined gzip and individual JS
+files to 500 kB uncompressed. These are build budgets, not user timing metrics.
 
 The project workspace requests 25 projects per page from
 `GET /api/v1/projects/page` and only fetches the next page when requested.

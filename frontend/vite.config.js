@@ -46,6 +46,18 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, cwd(), ['VITE_API_BASE_URL', 'VITE_ANALYTICS_ENABLED', 'VITE_SITE_URL'])
   return {
     plugins: [react(), previewPages()],
+    build: {
+      rollupOptions: {
+        output: {
+          // Keep geometry/math reusable across lazy scenes without preloading WebGL.
+          onlyExplicitManualChunks: true,
+          manualChunks(id) {
+            if (id.endsWith('/three/build/three.core.js')) return 'three-core'
+            if (id.endsWith('/three/build/three.module.js')) return 'three-renderer'
+          },
+        },
+      },
+    },
     envPrefix: [],
     define: {
       'import.meta.env.VITE_API_BASE_URL': JSON.stringify(env.VITE_API_BASE_URL ?? '/api/v1'),
