@@ -14,10 +14,16 @@ export default function ProjectIdeasPage() {
   const queryClient = useQueryClient()
   const key = ['project-ideas', projectId]
   const path = `/projects/${projectId}/ai`
-  const latest = useQuery({ queryKey: key, queryFn: () => api.get(`${path}/ideas`) })
+  const latest = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => api.get(`${path}/ideas`, { signal }),
+  })
   const generate = useMutation({
     mutationFn: () => api.post(`${path}/run`, { task: 'project_ideas' }),
-    onSuccess: (result) => queryClient.setQueryData(key, result),
+    onSuccess: async (result) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      queryClient.setQueryData(key, result)
+    },
   })
   const items = latest.data?.output.items ?? []
   const canGenerate = hasEditorLevel(project.role) && project.ai_enabled

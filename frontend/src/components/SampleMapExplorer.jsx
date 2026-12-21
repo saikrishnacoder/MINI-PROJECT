@@ -140,11 +140,10 @@ function WorkflowPanel({
   const revealReview = useRef(false)
   const lastInteraction = useRef(0)
   const reduceMotion = useMedia('(prefers-reduced-motion: reduce)')
-  const desktop = useMedia('(min-width: 900px) and (pointer: fine)')
   const motionAllowed = useMedia('(prefers-reduced-motion: no-preference)')
   const list = listPreference ?? defaultToList
   const allow3D = afterPaint && motionAllowed && !reduceMotion
-  const use3D = !list && allow3D && (desktop || optIn)
+  const use3D = !list && allow3D && optIn
   const selected = workflow.nodes.find(({ id }) => id === trace.id) ?? workflow.nodes[0]
   const rehearse = Boolean(rehearsal)
   const hold = waitlistRehearsal.requirementId
@@ -280,7 +279,7 @@ function WorkflowPanel({
           >
             <List size={16} aria-hidden="true" /> List view
           </button>
-          {allow3D && !desktop && !list && (
+          {allow3D && !list && (
             <button type="button" aria-pressed={optIn} onClick={() => setOptIn(!optIn)}>
               <Box size={16} aria-hidden="true" /> 3D view
             </button>
