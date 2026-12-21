@@ -4,13 +4,18 @@ PIP := $(VENV)/bin/pip
 PYTEST := $(VENV)/bin/pytest
 RUFF := $(VENV)/bin/ruff
 
-.PHONY: install api web test eval lint format migrate revision clean
+.PHONY: install lock api web test eval lint format migrate revision clean
 
 install:
 	$(PYTHON) -m venv $(VENV)
 	$(PIP) install --upgrade pip
 	$(PIP) install -r backend/requirements-dev.txt
-	cd frontend && npm install
+	cd frontend && npm ci
+
+lock:
+	cd backend && uv lock
+	cd backend && uv export --locked --no-dev --no-emit-project --no-hashes -o requirements.txt >/dev/null
+	cd backend && uv export --locked --no-emit-project --no-hashes -o requirements-dev.txt >/dev/null
 
 api:
 	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000

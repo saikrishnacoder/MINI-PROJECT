@@ -168,6 +168,14 @@ planning effort.
 | `make migrate` | Apply Alembic migrations |
 | `make revision m="..."` | Generate an Alembic revision |
 
+## Dependency updates
+
+Edit Python dependencies in `backend/pyproject.toml`. Run `make lock` using uv 0.13.9
+to refresh `uv.lock` and both pip exports. For intentional upgrades, run
+`uv lock --upgrade-package PACKAGE` inside `backend` first. Commit all three
+generated files with the manifest. CI verifies the exports and runs the pip
+installation used by contributors. Use `npm ci` for reproducible frontend builds.
+
 ## Testing and linting
 
 ```bash

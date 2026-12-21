@@ -36,7 +36,13 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-      - run: pip install -r requirements-dev.txt
+      - name: Check Python lock and pip exports
+        run: |
+          python -m pip install uv==0.13.9
+          uv export --locked --no-dev --no-emit-project --no-hashes -o requirements.txt >/dev/null
+          uv export --locked --no-emit-project --no-hashes -o requirements-dev.txt >/dev/null
+          git diff --exit-code -- requirements.txt requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
       - name: Create restricted test role and database
@@ -57,7 +63,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install
+      - run: npm ci
       - run: npm run lint
       - run: npm run format:check
       - run: npm run test:run
