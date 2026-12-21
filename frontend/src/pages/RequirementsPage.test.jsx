@@ -147,3 +147,17 @@ it('saves v2 with its expected version and rationale, then records review in v3'
   expect(inspector.getByText('v2 · Draft')).toBeInTheDocument()
   expect(inspector.getByText('v1 · Draft')).toBeInTheDocument()
 })
+
+it('asks before a history selection discards a new draft', async () => {
+  const user = mount('editor', [first])
+  const history = await screen.findByRole('button', { name: 'View REQ-001 history' })
+  await user.click(screen.getByRole('button', { name: 'New requirement' }))
+  const text = screen.getByLabelText('Requirement text')
+  await user.type(text, 'Keep this draft')
+  await user.click(history)
+  await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+  expect(text).toHaveValue('Keep this draft')
+  await user.click(history)
+  await user.click(screen.getByRole('button', { name: 'Discard edits' }))
+  expect(screen.queryByLabelText('Requirement text')).not.toBeInTheDocument()
+})

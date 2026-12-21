@@ -2,7 +2,13 @@ import { createContext, useContext, useEffect } from 'react'
 
 export const UnsavedChangesContext = createContext(null)
 
-export function useUnsavedChanges(dirty) {
+export function useUnsavedChanges(dirty, report = undefined) {
+  useEffect(() => {
+    if (!report) return
+    report(dirty)
+    return () => report(false)
+  }, [dirty, report])
+
   const setCount = useContext(UnsavedChangesContext)
 
   useEffect(() => {

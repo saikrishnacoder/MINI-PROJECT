@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
+import { hasEditorLevel } from '../lib/projectRoles.js'
 import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
@@ -19,7 +20,7 @@ export default function ProjectIdeasPage() {
     onSuccess: (result) => queryClient.setQueryData(key, result),
   })
   const items = latest.data?.output.items ?? []
-  const canGenerate = project.role !== 'viewer' && project.ai_enabled
+  const canGenerate = hasEditorLevel(project.role) && project.ai_enabled
 
   return (
     <div className="section-stack">

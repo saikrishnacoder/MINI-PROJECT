@@ -1,14 +1,5 @@
-import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Link,
-  NavLink,
-  Outlet,
-  useMatch,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom'
+import { Link, NavLink, Outlet, useMatch, useParams, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
@@ -34,18 +25,11 @@ export default function ProjectLayout() {
   const hasInspector = section === 'requirements'
   const [search] = useSearchParams()
   const { projectId } = useParams()
-  const navigate = useNavigate()
 
   const projectQuery = useQuery({
     queryKey: ['project', projectId],
     queryFn: () => api.get(`/projects/${projectId}`),
   })
-
-  useEffect(() => {
-    if (projectQuery.error?.status === 401) {
-      navigate('/login', { replace: true })
-    }
-  }, [projectQuery.error, navigate])
 
   const project = projectQuery.data
 

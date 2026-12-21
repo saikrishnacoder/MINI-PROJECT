@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { api, clearSession, getSessionEmail } from '../api/client.js'
 import { homeMap } from '../lib/accountMap.js'
+import { readProjectDraft, saveProjectDraft } from '../lib/projectStart.js'
+import { setPendingMap } from '../lib/accountMap.js'
 import ConfirmDialog from './ConfirmDialog.jsx'
 
 /**
@@ -20,12 +22,16 @@ export default function AppHeader({ context }) {
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState('')
   const email = getSessionEmail()
+  const [discardDraft, setDiscardDraft] = useState(false)
+  const draft = confirming && readProjectDraft()
 
   const signOut = async () => {
     setSigningOut(true)
     setSignOutError('')
     try {
       await api.delete('/auth/session')
+      if (discardDraft) saveProjectDraft(null)
+      setPendingMap(null)
       clearSession()
       queryClient.clear()
       navigate('/login', { replace: true })
@@ -67,9 +73,23 @@ export default function AppHeader({ context }) {
         confirmDisabled={signingOut}
         onConfirm={signOut}
         onCancel={() => {
-          if (!signingOut) setConfirming(false)
+          if (!signingOut) {
+            setConfirming(false)
+            setDiscardDraft(false)
+          }
         }}
       >
+        {draft && (
+          <label>
+            <input
+              type="checkbox"
+              checked={discardDraft}
+              onChange={(event) => setDiscardDraft(event.target.checked)}
+            />{' '}
+            Remove the unsaved project brief from this tab. If kept, the next person using this tab
+            can see it.
+          </label>
+        )}
         {signOutError && <p role="alert">{signOutError}</p>}
       </ConfirmDialog>
     </header>

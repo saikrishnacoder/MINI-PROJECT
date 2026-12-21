@@ -22,6 +22,7 @@ export function mapAfterAuth(search) {
 
 export function readPendingMap(search) {
   if (new URLSearchParams(search).get('map') !== 'save') return null
+  if (pendingMap !== undefined) return pendingMap
   try {
     const draft = JSON.parse(window.sessionStorage.getItem(pendingKey))
     return draft?.model?.nodes?.length ? draft : null
@@ -30,7 +31,13 @@ export function readPendingMap(search) {
   }
 }
 
+let pendingMap
 export function setPendingMap(draft) {
-  if (draft) window.sessionStorage.setItem(pendingKey, JSON.stringify(draft))
-  else window.sessionStorage.removeItem(pendingKey)
+  pendingMap = draft
+  try {
+    if (draft) window.sessionStorage.setItem(pendingKey, JSON.stringify(draft))
+    else window.sessionStorage.removeItem(pendingKey)
+  } catch {
+    // Preserve this handoff in memory when tab storage is unavailable.
+  }
 }

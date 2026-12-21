@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useDraftSwitch } from '../hooks/useDraftSwitch.jsx'
 import useProject from '../hooks/useProject.js'
 import { api } from '../api/client.js'
 import ChangeDiscussion from '../components/ChangeDiscussion.jsx'
@@ -17,6 +18,7 @@ import { AppliedChange } from '../components/AppliedChange.jsx'
 export default function ChangesPage({ impact = false }) {
   const { projectId } = useParams()
   const project = useProject()
+  const draftSwitch = useDraftSwitch()
   const navigate = useNavigate()
   const [selection, setSelection] = useSearchParams()
   const [manualEditor, setEditing] = useState(null)
@@ -202,6 +204,7 @@ export default function ChangesPage({ impact = false }) {
 
   return (
     <div className="section-stack">
+      {draftSwitch.dialog}
       <PageHeader
         title={impact ? 'Impact analysis' : 'Change requests'}
         description={
@@ -242,7 +245,11 @@ export default function ChangesPage({ impact = false }) {
               <select
                 className="field-control"
                 value={selectedId ?? ''}
-                onChange={(event) => selectRequest(event.target.value)}
+                disabled={save.isPending || list.isPlaceholderData}
+                onChange={(event) => {
+                  const id = event.target.value
+                  draftSwitch.request(() => selectRequest(id))
+                }}
               >
                 {!items.some((item) => item.id === selectedId) && (
                   <option value={selectedId ?? ''} disabled>
@@ -266,15 +273,19 @@ export default function ChangesPage({ impact = false }) {
               label="Change request pages"
               page={cursors.length}
               nextCursor={list.data?.next_cursor}
-              busy={list.isPlaceholderData}
-              onPrevious={() => {
-                setCursors((current) => current.slice(0, -1))
-                selectRequest(null)
-              }}
-              onNext={(next) => {
-                setCursors((current) => [...current, next])
-                selectRequest(null)
-              }}
+              busy={save.isPending || list.isPlaceholderData}
+              onPrevious={() =>
+                draftSwitch.request(() => {
+                  setCursors((current) => current.slice(0, -1))
+                  selectRequest(null)
+                })
+              }
+              onNext={(next) =>
+                draftSwitch.request(() => {
+                  setCursors((current) => [...current, next])
+                  selectRequest(null)
+                })
+              }
             />
           )}
         </section>
@@ -318,6 +329,7 @@ export default function ChangesPage({ impact = false }) {
         <div className="section-stack">
           {editing.issue && <PrototypeIssueSource issue={editing.issue} scope={testedScope} />}
           <ChangeProposalEditor
+            onDirtyChange={draftSwitch.setDirty}
             key={editing.change?.id ?? editing.issue?.id ?? 'new'}
             proposal={editing.mode === 'edit' ? editing.change.proposal : undefined}
             initialIssue={editing.issue}
@@ -328,10 +340,12 @@ export default function ChangesPage({ impact = false }) {
             saving={save.isPending}
             error={save.error?.message}
             onSave={saveProposal}
-            onCancel={() => {
-              setEditing(null)
-              if (issueId) setSelection({})
-            }}
+            onCancel={() =>
+              draftSwitch.request(() => {
+                setEditing(null)
+                if (issueId) setSelection({})
+              })
+            }
           />
         </div>
       )}

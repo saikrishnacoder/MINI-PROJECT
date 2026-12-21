@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useDraftSwitch } from '../hooks/useDraftSwitch.jsx'
 import useProject from '../hooks/useProject.js'
 import { api } from '../api/client.js'
 import DataTable from '../components/DataTable.jsx'
@@ -17,6 +18,7 @@ import { RequirementHistory } from '../components/RequirementHistory.jsx'
 export default function RequirementsPage() {
   const { projectId } = useParams()
   const project = useProject()
+  const draftSwitch = useDraftSwitch()
   const canEdit = ['editor', 'owner'].includes(project?.role)
   const canReview = ['approver', 'owner'].includes(project?.role)
   const path = `/projects/${projectId}/requirements`
@@ -143,12 +145,14 @@ export default function RequirementsPage() {
           aria-label={`View ${item.key} history`}
           aria-pressed={selectedId === item.id}
           disabled={busy}
-          onClick={() => {
-            if (selectedId !== item.id) selectRequirement(item.id)
-            setDraft(null)
-            setError('')
-            if (selectedId === item.id) detailAnchor.current?.focus()
-          }}
+          onClick={() =>
+            draftSwitch.request(() => {
+              if (selectedId !== item.id) selectRequirement(item.id)
+              setDraft(null)
+              setError('')
+              if (selectedId === item.id) detailAnchor.current?.focus()
+            })
+          }
         >
           <code>{item.key}</code>
         </button>
@@ -224,6 +228,7 @@ export default function RequirementsPage() {
 
   return (
     <div className="section-stack">
+      {draftSwitch.dialog}
       <PageHeader
         title="Requirements"
         description="Edit drafts, inspect previous versions, and record review decisions."
@@ -232,11 +237,13 @@ export default function RequirementsPage() {
             <button
               type="button"
               className="button button--primary"
-              disabled={busy}
-              onClick={() => {
-                setError('')
-                setDraft('new')
-              }}
+              disabled={busy || draft === 'new'}
+              onClick={() =>
+                draftSwitch.request(() => {
+                  setError('')
+                  setDraft('new')
+                })
+              }
             >
               New requirement
             </button>
@@ -288,14 +295,17 @@ export default function RequirementsPage() {
       )}
       {draft && (
         <DraftForm
+          onDirtyChange={draftSwitch.setDirty}
           key={draft.id ?? 'new'}
           draft={draft === 'new' ? null : draft}
           pending={busy}
           onSubmit={save.mutate}
-          onCancel={() => {
-            setDraft(null)
-            setError('')
-          }}
+          onCancel={() =>
+            draftSwitch.request(() => {
+              setDraft(null)
+              setError('')
+            })
+          }
         />
       )}
       <div className="with-panel">
@@ -401,7 +411,7 @@ export default function RequirementsPage() {
                       }
                     : undefined
                 }
-                pending={busy || requirements.isFetching}
+                pending={busy || Boolean(draft) || requirements.isFetching}
                 onReview={(decision, note) => review.mutate({ decision, note })}
               />
             </>

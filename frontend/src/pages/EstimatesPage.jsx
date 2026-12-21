@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { hasEditorLevel } from '../lib/projectRoles.js'
 import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
@@ -381,7 +382,7 @@ export default function EstimatesPage() {
           key={baseline.id}
           baselineId={baseline.id}
           projectId={projectId}
-          canEdit={project.role !== 'viewer'}
+          canEdit={hasEditorLevel(project.role)}
         />
       )}
     </div>

@@ -30,6 +30,8 @@ function fromSnapshot({ layout, ...model }) {
 export function useAccountMap({ draft, pending, restore, notify, onAccountStatus }) {
   const navigate = useNavigate()
   const { hash, search } = useLocation()
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [account, setAccount] = useState(null)
   const [version, setVersion] = useState(0)
   const [conflict, setConflict] = useState(null)
@@ -47,6 +49,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
 
   useEffect(() => {
     let active = true
+    setLoadFailed(false)
     const request = api.get(path)
     opening.current = request
 
@@ -96,6 +99,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
           if (active) setBusy(false)
         }
       } catch (error) {
+        if (active && error.status !== 401 && !pending) setLoadFailed(true)
         if (active && pending) {
           notify(
             error.status === 401
@@ -110,7 +114,7 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
     return () => {
       active = false
     }
-  }, [pending, restore, notify, onAccountStatus, navigate])
+  }, [attempt, pending, restore, notify, onAccountStatus, navigate])
 
   function signIn() {
     setPendingMap({ model: draft.model, positions: draft.positions })
@@ -202,6 +206,8 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
 
   return {
     signedIn: Boolean(account),
+    loadFailed,
+    retry: () => setAttempt((value) => value + 1),
     version,
     conflict,
     busy,

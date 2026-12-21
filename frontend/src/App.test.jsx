@@ -6,7 +6,7 @@ import { vi } from 'vitest'
 
 import App from './App.jsx'
 import { clearSession, saveSession } from './api/client.js'
-import { saveProjectDraft } from './lib/projectStart.js'
+import { readProjectDraft, saveProjectDraft } from './lib/projectStart.js'
 import { ideaDraft, startupIdeas } from './lib/startupIdeas.js'
 
 /**
@@ -45,6 +45,23 @@ describe('App', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
+  })
+
+  it('restores the entire saved brief when a replacement template is cleared', async () => {
+    const draft = {
+      title: 'Original scope',
+      brief: 'Retain this existing brief.',
+      trial: { users: 'Staff' },
+      manualRequirements: true,
+    }
+    saveProjectDraft(draft)
+    const user = userEvent.setup()
+    renderApp(['/start?idea=food-rescue'])
+    await screen.findByRole('button', { name: 'Keep current brief' })
+    await user.selectOptions(screen.getByRole('combobox', { name: /Start from an idea/ }), '')
+    expect(await screen.findByDisplayValue(draft.title)).toBeVisible()
+    expect(readProjectDraft()).toEqual(draft)
+    expect(JSON.parse(sessionStorage.getItem('tenor.project-start.v1'))).toEqual(draft)
   })
 
   it('carries the existing brief through sign-in to the manual requirements editor', async () => {
