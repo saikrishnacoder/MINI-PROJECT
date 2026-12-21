@@ -1,0 +1,57 @@
+name: Deployed smoke tests
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      staging_workflow:
+        description: Run the signed-in SMTP test against the configured staging deployment
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  public-links:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 scripts/smoke.py https://tenor-mini-project.vercel.app
+
+  staging-workflow:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.staging_workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: staging
+    concurrency: tenor-staging-smoke
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p 'test_smoke.py'
+      - name: Check staging and exercise three signed-in roles
+        env:
+          SMOKE_STAGING_URL: ${{ vars.SMOKE_STAGING_URL }}
+          SMOKE_MAILPIT_URL: ${{ vars.SMOKE_MAILPIT_URL }}
+          SMOKE_MAILPIT_USERNAME: ${{ secrets.SMOKE_MAILPIT_USERNAME }}
+          SMOKE_MAILPIT_PASSWORD: ${{ secrets.SMOKE_MAILPIT_PASSWORD }}
+          SMOKE_OWNER_EMAIL: ${{ secrets.SMOKE_OWNER_EMAIL }}
+          SMOKE_OWNER_PASSWORD: ${{ secrets.SMOKE_OWNER_PASSWORD }}
+          SMOKE_DEVELOPER_EMAIL: ${{ secrets.SMOKE_DEVELOPER_EMAIL }}
+          SMOKE_DEVELOPER_PASSWORD: ${{ secrets.SMOKE_DEVELOPER_PASSWORD }}
+          SMOKE_APPROVER_EMAIL: ${{ secrets.SMOKE_APPROVER_EMAIL }}
+          SMOKE_APPROVER_PASSWORD: ${{ secrets.SMOKE_APPROVER_PASSWORD }}
+        run: |
+          : "${SMOKE_STAGING_URL:?Set the staging environment variable SMOKE_STAGING_URL}"
+          : "${SMOKE_MAILPIT_URL:?Set the staging environment variable SMOKE_MAILPIT_URL}"
+          python3 scripts/smoke.py "$SMOKE_STAGING_URL"
+          python3 scripts/smoke.py "$SMOKE_STAGING_URL" --workflow --require-smtp

@@ -294,6 +294,31 @@ Analytics is off by default. To enable it, set `VITE_ANALYTICS_ENABLED=true` on
 the frontend build and `ANALYTICS_ENABLED=true` on the API. The API records
 homepage views and successful project creations in `tenor_engagement` log entries.
 
+### Deployed smoke tests
+
+`python scripts/smoke.py https://tenor-mini-project.vercel.app` reads the live
+public pages, every idea deep link in prerendered HTML, and the branded HTTP 404.
+GitHub Actions runs it when a production deployment reports success.
+
+For the signed-in workflow, configure the GitHub `staging` environment with an
+HTTPS `SMOKE_STAGING_URL` and three pre-created accounts. Set `SMOKE_OWNER_EMAIL`,
+`SMOKE_DEVELOPER_EMAIL`, `SMOKE_APPROVER_EMAIL`, and a matching `*_PASSWORD` secret
+for each role. Dispatch **Deployed smoke tests** from `main` with the staging
+workflow enabled. Use a disposable database and dedicated smoke accounts. Route
+staging SMTP mail to a dedicated Mailpit instance and set
+`SMOKE_MAILPIT_URL` to its HTTPS API origin. If the inbox uses Basic authentication,
+set `SMOKE_MAILPIT_USERNAME` and `SMOKE_MAILPIT_PASSWORD` as staging secrets.
+Set `INVITATION_SITE_URL` on the staging API to the same origin as `SMOKE_STAGING_URL`.
+The smoke accepts fresh messages addressed to the developer and approver and
+leaves messages in the inbox for inspection. The GitHub staging workflow requires
+SMTP delivery. To test a deployment with SMTP disabled, run the script with
+`--workflow` alone to use invitation codes returned directly by the API.
+
+Each run retains a synthetic project for inspection. The checks exercise cookie
+sign-in, invitations, approval role checks, B1, impact review, B2, prototype
+revision, and a recorded retest. The public check uses read-only requests and
+requires no accounts.
+
 ## Performance
 
 The browser loads workspace screens on demand. The architecture map shows a
