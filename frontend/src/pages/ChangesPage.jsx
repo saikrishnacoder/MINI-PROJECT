@@ -2,19 +2,17 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import useProject from '../hooks/useProject.js'
-
 import { api } from '../api/client.js'
-import ChangeImpactReport from '../components/ChangeImpactReport.jsx'
 import ChangeDiscussion from '../components/ChangeDiscussion.jsx'
 import ChangeProposalEditor from '../components/ChangeProposalEditor.jsx'
-import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import CursorPagination from '../components/CursorPagination.jsx'
 import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import PrototypeIssueSource from '../components/PrototypeIssueSource.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
 import { changeCode, changeStatus } from '../lib/changes.js'
-import { prototypeRetestSearch } from '../lib/prototypeIssues.js'
+import { ChangeReview } from '../components/ChangeReview.jsx'
+import { AppliedChange } from '../components/AppliedChange.jsx'
 
 export default function ChangesPage({ impact = false }) {
   const { projectId } = useParams()
@@ -22,9 +20,7 @@ export default function ChangesPage({ impact = false }) {
   const navigate = useNavigate()
   const [selection, setSelection] = useSearchParams()
   const [manualEditor, setEditing] = useState(null)
-  const [decisionNote, setDecisionNote] = useState('')
   const [recommendation, setRecommendation] = useState('')
-  const [confirm, setConfirm] = useState(null)
   const [cursors, setCursors] = useState([null])
   const queryClient = useQueryClient()
   const root = `/projects/${projectId}`
@@ -61,8 +57,6 @@ export default function ChangesPage({ impact = false }) {
   })
   const request = detail.data
   const feedback = request?.prototype_issue
-  const retestSearch = feedback?.result_baseline_id ? prototypeRetestSearch(feedback) : ''
-  const feedbackResolved = feedback?.latest_retest?.outcome === 'passed'
   const activeBaseline = baselineQuery.data?.at(-1)
   const source = baselineQuery.data?.find((item) => item.id === request?.source_baseline_id)
   const appliedBaseline = baselineQuery.data?.find(
@@ -118,23 +112,11 @@ export default function ChangesPage({ impact = false }) {
         item.requirement_version_ids.some((id) => proposedVersionIds.has(id)),
       )
     : []
-  const history = useQuery({
-    queryKey: ['change-impact-runs', projectId, selectedId],
-    queryFn: () => api.get(`${path}/${selectedId}/impact-runs`),
-    enabled: impact && Boolean(selectedId),
-    staleTime: 0,
-  })
-  const impactRuns = history.data ?? []
-  const viewedRun = selection.has('run')
-    ? impactRuns.find((item) => item.id === selection.get('run'))
-    : (request?.current_run ?? impactRuns[0])
-  const currentRun = request?.current_run?.id === viewedRun?.id && Boolean(viewedRun)
   const currentBaseline = request?.source_baseline_id === activeBaseline?.id
 
   function selectRequest(id) {
     setSelection(id ? { change: id } : {})
     setEditing(null)
-    setDecisionNote('')
     setRecommendation('')
   }
 
@@ -144,7 +126,6 @@ export default function ChangesPage({ impact = false }) {
     onSuccess: async (result, requestOptions) => {
       queryClient.setQueryData(['change-request', projectId, result.id], result)
       setEditing(null)
-      setDecisionNote('')
       if (requestOptions.url.endsWith('/analyze')) navigate(`../impact?change=${result.id}`)
       else setSelection({ change: result.id })
       await Promise.all([
@@ -386,40 +367,7 @@ export default function ChangesPage({ impact = false }) {
               </p>
             )}
             {request.result_baseline_id && (
-              <>
-                <p>
-                  The approved requirements are sealed
-                  {appliedBaseline ? ` in B${appliedBaseline.version}` : ''}, with the architecture
-                  and prototype carried forward. Review the design and save any changes the fix
-                  needs before retesting.
-                </p>
-                {feedback && (
-                  <p role="status">
-                    {feedback.guest_feedback ? 'Guest feedback' : 'Prototype issue'}{' '}
-                    {feedbackResolved
-                      ? 'resolved after a passing retest.'
-                      : 'open until the fix passes a retest.'}
-                  </p>
-                )}
-                <div className="form-actions">
-                  <Link to={`../baselines#baseline-${request.result_baseline_id}`}>
-                    View sealed baseline
-                  </Link>
-                  <Link
-                    to={`../architecture${retestSearch || `?baseline=${request.result_baseline_id}`}`}
-                  >
-                    Review architecture
-                  </Link>
-                  <Link to={`../prototype?baseline=${request.result_baseline_id}`}>
-                    Open updated prototype
-                  </Link>
-                  {retestSearch && (
-                    <Link className="button button--primary" to={`../prototype${retestSearch}`}>
-                      {feedbackResolved ? 'View retest result' : 'Retest affected flow'}
-                    </Link>
-                  )}
-                </div>
-              </>
+              <AppliedChange request={request} appliedBaseline={appliedBaseline} />
             )}
             {!impact && (
               <>
@@ -512,139 +460,21 @@ export default function ChangesPage({ impact = false }) {
             {impact && <Link to={`../changes?change=${request.id}`}>View change proposal</Link>}
           </section>
           {impact && (
-            <>
-              {history.isPending && <p role="status">Loading impact reports…</p>}
-              {history.isError && <p role="alert">{history.error.message}</p>}
-              {impactRuns.length > 0 && (
-                <section className="panel">
-                  <FormField id="impact-revision" label="Impact report revision">
-                    <select
-                      className="field-control"
-                      value={viewedRun?.id ?? ''}
-                      onChange={(event) =>
-                        setSelection({ change: request.id, run: event.target.value })
-                      }
-                    >
-                      {!viewedRun && (
-                        <option value="" disabled>
-                          Choose an impact report
-                        </option>
-                      )}
-                      {impactRuns.map((run) => (
-                        <option value={run.id} key={run.id}>
-                          Proposal revision {run.snapshot.proposal_revision}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                </section>
-              )}
-              {!viewedRun && history.isSuccess && (
-                <p className="note">Analyze the proposal from Change requests.</p>
-              )}
-              {viewedRun && (
-                <ChangeImpactReport run={viewedRun} number={request.number} scope={testedScope} />
-              )}
-              {canApprove && currentRun && request.status === 'analyzed' && (
-                <section className="panel stack">
-                  <FormField id="decision-note" label="Decision note" optional>
-                    <textarea
-                      className="field-control"
-                      value={decisionNote}
-                      maxLength={4000}
-                      onChange={(event) => setDecisionNote(event.target.value)}
-                    />
-                  </FormField>
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className="button button--primary"
-                      disabled={save.isPending || Boolean(request.stale_reason)}
-                      onClick={() =>
-                        setConfirm({ action: 'approved', hash: viewedRun.hash, id: request.id })
-                      }
-                    >
-                      Approve analyzed change
-                    </button>
-                    <button
-                      type="button"
-                      className="button button--danger"
-                      disabled={save.isPending}
-                      onClick={() =>
-                        setConfirm({ action: 'rejected', hash: viewedRun.hash, id: request.id })
-                      }
-                    >
-                      Reject change
-                    </button>
-                  </div>
-                </section>
-              )}
-              {canApprove &&
-                currentRun &&
-                request.status === 'approved' &&
-                !request.stale_reason && (
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className="button button--primary"
-                      disabled={save.isPending}
-                      onClick={() =>
-                        setConfirm({
-                          action: 'apply',
-                          hash: viewedRun.hash,
-                          id: request.id,
-                          version: viewedRun.snapshot.baseline_version + 1,
-                        })
-                      }
-                    >
-                      Apply change and seal B{viewedRun.snapshot.baseline_version + 1}
-                    </button>
-                  </div>
-                )}
-            </>
+            <ChangeReview
+              key={request.id}
+              projectId={projectId}
+              path={path}
+              request={request}
+              canApprove={canApprove}
+              testedScope={testedScope}
+              save={save}
+            />
           )}
         </>
       )}
       {request && !editing && (
         <ChangeDiscussion key={request.id} path={`${path}/${request.id}/comments`} />
       )}
-      <ConfirmDialog
-        open={Boolean(confirm)}
-        title={
-          confirm?.action === 'apply'
-            ? `Seal baseline B${confirm.version}?`
-            : confirm?.action === 'rejected'
-              ? 'Reject this change?'
-              : 'Approve this change?'
-        }
-        message={
-          confirm?.action === 'apply'
-            ? 'Seal the approved requirements and carry the architecture and editable prototype forward with updated trace links.'
-            : 'Record your decision against the exact proposal and impact report shown here.'
-        }
-        confirmLabel={
-          confirm?.action === 'apply'
-            ? `Seal B${confirm.version}`
-            : confirm?.action === 'rejected'
-              ? 'Reject proposal'
-              : 'Approve proposal'
-        }
-        danger={confirm?.action === 'rejected'}
-        confirmDisabled={save.isPending}
-        onCancel={() => setConfirm(null)}
-        onConfirm={() => {
-          const apply = confirm.action === 'apply'
-          save.mutate({
-            method: 'post',
-            url: `${path}/${confirm.id}/${apply ? 'apply' : 'review'}`,
-            body: {
-              expected_hash: confirm.hash,
-              ...(apply ? {} : { decision: confirm.action, note: decisionNote.trim() || null }),
-            },
-          })
-          setConfirm(null)
-        }}
-      />
     </div>
   )
 }
