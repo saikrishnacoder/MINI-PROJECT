@@ -67,12 +67,13 @@ export default function ChangesPage({ impact = false }) {
   const appliedBaseline = baselineQuery.data?.find(
     (item) => item.id === request?.result_baseline_id,
   )
-  const feedbackBaseline = (issue ?? request?.prototype_issue)?.baseline_id
+  const report = issue ?? feedback
+  const feedbackBaseline = report?.baseline_id
   const testedScope =
     baselineQuery.data?.find((item) => item.id === feedbackBaseline)?.manifest?.requirements ?? []
   const testedRequirementIds = new Set(
     testedScope
-      .filter(({ version_id }) => issue?.requirement_version_ids.includes(version_id))
+      .filter(({ version_id }) => report?.requirement_version_ids.includes(version_id))
       .map(({ requirement_id }) => requirement_id),
   )
   const currentFeedbackVersions = activeBaseline?.manifest?.requirements
@@ -89,12 +90,7 @@ export default function ChangesPage({ impact = false }) {
     queryFn: () => api.get(`${root}/architecture/revisions?baseline_id=${activeBaseline.id}`),
     enabled: !impact && Boolean(activeBaseline?.manifest && activeBaseline?.sealed_by_id),
   })
-  const issueCanDraft =
-    canEdit &&
-    issue &&
-    !issue.change_id &&
-    (activeBaseline?.id === issue.baseline_id || issue.guest_feedback) &&
-    activeRevisions.data?.[0]
+  const issueCanDraft = canEdit && issue && !issue.change_id && activeRevisions.data?.[0]
   const editing =
     manualEditor ??
     (issueCanDraft
@@ -184,12 +180,13 @@ export default function ChangesPage({ impact = false }) {
 
   function openEditor(mode) {
     save.reset()
-    const isNew = mode === 'new'
+    const useCurrent = mode !== 'edit'
     setEditing({
       mode,
-      baselineId: isNew ? activeBaseline.id : pin.id,
-      architecture: isNew ? activeRevisions.data[0] : revisions.data[0],
-      change: mode === 'edit' ? request : null,
+      baselineId: useCurrent ? activeBaseline.id : pin.id,
+      architecture: useCurrent ? activeRevisions.data[0] : revisions.data[0],
+      change: mode === 'new' ? null : request,
+      issue: mode === 'redraft' ? feedback : null,
     })
   }
 
@@ -209,7 +206,11 @@ export default function ChangesPage({ impact = false }) {
         : {
             method: 'patch',
             url: `${path}/${editing.change.id}`,
-            body: { expected_revision: editing.change.revision, ...data },
+            body: {
+              expected_revision: editing.change.revision,
+              ...(editing.mode === 'redraft' ? { redraft_baseline_id: editing.baselineId } : {}),
+              ...data,
+            },
           },
     )
   }
@@ -239,9 +240,8 @@ export default function ChangesPage({ impact = false }) {
       )}
       {issue && activeBaseline && !issue.change_id && issue.baseline_id !== activeBaseline.id && (
         <p className="note">
-          {issue.guest_feedback
-            ? 'The feedback keeps the original screen. Impact uses the current approved versions of its linked requirements.'
-            : 'This issue was reported against an earlier baseline. Test the current prototype before drafting a change for the current scope.'}
+          This report keeps the original screen. Impact analysis uses the current approved versions
+          of its linked requirements.
         </p>
       )}
       {issue && !issue.change_id && activeBaseline && activeRevisions.data?.length === 0 && (
@@ -336,7 +336,7 @@ export default function ChangesPage({ impact = false }) {
           {editing.issue && <PrototypeIssueSource issue={editing.issue} scope={testedScope} />}
           <ChangeProposalEditor
             key={editing.change?.id ?? editing.issue?.id ?? 'new'}
-            proposal={editing.change?.proposal}
+            proposal={editing.mode === 'edit' ? editing.change.proposal : undefined}
             initialIssue={editing.issue}
             relatedIssueVersionIds={currentFeedbackVersions}
             scope={baselineForEditor.manifest.requirements}
@@ -453,6 +453,20 @@ export default function ChangesPage({ impact = false }) {
                   </FormField>
                 )}
                 <div className="form-actions">
+                  {canEdit &&
+                    feedback &&
+                    !currentBaseline &&
+                    !request.result_baseline_id &&
+                    activeRevisions.data?.length > 0 && (
+                      <button
+                        type="button"
+                        className="button"
+                        disabled={save.isPending}
+                        onClick={() => openEditor('redraft')}
+                      >
+                        Redraft issue for B{activeBaseline.version}
+                      </button>
+                    )}
                   {canEdit &&
                     currentBaseline &&
                     revisions.data?.length > 0 &&

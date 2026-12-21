@@ -358,6 +358,8 @@ function PrototypeWorkspace({
 }
 
 function CapturedPrototype({ projectId, issueId, requestedScreenId, baseline, revision }) {
+  const project = useOutletContext()
+  const canDraft = ['editor', 'developer', 'owner'].includes(project.role)
   const capture = useQuery({
     queryKey: ['prototype-issue', projectId, issueId],
     queryFn: () => api.get(`/projects/${projectId}/prototypes/issues/${issueId}`),
@@ -391,6 +393,9 @@ function CapturedPrototype({ projectId, issueId, requestedScreenId, baseline, re
           </Link>
           {issue.change_id && (
             <Link to={`../changes?change=${issue.change_id}`}>Open change request</Link>
+          )}
+          {!issue.change_id && canDraft && (
+            <Link to={`../changes?issue=${issue.id}`}>Draft a change request</Link>
           )}
           {issue.result_baseline_id && (
             <Link to={prototypeRetestSearch(issue)}>

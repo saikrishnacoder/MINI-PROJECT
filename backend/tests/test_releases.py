@@ -10,6 +10,29 @@ from test_changes import create_model
 from app.db import SessionLocal
 
 
+def approve_tasks(work, owner, plan):
+    for task in plan["tasks"]:
+        task_url = f"{work}/tasks/{task['id']}"
+        submitted = client.post(
+            f"{task_url}/submit",
+            headers=owner,
+            json={"expected_revision": 1, "evidence": f"Verified {task['title']}."},
+        )
+        assert submitted.status_code == 200, submitted.text
+        versions = task["coverage"]["requirement_version_ids"]
+        approved = client.post(
+            f"{task_url}/review",
+            headers=owner,
+            json={
+                "expected_revision": 2,
+                "decision": "approved",
+                "checked_version_ids": versions,
+                "verified_result": not versions,
+            },
+        )
+        assert approved.status_code == 200, approved.text
+
+
 def test_sign_off_saves_only_the_current_verified_release():
     owner_id, owner = register()
     _, teammate = register()
@@ -35,26 +58,7 @@ def test_sign_off_saves_only_the_current_verified_release():
     assert client.post(releases, headers=owner, json=sign_off).status_code == 409
     assert client.get(releases, headers=owner).json() == []
     assert client.get(path, headers=owner).json()["status"] == "active"
-    for task in plan["tasks"]:
-        task_url = f"{work}/tasks/{task['id']}"
-        submitted = client.post(
-            f"{task_url}/submit",
-            headers=owner,
-            json={"expected_revision": 1, "evidence": f"Verified {task['title']}."},
-        )
-        assert submitted.status_code == 200, submitted.text
-        versions = task["coverage"]["requirement_version_ids"]
-        approved = client.post(
-            f"{task_url}/review",
-            headers=owner,
-            json={
-                "expected_revision": 2,
-                "decision": "approved",
-                "checked_version_ids": versions,
-                "verified_result": not versions,
-            },
-        )
-        assert approved.status_code == 200, approved.text
+    approve_tasks(work, owner, plan)
 
     assert client.get(work, headers=owner).json()["release_readiness"]["blockers"] == []
     question = client.post(
