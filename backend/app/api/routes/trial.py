@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.ai.client import AIProviderError, AIProviderRateLimit, complete, strip_fences
 from app.ai.redact import redact
+from app.api.ai_errors import provider_http_error
 from app.api.deps import require_browser_header
 from app.config import get_settings
 from app.schemas.projects import ProjectTrialDesign, TrialDesignRequest
@@ -43,10 +44,11 @@ def generate_design(payload: TrialDesignRequest) -> ProjectTrialDesign:
         raw = complete(_SYSTEM, f"Schema:\n{_SCHEMA}\n\nProject input:\n{user}")
         design = ProjectTrialDesign.model_validate_json(strip_fences(raw))
     except AIProviderRateLimit as exc:
-        raise HTTPException(
-            429, "Gemini is busy. Try again shortly.", headers={"Retry-After": str(exc.retry_after)}
-        ) from None
-    except (AIProviderError, ValueError) as exc:
+        raise provider_http_error(exc, detail="Gemini is busy. Try again shortly.") from None
+    except AIProviderError as exc:
+        logger.warning("Trial design generation failed (%s)", type(exc).__name__)
+        raise provider_http_error(exc, detail=DESIGN_FAILED) from None
+    except ValueError as exc:
         logger.warning("Trial design generation failed (%s)", type(exc).__name__)
         raise HTTPException(502, DESIGN_FAILED) from None
 

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.ai.client import AIProviderError
 from app.ai.intake import UnsupportedCandidate
 from app.ai.runner import AIDisabled, AIOutputRejected, AIResponseError, PromptTooLarge, run_task
+from app.api.ai_errors import provider_http_error
 from app.api.deps import REQUEST_TRANSACTION, require_project_role
 from app.models.ai import AIExecution, AISuggestion
 from app.models.users import Project
@@ -96,7 +97,9 @@ def run_ai_task(
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail=str(exc)
         ) from exc
-    except (AIResponseError, AIProviderError) as exc:
+    except AIProviderError as exc:
+        raise provider_http_error(exc) from None
+    except AIResponseError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
     suggestions = (

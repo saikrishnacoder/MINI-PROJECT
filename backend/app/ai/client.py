@@ -1,11 +1,13 @@
 """The only place that speaks to an LLM provider.
 
-``complete`` is the transport: one system/user pair in, raw text out. Retries
-cover timeouts and 5xx responses only; a 4xx is a configuration error and is
-raised at once.
+``complete`` takes one system/user pair and returns text. The transport retries
+timeouts and 5xx responses once unless the provider supplies Retry-After.
 """
 
 import re
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from math import ceil
 from typing import Any
 
 import httpx
@@ -25,19 +27,48 @@ _JSON_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
 
 class AIProviderError(RuntimeError):
-    """The provider could not be configured or reached."""
+    """The provider could not complete the request."""
+
+    def __init__(self, message: str, *, retry_after_header: str | None = None):
+        self.retry_after_header = retry_after_header
+        super().__init__(message)
+
+
+class AIProviderTimeout(AIProviderError):
+    """The provider did not respond in time."""
 
 
 class AIProviderRateLimit(AIProviderError):
-    def __init__(self, retry_after: int, provider: str):
+    def __init__(self, retry_after: int, provider: str, *, retry_after_header: str | None = None):
         self.retry_after = retry_after
-        super().__init__(f"{provider} rate limit reached. Try again in {retry_after} seconds.")
+        super().__init__(
+            f"{provider} rate limit reached. Try again in {retry_after} seconds.",
+            retry_after_header=retry_after_header or str(retry_after),
+        )
+
+
+def _retry_delay(header: str) -> int | None:
+    if not header.isascii() or not header.isprintable():
+        return None
+    try:
+        if header.isdecimal():
+            return int(header)
+        retry_at = parsedate_to_datetime(header)
+        if retry_at.tzinfo is None:
+            retry_at = retry_at.replace(tzinfo=UTC)
+        return max(0, ceil((retry_at - datetime.now(UTC)).total_seconds()))
+    except (ValueError, OverflowError):
+        return None
 
 
 def _retryable(exc: BaseException) -> bool:
     if isinstance(exc, httpx.TimeoutException):
         return True
-    return isinstance(exc, httpx.HTTPStatusError) and 500 <= exc.response.status_code < 600
+    return (
+        isinstance(exc, httpx.HTTPStatusError)
+        and 500 <= exc.response.status_code < 600
+        and _retry_delay(exc.response.headers.get("Retry-After", "").strip()) is None
+    )
 
 
 def _with_retry(call: Any) -> httpx.Response:
@@ -65,13 +96,44 @@ def _require_model(settings: Settings) -> str:
     return settings.llm_model
 
 
-def _post(url: str, *, headers: dict[str, str], payload: dict[str, Any], timeout: float) -> dict:
+def _post(
+    url: str, *, provider: str, headers: dict[str, str], payload: dict[str, Any], timeout: float
+) -> dict:
     def call() -> httpx.Response:
         response = httpx.post(url, headers=headers, json=payload, timeout=timeout)
         response.raise_for_status()
         return response
 
-    return _with_retry(call).json()
+    try:
+        data = _with_retry(call).json()
+    except httpx.TimeoutException:
+        raise AIProviderTimeout(f"{provider} timed out. Try again shortly.") from None
+    except httpx.RequestError:
+        raise AIProviderError(f"Tenor could not reach {provider}.") from None
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        header = exc.response.headers.get("Retry-After", "").strip()
+        delay = _retry_delay(header)
+        retry_after = header if delay is not None else None
+        if status == 429:
+            raise AIProviderRateLimit(
+                delay if delay is not None else 60, provider, retry_after_header=retry_after
+            ) from None
+        if status in {408, 504}:
+            raise AIProviderTimeout(
+                f"{provider} timed out. Try again shortly.", retry_after_header=retry_after
+            ) from None
+        detail = (
+            f"{provider} refused access. Check the backend API key and model access."
+            if status in {401, 403}
+            else f"{provider} returned HTTP {status}."
+        )
+        raise AIProviderError(detail, retry_after_header=retry_after) from None
+    except ValueError:
+        raise AIProviderError(f"{provider} returned invalid JSON.") from None
+    if not isinstance(data, dict):
+        raise AIProviderError(f"{provider} returned an invalid response.")
+    return data
 
 
 def _call_openai(
@@ -107,32 +169,13 @@ def _call_openai(
         )
     if provider == "groq":
         payload["include_reasoning"] = False
-    try:
-        data = _post(
-            f"{base}/chat/completions",
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            payload=payload,
-            timeout=timeout,
-        )
-    except httpx.HTTPStatusError as exc:
-        if provider == "openai":
-            raise
-        status = exc.response.status_code
-        if status == 429:
-            try:
-                retry_after = max(1, int(exc.response.headers.get("retry-after", "60")))
-            except ValueError:
-                retry_after = 60
-            raise AIProviderRateLimit(retry_after, label) from None
-        if status in {401, 403}:
-            raise AIProviderError(
-                f"{label} refused access. Check the backend API key and model access."
-            ) from None
-        raise AIProviderError(f"{label} returned HTTP {status}.") from None
-    except httpx.RequestError:
-        if provider == "openai":
-            raise
-        raise AIProviderError(f"Tenor could not reach {label}.") from None
+    data = _post(
+        f"{base}/chat/completions",
+        provider=label,
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        payload=payload,
+        timeout=timeout,
+    )
     try:
         content = data["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as exc:
@@ -148,6 +191,7 @@ def _call_anthropic(
     base = settings.llm_base_url.rstrip("/") if settings.llm_base_url else ANTHROPIC_BASE
     data = _post(
         f"{base}/v1/messages",
+        provider="Anthropic",
         headers={
             "x-api-key": _require_key(settings),
             "anthropic-version": ANTHROPIC_VERSION,
@@ -163,9 +207,12 @@ def _call_anthropic(
         timeout=timeout,
     )
     try:
-        return "".join(block["text"] for block in data["content"] if block.get("type") == "text")
-    except (KeyError, TypeError) as exc:
-        raise AIProviderError("Provider response did not contain text content.") from exc
+        content = "".join(block["text"] for block in data["content"] if block["type"] == "text")
+    except (KeyError, TypeError):
+        raise AIProviderError("Provider response did not contain text content.") from None
+    if not content.strip():
+        raise AIProviderError("Provider response did not contain text content.")
+    return content
 
 
 def complete(

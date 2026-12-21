@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.client import AIProviderError
 from app.ai.runner import AIDisabled, AIResponseError, PromptTooLarge
+from app.api.ai_errors import provider_http_error
 from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
 from app.models.users import ProjectMember, User
 from app.schemas.audit import (
@@ -62,7 +63,9 @@ def run_ai(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except PromptTooLarge as exc:
         raise HTTPException(status_code=413, detail=str(exc)) from exc
-    except (AIResponseError, AIProviderError) as exc:
+    except AIProviderError as exc:
+        raise provider_http_error(exc) from None
+    except AIResponseError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
