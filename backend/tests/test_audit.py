@@ -282,6 +282,33 @@ def test_single_capabilities_and_genuine_independent_duties():
         assert not _single_capability(text, "Split the independent actions.")
 
 
+def test_implementation_advice_requires_an_exact_action_and_observable_result_to_discard():
+    from app.schemas.audit import SemanticAuditOutput
+    from app.services.audit import _ground_findings
+
+    text = "A member must be able to reserve a locker."
+    criterion = "After members reserve a locker, the panel displays the assigned number."
+    proposed = {
+        **_finding("reserve a locker", rewrite=None),
+        "type": "testability",
+        "suggestion": "Specify the interface for choosing a locker.",
+    }
+
+    def retained(check, **changes):
+        output = SemanticAuditOutput(findings=[{**proposed, **changes}])
+        _ground_findings(output, text, check, "REQ-001", set())
+        return bool(output.findings)
+
+    assert not retained(criterion)
+    assert retained(None)
+    assert retained("When members reserve a locker, verify the request.")
+    assert retained("When members cancel a locker, the panel displays the assigned number.")
+    assert retained("After members reserve a locker, the panel displays a TBD number.")
+    assert retained(criterion, severity="high")
+    assert retained(criterion, suggestion="Specify the outcome for a duplicate request.")
+    assert retained(criterion, suggestion="Clarify which of the two locker numbers applies.")
+
+
 def test_missing_check_is_not_a_second_omission():
     from app.schemas.audit import SemanticAuditOutput
     from app.services.audit import _ground_findings

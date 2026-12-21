@@ -33,7 +33,14 @@ from app.schemas.audit import (
 )
 from app.schemas.requirements import RequirementVersionResponse
 from app.services import requirements
-from app.services.audit_rules import PLACEHOLDER, RuleFinding, active_rule_items, evaluate_rules
+from app.services.audit_rules import (
+    AMBIGUOUS,
+    PLACEHOLDER,
+    UNBOUNDED_TIME,
+    RuleFinding,
+    active_rule_items,
+    evaluate_rules,
+)
 
 SEMANTIC_TASK = "audit_requirement"
 NFR_TASK = "audit_project_nfr"
@@ -184,6 +191,50 @@ def _single_capability(text: str, suggestion: str) -> bool:
     )
 
 
+def _checked_capability(text: str, criterion: str | None) -> bool:
+    """Require both the complete action and a separate, observable result."""
+    if not criterion:
+        return False
+    combined = f"{text} {criterion}"
+    if any(pattern.search(combined) for pattern in (PLACEHOLDER, AMBIGUOUS, UNBOUNDED_TIME)):
+        return False
+    action = re.search(r"\b(?:must|shall) be able to (.+?)[.!?]?$", text.strip(), re.I)
+    if not action or re.search(r"\b(?:must|shall)\b", action[1], re.I):
+        return False
+    check = " ".join(criterion.casefold().split())
+    action_text = " ".join(action[1].casefold().split())
+    _, found, result = check.partition(action_text)
+    if not found or not re.search(r"[,;.]|\bthen\b", result):
+        return False
+    return bool(
+        re.search(
+            r"\b(?:shows?|displays?|returns?|records?|creates?|receives?|lists?)\s+"
+            r"(?!something\b|anything\b|it\b|the result\b)\w+\s+\w+",
+            result,
+        )
+    )
+
+
+def _asks_for_implementation(suggestion: str) -> bool:
+    # Keep findings that identify a distinct failure mode or conflicting outcomes.
+    if re.search(
+        r"\b(?:fail\w*|error\w*|except\w*|unless|conflict\w*|contradict\w*|"
+        r"mismatch\w*|invalid|unauthorized|denied|duplicate\w*|timeout\w*)\b",
+        suggestion,
+        re.I,
+    ):
+        return False
+    return bool(
+        re.search(
+            r"\b(?:define|specify|clarify|describe|provide)\s+(?:the |an? )?"
+            r"(?:specific |expected |objective )?(?:UI|interface|mechanism|system state|"
+            r"system response|outcome|output|notification|data or notification)\b",
+            suggestion,
+            re.I,
+        )
+    )
+
+
 def _ground_findings(
     output: SemanticAuditOutput,
     target_text: str,
@@ -193,6 +244,7 @@ def _ground_findings(
 ) -> None:
     """Filter proposed findings before storing the execution or creating review items."""
     can_rewrite = redact(target_text) == target_text
+    checked = _checked_capability(target_text, criterion)
     verified = []
     seen = set()
     unresolved = {
@@ -217,6 +269,13 @@ def _ground_findings(
         ):
             continue
         if finding.type == "atomicity" and _single_capability(target_text, finding.suggestion):
+            continue
+        if (
+            checked
+            and finding.type in {"testability", "completeness", "ambiguity"}
+            and finding.severity in {"low", "medium"}
+            and _asks_for_implementation(finding.suggestion)
+        ):
             continue
         # A missing check is already represented by the testability finding.
         if (
