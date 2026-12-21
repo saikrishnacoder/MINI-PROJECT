@@ -6,6 +6,7 @@ import { api, saveSession } from '../api/client.js'
 import FormField from '../components/FormField.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
+import { emailError, passwordError } from '../lib/authValidation.js'
 import useFieldErrors from '../hooks/useFieldErrors.js'
 import { mapAfterAuth, mapAuthQuery } from '../lib/accountMap.js'
 import { invitationAfterAuth, workspaceAfterAuth } from '../lib/invitation.js'
@@ -41,8 +42,12 @@ export default function RegisterPage() {
   const handleSubmit = async (event) => {
     event.preventDefault()
     const nextErrors = {}
-    if (!values.email.trim()) nextErrors.email = 'Enter your email address.'
-    if (values.password.length < 8) nextErrors.password = 'Use at least 8 characters.'
+    const invalidEmail = emailError(values.email)
+    const invalidPassword = passwordError(values.password, true)
+    if (invalidEmail) nextErrors.email = invalidEmail
+    if (invalidPassword) nextErrors.password = invalidPassword
+    if (Array.from(values.full_name.trim()).length > 200)
+      nextErrors.full_name = 'Use no more than 200 characters.'
     if (!values.confirm) nextErrors.confirm = 'Repeat the password.'
     else if (values.confirm !== values.password) nextErrors.confirm = 'Passwords do not match.'
     setErrors(nextErrors)

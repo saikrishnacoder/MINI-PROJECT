@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
@@ -47,9 +48,11 @@ export default function IntakePage() {
   const [rationale, setRationale] = useState('')
   const [rowError, setRowError] = useState('')
 
+  const [queue, setQueue] = useState('')
+  useUnsavedChanges(Boolean(editingId))
   const suggestionsQuery = useQuery({
-    queryKey: ['intake-suggestions', projectId],
-    queryFn: () => api.get(`/projects/${projectId}/suggestions`),
+    queryKey: ['intake-suggestions', projectId, queue],
+    queryFn: () => api.get(`/projects/${projectId}/suggestions${queue ? '?status=' + queue : ''}`),
   })
 
   const refresh = () => {
@@ -283,7 +286,7 @@ export default function IntakePage() {
               <button
                 type="button"
                 className="button button--primary"
-                disabled={busy}
+                disabled={busy || Boolean(editingId)}
                 onClick={() => acceptMutation.mutate({ id: row.id })}
               >
                 Accept
@@ -292,7 +295,7 @@ export default function IntakePage() {
             <button
               type="button"
               className="button button--quiet"
-              disabled={busy}
+              disabled={busy || Boolean(editingId)}
               onClick={() => startEdit(row)}
             >
               {question ? 'Answer question' : recommendation ? 'Review recommendation' : 'Edit'}
@@ -300,7 +303,7 @@ export default function IntakePage() {
             <button
               type="button"
               className="button button--danger"
-              disabled={busy}
+              disabled={busy || Boolean(editingId)}
               onClick={() => rejectMutation.mutate(row.id)}
             >
               {question ? 'Dismiss question' : 'Reject'}
@@ -338,7 +341,7 @@ export default function IntakePage() {
             <button
               type="submit"
               className="button button--primary"
-              disabled={runMutation.isPending}
+              disabled={runMutation.isPending || Boolean(editingId)}
             >
               {runMutation.isPending ? 'Extracting...' : 'Extract candidates'}
             </button>
@@ -363,8 +366,28 @@ export default function IntakePage() {
 
       <section>
         <h2 className="panel-title">Review queue</h2>
+        <FormField id="intake-status" label="Suggestion status">
+          <select
+            className="field-control"
+            value={queue}
+            disabled={Boolean(editingId)}
+            onChange={(event) => setQueue(event.target.value)}
+          >
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="accepted">Accepted</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </FormField>
+        {suggestionsQuery.data?.length === 200 && (
+          <p className="note" role="status">
+            Showing the newest 200 matching suggestions. Older entries may be outside this view.
+          </p>
+        )}
         {suggestionsQuery.isPending ? (
-          <p className="note">Loading suggestions...</p>
+          <p className="note" role="status">
+            Loading suggestions...
+          </p>
         ) : suggestionsQuery.isError ? (
           <p className="field-error" role="alert">
             {suggestionsQuery.error.message}
@@ -379,7 +402,11 @@ export default function IntakePage() {
             <DataTable
               columns={columns}
               rows={suggestionsQuery.data}
-              emptyText="No candidates yet. Paste intake text above and run extraction."
+              emptyText={
+                queue
+                  ? 'No suggestions match this status.'
+                  : 'No candidates yet. Paste intake text above and run extraction.'
+              }
             />
             {suggestionsQuery.data.some(({ status }) => status === 'accepted') && (
               <div className="form-actions">

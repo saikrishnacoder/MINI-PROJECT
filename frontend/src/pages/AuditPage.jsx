@@ -44,7 +44,7 @@ export default function AuditPage() {
     queryFn: () => {
       const params = new URLSearchParams({
         offset: String(page * pageSize),
-        limit: String(pageSize),
+        limit: String(pageSize + 1),
       })
       for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value)
       return api.get(`${basePath}/findings?${params}`)
@@ -255,19 +255,22 @@ export default function AuditPage() {
         {findings.isPending && <p role="status">Loading findings…</p>}
         {findings.isError && <p role="alert">{findings.error.message}</p>}
         {findings.data && (
-          <DataTable
-            columns={columns}
-            rows={findings.data}
-            caption="Rule and AI findings"
-            emptyText="No findings match these filters."
-          />
+          <div className="table-section">
+            <p className="note">Sorting applies to the current page.</p>
+            <DataTable
+              columns={columns}
+              rows={findings.data.slice(0, pageSize)}
+              caption="Rule and AI findings"
+              emptyText="No findings match these filters."
+            />
+          </div>
         )}
-        {(page > 0 || findings.data?.length === pageSize) && (
+        {(page > 0 || findings.data?.length > pageSize) && (
           <div className="form-actions">
             <button
               type="button"
               className="button"
-              disabled={page === 0}
+              disabled={page === 0 || findings.isFetching}
               onClick={() => setPage(page - 1)}
             >
               Previous findings
@@ -275,7 +278,7 @@ export default function AuditPage() {
             <button
               type="button"
               className="button"
-              disabled={findings.data?.length !== pageSize}
+              disabled={findings.isFetching || !(findings.data?.length > pageSize)}
               onClick={() => setPage(page + 1)}
             >
               Next findings

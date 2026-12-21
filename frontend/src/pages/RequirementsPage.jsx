@@ -348,16 +348,19 @@ export default function RequirementsPage() {
                   </select>
                 </FormField>
               </div>
-              <DataTable
-                caption="Project requirements"
-                columns={columns}
-                rows={page.items}
-                emptyText={
-                  statusFilter || priorityFilter
-                    ? 'No requirements match these filters.'
-                    : 'No requirements yet. Create a draft or accept a candidate in Intake.'
-                }
-              />
+              <div className="table-section">
+                <p className="note">Sorting applies to the current page.</p>
+                <DataTable
+                  caption="Project requirements"
+                  columns={columns}
+                  rows={page.items}
+                  emptyText={
+                    statusFilter || priorityFilter
+                      ? 'No requirements match these filters.'
+                      : 'No requirements yet. Create a draft or accept a candidate in Intake.'
+                  }
+                />
+              </div>
               <CursorPagination
                 label="Requirement pages"
                 page={cursors.length}
