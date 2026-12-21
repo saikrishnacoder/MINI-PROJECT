@@ -175,10 +175,13 @@ make test
 make lint
 ```
 
-The backend suite needs two disposable PostgreSQL databases. Alembic must be at head
-on `DATABASE_URL` before the run. The integration fixtures recreate the schema on
-`TEST_DATABASE_URL`, so use a separate database for it. With the default Compose
-setup, create it once with `docker compose exec db createdb -U tenor tenor_test`.
+Pytest accepts a local PostgreSQL database ending in `_test` that differs from the
+application database. Set `TEST_DATABASE_URL` in the environment or `backend/.env`,
+or omit it to derive the name from `DATABASE_URL`. Use a direct connection without
+query parameters. The default Compose role can create the database on first use.
+For a restricted role, provision the database first and grant it schema creation.
+Each run migrates and cleans up its own randomly named schema. Existing tables
+outside that schema are left alone.
 
 ## Evaluation
 

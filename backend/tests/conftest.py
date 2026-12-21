@@ -1,27 +1,20 @@
 """Shared pytest fixtures: one clean schema per session, rollback per test."""
 
-import contextlib
 import os
 from collections.abc import Generator
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
+from database_safety import test_target, verify_connection
+from dotenv import dotenv_values
 from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
+from sqlalchemy.schema import CreateSchema, DropSchema
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 _FALLBACK_DATABASE_URL = "postgresql+psycopg://tenor:tenor@127.0.0.1:5432/tenor"
-
-
-def _testing_database_url() -> str:
-    """The throwaway database the suite owns: TEST_DATABASE_URL, else <database>_test."""
-    explicit = os.environ.get("TEST_DATABASE_URL")
-    if explicit:
-        return explicit
-    base = make_url(os.environ.get("DATABASE_URL") or _FALLBACK_DATABASE_URL)
-    return base.set(database=f"{base.database}_test").render_as_string(hide_password=False)
 
 
 def _ensure_database(url: URL) -> None:
@@ -33,8 +26,8 @@ def _ensure_database(url: URL) -> None:
                 text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": url.database}
             ).scalar()
             if not exists:
-                with contextlib.suppress(ProgrammingError):  # lost a race to another run
-                    connection.execute(text(f'CREATE DATABASE "{url.database}"'))
+                name = connection.dialect.identifier_preparer.quote_identifier(url.database)
+                connection.exec_driver_sql(f"CREATE DATABASE {name}")
     finally:
         admin.dispose()
 
@@ -43,8 +36,16 @@ def _ensure_database(url: URL) -> None:
 # database before app.config is imported: the app engine created by app.db is built
 # from DATABASE_URL, and the TestClient-based suites must never write to the real
 # database. Real deployments still read the environment untouched.
-_TEST_DATABASE_URL = _testing_database_url()
-_ensure_database(make_url(_TEST_DATABASE_URL))
+_env = {**dotenv_values(BACKEND_DIR / ".env"), **os.environ}
+_target = test_target(
+    _env.get("DATABASE_URL") or _FALLBACK_DATABASE_URL, _env.get("TEST_DATABASE_URL")
+)
+_schema = f"pytest_{uuid4().hex}"
+# Direct SQLAlchemy engines used by some tests must also see the isolated schema.
+_TEST_DATABASE_URL = _target.update_query_dict(
+    {"options": f"-csearch_path={_schema}"}
+).render_as_string(hide_password=False)
+os.environ["DATABASE_SCHEMA"] = _schema
 os.environ["TEST_DATABASE_URL"] = _TEST_DATABASE_URL
 os.environ["DATABASE_URL"] = _TEST_DATABASE_URL
 # Even workspaces configured for live AI must run the test suite offline.
@@ -53,13 +54,12 @@ os.environ["ENVIRONMENT"] = "test"
 os.environ["VERCEL"] = "0"
 os.environ["UPSTASH_REDIS_REST_URL"] = ""
 os.environ["UPSTASH_REDIS_REST_TOKEN"] = ""
-os.environ.setdefault("JWT_SECRET", "test-only-secret")
+os.environ.setdefault("JWT_SECRET", "test-only-secret-never-used-in-production")
 os.environ.setdefault("AUTH_ATTEMPTS_PER_MINUTE", "10000")
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 
-from app.config import get_settings  # noqa: E402
 from app.db import Base  # noqa: E402
 
 
@@ -72,24 +72,21 @@ def engine() -> Generator[Engine, None, None]:
     autouse because the TestClient-based suites talk to the same database through
     the app's own engine and must not depend on another test having run first.
     """
-    settings = get_settings()
-    test_engine = create_engine(settings.test_database_url or settings.database_url)
-
-    Base.metadata.drop_all(test_engine)
+    _ensure_database(_target)
+    test_engine = create_engine(_TEST_DATABASE_URL)
     with test_engine.begin() as connection:
-        connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
-        connection.execute(text("DROP FUNCTION IF EXISTS reject_append_only_mutation()"))
-        connection.execute(text("DROP FUNCTION IF EXISTS check_sealed_baseline_membership()"))
-
-    alembic_config = Config(str(BACKEND_DIR / "alembic.ini"))
-    alembic_config.attributes["database_url"] = test_engine.url.render_as_string(
-        hide_password=False
-    )
-    command.upgrade(alembic_config, "head")
-
-    yield test_engine
-
-    test_engine.dispose()
+        verify_connection(connection, _target.database)
+        connection.execute(CreateSchema(_schema))
+    try:
+        alembic_config = Config(str(BACKEND_DIR / "alembic.ini"))
+        alembic_config.attributes["database_url"] = _TEST_DATABASE_URL
+        command.upgrade(alembic_config, "head")
+        yield test_engine
+    finally:
+        with test_engine.begin() as connection:
+            verify_connection(connection, _target.database, _schema)
+            connection.execute(DropSchema(_schema, cascade=True))
+        test_engine.dispose()
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -103,6 +100,7 @@ def clean_database(engine: Engine) -> Generator[None, None, None]:
     yield
     tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
     with engine.begin() as connection:
+        verify_connection(connection, _target.database, _schema)
         connection.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
 
 
