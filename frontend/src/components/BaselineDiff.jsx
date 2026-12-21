@@ -42,7 +42,8 @@ function DiffText({ text, version }) {
 export function BaselineDiff({ projectId, path, baselines, from, to, setFrom, setTo }) {
   const diff = useQuery({
     queryKey: ['baseline-diff', projectId, from, to],
-    queryFn: () => api.get(`${path}/${to}/diff?${new URLSearchParams({ against: from })}`),
+    queryFn: ({ signal }) =>
+      api.get(`${path}/${to}/diff?${new URLSearchParams({ against: from })}`, { signal }),
     enabled: Boolean(from && to && from !== to),
   })
   const columns = diff.data && [
@@ -114,7 +115,7 @@ export function BaselineDiff({ projectId, path, baselines, from, to, setFrom, se
 export function IntegrityBadge({ baseline, projectId, path }) {
   const integrity = useQuery({
     queryKey: ['baseline-integrity', projectId, baseline.id],
-    queryFn: () => api.get(`${path}/${baseline.id}/verify`),
+    queryFn: ({ signal }) => api.get(`${path}/${baseline.id}/verify`, { signal }),
   })
   if (integrity.isPending) return <StatusLabel>Checking integrity</StatusLabel>
   if (integrity.isError) return <StatusLabel variant="suspect">Verification failed</StatusLabel>

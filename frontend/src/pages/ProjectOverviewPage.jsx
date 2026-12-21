@@ -11,7 +11,7 @@ import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 function DeveloperHome({ project }) {
   const plan = useQuery({
     queryKey: ['work-plan', project.id, null],
-    queryFn: () => api.get(`/projects/${project.id}/work-plan`),
+    queryFn: ({ signal }) => api.get(`/projects/${project.id}/work-plan`, { signal }),
     select: (data) =>
       data.selected?.tasks.filter(({ assignee_id }) => assignee_id === data.current_user_id) ?? [],
   })

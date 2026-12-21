@@ -42,7 +42,10 @@ export default function ReleaseReadiness({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const path = `/projects/${projectId}/releases`
-  const records = useQuery({ queryKey: ['releases', projectId], queryFn: () => api.get(path) })
+  const records = useQuery({
+    queryKey: ['releases', projectId],
+    queryFn: ({ signal }) => api.get(path, { signal }),
+  })
   const signed = records.data?.find((record) => record.plan_id === planId)
   const [pendingPlan, setPendingPlan] = useState(null)
   const [summary, setSummary] = useState('')

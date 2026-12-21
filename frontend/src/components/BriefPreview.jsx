@@ -52,8 +52,10 @@ const BriefAssembly = lazy(() =>
 export function BriefPreview({ title, status }) {
   const motion = useMedia('(prefers-reduced-motion: no-preference)')
   const desktop = useMedia('(min-width: 921px) and (pointer: fine)')
-  const { ref, load: use3D } = useSceneVisibility(motion && desktop)
   const [replay, setReplay] = useState(0)
+  const { ref, load: use3D } = useSceneVisibility(
+    motion && desktop && (replay > 0 || status === 'drafting' || status === 'complete'),
+  )
 
   return (
     <figure ref={ref} className="brief-preview" data-state={status}>

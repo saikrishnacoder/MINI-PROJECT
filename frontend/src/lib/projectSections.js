@@ -110,6 +110,6 @@ export const PROJECT_SECTIONS = [
     slug: 'settings',
     label: 'Settings',
     title: 'Settings',
-    description: 'Project details, members and AI assistance.',
+    description: 'Manage AI assistance for this project.',
   },
 ]

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
+import { hasEditorLevel } from '../lib/projectRoles.js'
 import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
@@ -13,13 +14,19 @@ export default function ProjectIdeasPage() {
   const queryClient = useQueryClient()
   const key = ['project-ideas', projectId]
   const path = `/projects/${projectId}/ai`
-  const latest = useQuery({ queryKey: key, queryFn: () => api.get(`${path}/ideas`) })
+  const latest = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => api.get(`${path}/ideas`, { signal }),
+  })
   const generate = useMutation({
     mutationFn: () => api.post(`${path}/run`, { task: 'project_ideas' }),
-    onSuccess: (result) => queryClient.setQueryData(key, result),
+    onSuccess: async (result) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      queryClient.setQueryData(key, result)
+    },
   })
   const items = latest.data?.output.items ?? []
-  const canGenerate = project.role !== 'viewer' && project.ai_enabled
+  const canGenerate = hasEditorLevel(project.role) && project.ai_enabled
 
   return (
     <div className="section-stack">
@@ -47,7 +54,11 @@ export default function ProjectIdeasPage() {
             </Link>
           </div>
         ) : (
-          <p className="note">An editor can generate ideas when AI is enabled for this project.</p>
+          <p className="note">
+            {!project.ai_enabled
+              ? 'AI is disabled for this project.'
+              : 'An editor, approver or owner can generate project ideas.'}
+          </p>
         )}
         {generate.error && (
           <p role="alert" className="field-error">

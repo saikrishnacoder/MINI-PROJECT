@@ -52,7 +52,7 @@ export default function ArchitectureTracePage({ showTests = false }) {
   const { baseline, path, projectId, selected, revision } = workspace
   const coverage = useQuery({
     queryKey: ['architecture-coverage', projectId, selected?.id],
-    queryFn: () => api.get(`${path}/${selected.id}/coverage`),
+    queryFn: ({ signal }) => api.get(`${path}/${selected.id}/coverage`, { signal }),
     enabled: Boolean(selected) && !showTests,
   })
   const scopeById = new Map(baseline?.manifest.requirements.map((item) => [item.version_id, item]))
@@ -60,7 +60,7 @@ export default function ArchitectureTracePage({ showTests = false }) {
   const resultPath = `${path}/${selected?.id}/test-results`
   const results = useQuery({
     queryKey: resultKey,
-    queryFn: () => api.get(resultPath),
+    queryFn: ({ signal }) => api.get(resultPath, { signal }),
     enabled: Boolean(selected) && showTests,
   })
   const record = useMutation({

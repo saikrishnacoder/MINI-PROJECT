@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { api, getSessionEmail } from '../api/client.js'
+import { api } from '../api/client.js'
+import { useSessionEmail } from '../hooks/useSession.js'
 import FormField from '../components/FormField.jsx'
 import ProjectStartStepper from '../components/ProjectStartStepper.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
@@ -61,7 +62,7 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
   useEffect(() => {
     if (focusIdea) ideaPicker.current?.focus()
   }, [focusIdea])
-  const signedIn = Boolean(getSessionEmail())
+  const signedIn = Boolean(useSessionEmail())
 
   const inFlight = useRef(false)
   const generate = useMutation({
@@ -134,8 +135,8 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
     }
     const parsed = briefSchema.safeParse(draft)
     if (!parsed.success) {
-      const nextErrors = {}
-      for (const issue of parsed.error.issues) nextErrors[issue.path[0]] = issue.message
+      const nextErrors = /** @type {Record<string, string>} */ ({})
+      for (const issue of parsed.error.issues) nextErrors[String(issue.path[0])] = issue.message
       setErrors(nextErrors)
       return
     }
@@ -208,7 +209,8 @@ function StartForm({ idea, unknownIdea, focusIdea }) {
               disabled={generate.isPending}
               onChange={(event) => {
                 const slug = event.target.value
-                if (!slug) update('ideaSlug', undefined)
+                // The displayed template is only a preview until the user accepts it.
+                if (!slug && !needsChoice) update('ideaSlug', undefined)
                 navigate(
                   { search: slug ? `?idea=${encodeURIComponent(slug)}` : '' },
                   { replace: true, state: { focusIdea: true } },

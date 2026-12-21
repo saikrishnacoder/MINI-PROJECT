@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
+import { createProject } from '../api/projects.js'
 import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
 import DataTable from '../components/DataTable.jsx'
@@ -77,7 +78,6 @@ const EMPTY_VALUES = {
  * @returns {import('react').ReactElement}
  */
 export default function ProjectsPage() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [formOpen, setFormOpen] = useState(false)
   const titleInput = useRef(null)
@@ -91,15 +91,11 @@ export default function ProjectsPage() {
 
   const projectsQuery = useQuery({
     queryKey: ['projects', cursor],
-    queryFn: () =>
-      api.get(cursor ? `/projects/page?after=${encodeURIComponent(cursor)}` : '/projects/page'),
+    queryFn: ({ signal }) =>
+      api.get(cursor ? `/projects/page?after=${encodeURIComponent(cursor)}` : '/projects/page', {
+        signal,
+      }),
   })
-
-  useEffect(() => {
-    if (projectsQuery.error?.status === 401) {
-      navigate('/login', { replace: true })
-    }
-  }, [projectsQuery.error, navigate])
 
   const projects = projectsQuery.data?.items ?? []
   const nextCursor = projectsQuery.data?.next_cursor
@@ -115,7 +111,7 @@ export default function ProjectsPage() {
 
   const handleCreate = async (event) => {
     event.preventDefault()
-    const nextErrors = {}
+    const nextErrors = /** @type {Record<string, string>} */ ({})
     if (!values.title.trim()) nextErrors.title = 'Give the project a title.'
     if (values.budget_limit !== '' && Number(values.budget_limit) < 0) {
       nextErrors.budget_limit = 'Use zero or a positive amount.'
@@ -126,7 +122,7 @@ export default function ProjectsPage() {
 
     setSubmitting(true)
     try {
-      await api.post('/projects', {
+      await createProject({
         title: values.title.trim(),
         description: values.description.trim() || null,
         budget_limit: values.budget_limit === '' ? null : Number(values.budget_limit),

@@ -19,7 +19,7 @@ function MermaidSource({ projectId, path, revision }) {
   const [view, setView] = useState('technical')
   const diagram = useQuery({
     queryKey: ['architecture-mermaid', projectId, revision.id, view],
-    queryFn: () => api.get(`${path}/${revision.id}/mermaid?view=${view}`),
+    queryFn: ({ signal }) => api.get(`${path}/${revision.id}/mermaid?view=${view}`, { signal }),
   })
 
   function download() {
@@ -50,7 +50,12 @@ function MermaidSource({ projectId, path, revision }) {
       {diagram.isError && <p role="alert">{diagram.error.message}</p>}
       {diagram.data && (
         <>
-          <pre className="workspace-diagram">
+          <pre
+            className="workspace-diagram"
+            tabIndex={0}
+            role="region"
+            aria-label="Mermaid diagram source"
+          >
             <code>{diagram.data.source}</code>
           </pre>
           <div className="form-actions">

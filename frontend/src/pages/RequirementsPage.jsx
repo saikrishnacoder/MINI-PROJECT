@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useDraftSwitch } from '../hooks/useDraftSwitch.jsx'
 import useProject from '../hooks/useProject.js'
 import { api } from '../api/client.js'
 import DataTable from '../components/DataTable.jsx'
@@ -17,6 +18,7 @@ import { RequirementHistory } from '../components/RequirementHistory.jsx'
 export default function RequirementsPage() {
   const { projectId } = useParams()
   const project = useProject()
+  const draftSwitch = useDraftSwitch()
   const canEdit = ['editor', 'owner'].includes(project?.role)
   const canReview = ['approver', 'owner'].includes(project?.role)
   const path = `/projects/${projectId}/requirements`
@@ -26,6 +28,18 @@ export default function RequirementsPage() {
   const selectedId = search.get('requirement_id')
   const setup = inPrototypeSetup(search)
   const [draft, setDraft] = useState(null)
+  const newButton = useRef(null)
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    if (wasEditing.current && !draft) {
+      const destination = selectedId ? detailAnchor.current : newButton.current
+      destination?.focus()
+    }
+    wasEditing.current = Boolean(draft)
+  }, [draft, selectedId])
+  useEffect(() => {
+    setDraft(null)
+  }, [selectedId])
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -38,7 +52,7 @@ export default function RequirementsPage() {
 
   const requirements = useQuery({
     queryKey: ['requirements', projectId, 'page', params.toString()],
-    queryFn: () => api.get(`${path}/page?${params}`),
+    queryFn: ({ signal }) => api.get(`${path}/page?${params}`, { signal }),
     placeholderData: (previous) => previous,
     staleTime: 0,
   })
@@ -46,20 +60,21 @@ export default function RequirementsPage() {
   const pageSelection = page?.items.find((item) => item.id === selectedId)
   const selectedQuery = useQuery({
     queryKey: ['requirements', projectId, 'item', selectedId],
-    queryFn: () => api.get(`${path}/${selectedId}`),
+    queryFn: ({ signal }) => api.get(`${path}/${selectedId}`, { signal }),
     enabled: Boolean(selectedId && !requirements.isPending && !pageSelection),
   })
   const selected = pageSelection ?? selectedQuery.data
   const selectedRequirementId = selected?.id
   const versions = useQuery({
     queryKey: ['requirement-versions', projectId, selectedId],
-    queryFn: () => api.get(`${path}/${selectedId}/versions`),
+    queryFn: ({ signal }) => api.get(`${path}/${selectedId}/versions`, { signal }),
     enabled: Boolean(selected),
     staleTime: 0,
   })
   const clarifications = useQuery({
     queryKey: ['clarifications', projectId, selectedId],
-    queryFn: () => api.get(`/projects/${projectId}/clarifications?requirement_id=${selectedId}`),
+    queryFn: ({ signal }) =>
+      api.get(`/projects/${projectId}/clarifications?requirement_id=${selectedId}`, { signal }),
     enabled: Boolean(selected),
   })
 
@@ -68,7 +83,9 @@ export default function RequirementsPage() {
   }, [selectedRequirementId])
 
   function selectRequirement(id) {
-    setSearch(setup ? { setup: 'prototype', requirement_id: id } : { requirement_id: id })
+    setSearch(setup ? { setup: 'prototype', requirement_id: id } : { requirement_id: id }, {
+      state: { editorChecked: true },
+    })
   }
 
   async function refresh(id) {
@@ -86,8 +103,10 @@ export default function RequirementsPage() {
     onMutate: () => {
       setError('')
       setNotice('')
+      return draftSwitch.isCurrent
     },
-    onSuccess: async (result) => {
+    onSuccess: async (result, _input, isCurrent) => {
+      if (!isCurrent()) return refresh(result.id)
       setDraft(null)
       if (result.id !== selectedId) selectRequirement(result.id)
       setNotice(`Saved ${result.key} v${result.current_version.version_number}.`)
@@ -143,12 +162,14 @@ export default function RequirementsPage() {
           aria-label={`View ${item.key} history`}
           aria-pressed={selectedId === item.id}
           disabled={busy}
-          onClick={() => {
-            if (selectedId !== item.id) selectRequirement(item.id)
-            setDraft(null)
-            setError('')
-            if (selectedId === item.id) detailAnchor.current?.focus()
-          }}
+          onClick={() =>
+            draftSwitch.request(() => {
+              if (selectedId !== item.id) selectRequirement(item.id)
+              setDraft(null)
+              setError('')
+              if (selectedId === item.id) detailAnchor.current?.focus()
+            })
+          }
         >
           <code>{item.key}</code>
         </button>
@@ -224,6 +245,7 @@ export default function RequirementsPage() {
 
   return (
     <div className="section-stack">
+      {draftSwitch.dialog}
       <PageHeader
         title="Requirements"
         description="Edit drafts, inspect previous versions, and record review decisions."
@@ -232,11 +254,14 @@ export default function RequirementsPage() {
             <button
               type="button"
               className="button button--primary"
-              disabled={busy}
-              onClick={() => {
-                setError('')
-                setDraft('new')
-              }}
+              ref={newButton}
+              disabled={busy || draft === 'new'}
+              onClick={() =>
+                draftSwitch.request(() => {
+                  setError('')
+                  setDraft('new')
+                })
+              }
             >
               New requirement
             </button>
@@ -288,14 +313,17 @@ export default function RequirementsPage() {
       )}
       {draft && (
         <DraftForm
+          onDirtyChange={draftSwitch.setDirty}
           key={draft.id ?? 'new'}
           draft={draft === 'new' ? null : draft}
           pending={busy}
           onSubmit={save.mutate}
-          onCancel={() => {
-            setDraft(null)
-            setError('')
-          }}
+          onCancel={() =>
+            draftSwitch.request(() => {
+              setDraft(null)
+              setError('')
+            })
+          }
         />
       )}
       <div className="with-panel">
@@ -338,16 +366,19 @@ export default function RequirementsPage() {
                   </select>
                 </FormField>
               </div>
-              <DataTable
-                caption="Project requirements"
-                columns={columns}
-                rows={page.items}
-                emptyText={
-                  statusFilter || priorityFilter
-                    ? 'No requirements match these filters.'
-                    : 'No requirements yet. Create a draft or accept a candidate in Intake.'
-                }
-              />
+              <div className="table-section">
+                <p className="note">Sorting applies to the current page.</p>
+                <DataTable
+                  caption="Project requirements"
+                  columns={columns}
+                  rows={page.items}
+                  emptyText={
+                    statusFilter || priorityFilter
+                      ? 'No requirements match these filters.'
+                      : 'No requirements yet. Create a draft or accept a candidate in Intake.'
+                  }
+                />
+              </div>
               <CursorPagination
                 label="Requirement pages"
                 page={cursors.length}
@@ -377,6 +408,7 @@ export default function RequirementsPage() {
                       type="button"
                       disabled={
                         busy ||
+                        Boolean(draft) ||
                         requirements.isFetching ||
                         !selected.current_version.acceptance_criterion
                       }
@@ -401,7 +433,7 @@ export default function RequirementsPage() {
                       }
                     : undefined
                 }
-                pending={busy || requirements.isFetching}
+                pending={busy || Boolean(draft) || requirements.isFetching}
                 onReview={(decision, note) => review.mutate({ decision, note })}
               />
             </>

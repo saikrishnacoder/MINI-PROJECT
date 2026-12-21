@@ -21,7 +21,7 @@ export default function ProjectTeamPage() {
   const [role, setRole] = useState('editor')
   const team = useQuery({
     queryKey: ['project-team', project.id],
-    queryFn: () => api.get(path + '/team'),
+    queryFn: ({ signal }) => api.get(path + '/team', { signal }),
   })
   const invitation = useMutation({
     mutationFn: () => api.post(path + '/invitations', { email: email.trim(), role }),
@@ -76,7 +76,12 @@ export default function ProjectTeamPage() {
                         ))}
                     </select>
                   </FormField>
-                  <button className="button" type="submit" aria-disabled={changeRole.isPending}>
+                  <button
+                    className="button"
+                    type="submit"
+                    aria-label={`Save role for ${member.full_name || member.email}`}
+                    aria-disabled={changeRole.isPending}
+                  >
                     Save role
                   </button>
                 </form>

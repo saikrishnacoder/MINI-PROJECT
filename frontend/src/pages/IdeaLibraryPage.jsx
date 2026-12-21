@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   Accessibility,
   ArrowLeft,
@@ -104,9 +103,20 @@ function FoodRescueFeature() {
 
 export default function IdeaLibraryPage() {
   const [params, setParams] = useSearchParams()
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('')
-  const [visibleCount, setVisibleCount] = useState(pageSize)
+  const search = params.get('q') ?? ''
+  const category = params.get('topic') ?? ''
+  const count = Number(params.get('show'))
+  const visibleCount =
+    Number.isInteger(count) && count > pageSize ? Math.min(count, startupIdeas.length) : pageSize
+
+  function filter(key, value) {
+    const next = new URLSearchParams(params)
+    if (key === 'group') next.delete('topic')
+    if (key !== 'show') next.delete('show')
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
   const group = fundingCategories.find(({ id }) => id === params.get('group'))
   const groupCategories = group
     ? categories.filter((name) => fundingCategoryFor(name)?.id === group.id)
@@ -158,8 +168,7 @@ export default function IdeaLibraryPage() {
               type="search"
               value={search}
               onChange={(event) => {
-                setSearch(event.target.value)
-                setVisibleCount(pageSize)
+                filter('q', event.target.value)
               }}
             />
           </div>
@@ -170,10 +179,7 @@ export default function IdeaLibraryPage() {
               className="field-control"
               value={group?.id ?? ''}
               onChange={(event) => {
-                const value = event.target.value
-                setParams(value ? { group: value } : {}, { replace: true })
-                setCategory('')
-                setVisibleCount(pageSize)
+                filter('group', event.target.value)
               }}
             >
               <option value="">All projects</option>
@@ -195,8 +201,7 @@ export default function IdeaLibraryPage() {
                 className="button"
                 aria-pressed={activeCategory === value}
                 onClick={() => {
-                  setCategory(value)
-                  setVisibleCount(pageSize)
+                  filter('topic', value)
                 }}
               >
                 <Icon size={16} aria-hidden="true" />
@@ -206,6 +211,15 @@ export default function IdeaLibraryPage() {
           })}
         </div>
         <div className="idea-library-results">
+          {(search || group || activeCategory) && (
+            <Button
+              variant="outline"
+              size="small"
+              onClick={() => setParams({}, { replace: true, preventScrollReset: true })}
+            >
+              Clear filters
+            </Button>
+          )}
           <p role="status">
             {results.length
               ? `${visibleIdeas.length} of ${results.length} ideas`
@@ -225,7 +239,10 @@ export default function IdeaLibraryPage() {
             ))}
           </div>
           {visibleIdeas.length < results.length && (
-            <Button variant="outline" onClick={() => setVisibleCount(visibleCount + pageSize)}>
+            <Button
+              variant="outline"
+              onClick={() => filter('show', String(visibleCount + pageSize))}
+            >
               Show more
             </Button>
           )}

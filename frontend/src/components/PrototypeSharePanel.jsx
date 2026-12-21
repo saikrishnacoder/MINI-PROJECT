@@ -10,7 +10,7 @@ export default function PrototypeSharePanel({ path, revision, hasUnsavedEdits, o
   const key = ['prototype-share', path]
   const [confirm, setConfirm] = useState(false)
   const [copyStatus, setCopyStatus] = useState('')
-  const share = useQuery({ queryKey: key, queryFn: () => api.get(path) })
+  const share = useQuery({ queryKey: key, queryFn: ({ signal }) => api.get(path, { signal }) })
   const create = useMutation({
     mutationFn: () => api.post(path, { prototype_revision: revision }),
     onSuccess: (result) => client.setQueryData(key, result),

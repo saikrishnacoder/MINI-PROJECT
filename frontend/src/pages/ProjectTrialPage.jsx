@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 
-import { api, getSessionEmail } from '../api/client.js'
+import { createProject } from '../api/projects.js'
+import { useSessionEmail } from '../hooks/useSession.js'
 import FormField from '../components/FormField.jsx'
 import ProjectStartStepper from '../components/ProjectStartStepper.jsx'
 import TrialDesignEditor from '../components/TrialDesignEditor.jsx'
@@ -76,7 +77,7 @@ function ProjectTrial() {
   const [editingDesign, setEditingDesign] = useState(false)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const signedIn = Boolean(getSessionEmail())
+  const signedIn = Boolean(useSessionEmail())
 
   if (!draft?.title.trim() || !draft?.brief.trim())
     return <Navigate to={projectStartPath} replace />
@@ -117,7 +118,7 @@ function ProjectTrial() {
 
     setCreating(true)
     try {
-      const project = await api.post('/projects', {
+      const project = await createProject({
         title: draft.title.trim(),
         description,
         ...(design ? { trial_design: design } : {}),

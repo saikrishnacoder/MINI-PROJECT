@@ -88,7 +88,7 @@ export default function DataTable({
     <div className="table-wrap" tabIndex={0} role="region" aria-label={caption ?? 'Data table'}>
       {sortable && (
         <p id={instructionsId} className="visually-hidden">
-          Use the column heading buttons to sort.
+          Use the column heading buttons to sort the rows on this page.
         </p>
       )}
       <table className="data-table" aria-describedby={sortable ? instructionsId : undefined}>

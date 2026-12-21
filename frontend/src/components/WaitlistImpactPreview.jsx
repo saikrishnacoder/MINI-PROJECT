@@ -23,6 +23,7 @@ const groups = [
 ]
 
 export default function WaitlistImpactPreview() {
+  const [exploring, setExploring] = useState(false)
   const [shortened, setShortened] = useState(false)
   const showGraph = useMedia(
     '(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
@@ -37,7 +38,13 @@ export default function WaitlistImpactPreview() {
       aria-labelledby="waitlist-preview-title"
     >
       <h2 id="waitlist-preview-title">Change the waitlist hold</h2>
-      <WaitlistHoldOptions shortened={shortened} onChange={setShortened} />
+      <WaitlistHoldOptions
+        shortened={shortened}
+        onChange={(value) => {
+          setExploring(true)
+          setShortened(value)
+        }}
+      />
       <div className="waitlist-preview-slot">
         {showGraph && (
           <SampleImpactGraph
@@ -46,7 +53,7 @@ export default function WaitlistImpactPreview() {
             impact={shortened ? impact : approvedImpact}
             selected={hold.id}
             stepDuration={330}
-            show3D
+            show3D={exploring}
             version={shortened ? 'proposed' : 'approved'}
           />
         )}

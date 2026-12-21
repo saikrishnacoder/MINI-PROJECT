@@ -1,5 +1,18 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 let sessionEmail = null
+let sessionVersion = 0
+const listeners = new Set()
+
+export function subscribeSession(listener) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function getSessionVersion() {
+  return sessionVersion
+}
 
 // Remove data written by releases that persisted browser credentials.
 try {
@@ -37,11 +50,16 @@ export function getSessionEmail() {
  * @param {string} email
  */
 export function saveSession(email) {
+  if (!email?.trim()) throw new ApiError('The server did not confirm your session.', 502)
   sessionEmail = email
+  sessionVersion += 1
+  listeners.forEach((listener) => listener())
 }
 
 export function clearSession() {
   sessionEmail = null
+  sessionVersion += 1
+  listeners.forEach((listener) => listener())
 }
 
 /**
@@ -80,11 +98,38 @@ function errorMessage(payload) {
  * @param {string} [options.method]
  * @param {unknown} [options.body] JSON-serialisable request body.
  * @param {boolean} [options.auth] Send the session cookie (default true).
+ * @param {AbortSignal} [options.signal]
  * @returns {Promise<any>}
  */
-async function apiRequest(path, { method = 'GET', body, auth = true } = {}) {
+async function apiRequest(path, { method = 'GET', body, auth = true, signal } = {}) {
+  const controller = new AbortController()
+  const abort = () => controller.abort(signal.reason)
+  if (signal?.aborted) throw signal.reason
+  signal?.addEventListener('abort', abort, { once: true })
+  // The deadline includes reading the response body. Mutations are never replayed.
+  const deadline = setTimeout(() => controller.abort(), method === 'GET' ? 30000 : 90000)
+  try {
+    return await sendRequest(path, { method, body, auth, signal: controller.signal })
+  } catch (error) {
+    if (signal?.aborted) throw signal.reason
+    if (controller.signal.aborted) {
+      throw new ApiError(
+        method === 'GET'
+          ? 'The request timed out. Please try again.'
+          : 'The request timed out. Check the latest saved state before retrying.',
+        408,
+      )
+    }
+    throw error
+  } finally {
+    clearTimeout(deadline)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
+async function sendRequest(path, { method, body, auth, signal }) {
   const headers = { Accept: 'application/json' }
-  const requestEmail = getSessionEmail()
+  const version = getSessionVersion()
   if (method !== 'GET') headers['X-Tenor-Request'] = '1'
   if (body !== undefined) headers['Content-Type'] = 'application/json'
 
@@ -92,25 +137,32 @@ async function apiRequest(path, { method = 'GET', body, auth = true } = {}) {
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method,
+      signal,
       headers,
       credentials: auth ? 'include' : 'omit',
       referrerPolicy: 'no-referrer',
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
+    if (signal?.aborted) throw signal.reason
     throw new ApiError('Could not reach the API. Is the server running?', 0)
   }
 
   const contentType = response.headers.get('content-type') ?? ''
   let payload = null
-  if (contentType.includes('application/json')) {
-    payload = await response.json().catch(() => null)
-  } else if (response.status !== 204) {
-    await response.text().catch(() => '')
+  if (response.status !== 204 && contentType.includes('application/json')) {
+    try {
+      payload = await response.json()
+    } catch {
+      if (response.ok) throw new ApiError('The server returned unreadable JSON.', response.status)
+    }
+  } else if (response.ok && response.status !== 204) {
+    throw new ApiError('The server returned an unexpected response format.', response.status)
   }
 
   if (!response.ok) {
-    if (auth && response.status === 401 && getSessionEmail() === requestEmail) clearSession()
+    if (auth && response.status === 401 && getSessionEmail() && getSessionVersion() === version)
+      clearSession()
     throw new ApiError(errorMessage(payload), response.status, payload)
   }
 
@@ -120,7 +172,7 @@ async function apiRequest(path, { method = 'GET', body, auth = true } = {}) {
 export const api = {
   /**
    * @param {string} path
-   * @param {{auth?: boolean}} [options]
+   * @param {{auth?: boolean, signal?: AbortSignal}} [options]
    */
   get: (path, options) => apiRequest(path, { ...options, method: 'GET' }),
   /**

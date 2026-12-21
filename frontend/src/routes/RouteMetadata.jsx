@@ -1,9 +1,12 @@
-import { useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLocation, useNavigationType } from 'react-router-dom'
 
 import { trackEvent } from '../lib/analytics.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import { pageMetadata, siteOrigin, socialMetadata, structuredData } from '../lib/seo.js'
+
+// Detach the previous entry's listener before a shorter destination clamps scrollY.
+const useScrollEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 function setHead(selector, tag, identity, field, value) {
   const existing = document.head.querySelector(selector)
@@ -35,20 +38,42 @@ function setStructuredData(data) {
 }
 
 export default function RouteMetadata() {
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, key } = useLocation()
+  const navigation = useNavigationType()
+  const positions = useRef(new Map())
+
+  useEffect(() => {
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => {
+      window.history.scrollRestoration = previous
+    }
+  }, [])
+
+  useScrollEffect(() => {
+    const saved = positions.current
+    const remember = () => {
+      saved.set(key, window.scrollY)
+      if (saved.size > 100) saved.delete(saved.keys().next().value)
+    }
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => window.removeEventListener('scroll', remember)
+  }, [key])
   const lastPath = useRef('')
   const focusPath = useRef(pathname)
 
-  useEffect(() => {
+  useScrollEffect(() => {
     if (pathname === focusPath.current) return
     focusPath.current = pathname
     if (hash) return
 
+    const top = navigation === 'POP' ? (positions.current.get(key) ?? 0) : 0
     const observer = new MutationObserver(focusDestination)
     function focusDestination() {
       const main = document.getElementById('main-content')
       if (!main?.querySelector('h1')) return
       observer.disconnect()
+      if (window.scrollY !== top) window.scrollTo({ top, behavior: 'instant' })
       if (!main.contains(document.activeElement)) main.focus({ preventScroll: true })
     }
     const frame = requestAnimationFrame(() => {
@@ -62,7 +87,7 @@ export default function RouteMetadata() {
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [pathname, hash])
+  }, [pathname, hash, navigation, key])
 
   useEffect(() => {
     const path = pathname.replace(/\/+$/, '') || '/'

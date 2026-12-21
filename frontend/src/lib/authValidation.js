@@ -1,0 +1,15 @@
+export function emailError(value) {
+  const address = value.trim()
+  if (!address) return 'Enter your email address.'
+  if (address.length > 254 || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(address)) {
+    return 'Enter a valid email address, such as name@example.com.'
+  }
+  return ''
+}
+
+export function passwordError(value, registering = false) {
+  const count = Array.from(value).length
+  if (registering && count < 8) return 'Use at least 8 characters.'
+  if (count > 128) return 'Use no more than 128 characters.'
+  return count ? '' : 'Enter your password.'
+}

@@ -70,6 +70,9 @@ function stubApi({
 } = {}) {
   let current = suggestions
   fetch.mockImplementation((url, options = {}) => {
+    if (url.endsWith('/projects/p1/suggestions?status=pending')) {
+      return Promise.resolve(jsonResponse(200, [questionSuggestion]))
+    }
     if (url.endsWith('/projects/p1/suggestions') && (options.method ?? 'GET') === 'GET') {
       return Promise.resolve(jsonResponse(200, current))
     }
@@ -133,6 +136,23 @@ describe('intake screen', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('shows the history limit and requests the pending queue from the server', async () => {
+    const user = userEvent.setup()
+    stubApi({
+      role: 'viewer',
+      suggestions: Array.from({ length: 200 }, (_, i) => ({
+        ...explicitSuggestion,
+        id: String(i),
+        status: 'accepted',
+      })),
+    })
+    renderIntakePage()
+    expect(await screen.findByText(/newest 200/)).toBeVisible()
+    await user.selectOptions(screen.getByLabelText('Suggestion status'), 'pending')
+    expect(await screen.findByText(questionSuggestion.payload.text)).toBeVisible()
+    expect(screen.queryByText(/newest 200/)).toBeNull()
   })
 
   it('shows candidates with a visible provenance label and source quote', async () => {

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useDraftSwitch } from '../hooks/useDraftSwitch.jsx'
 import useProject from '../hooks/useProject.js'
 import { api } from '../api/client.js'
 import ChangeDiscussion from '../components/ChangeDiscussion.jsx'
@@ -17,8 +18,10 @@ import { AppliedChange } from '../components/AppliedChange.jsx'
 export default function ChangesPage({ impact = false }) {
   const { projectId } = useParams()
   const project = useProject()
+  const draftSwitch = useDraftSwitch()
   const navigate = useNavigate()
-  const [selection, setSelection] = useSearchParams()
+  const [selection, setSearch] = useSearchParams()
+  const setSelection = (params) => setSearch(params, { state: { editorChecked: true } })
   const [manualEditor, setEditing] = useState(null)
   const [recommendation, setRecommendation] = useState('')
   const [cursors, setCursors] = useState([null])
@@ -30,7 +33,7 @@ export default function ChangesPage({ impact = false }) {
   const issueId = !impact ? selection.get('issue') : null
   const issueQuery = useQuery({
     queryKey: ['prototype-issue', projectId, issueId],
-    queryFn: () => api.get(`${root}/prototypes/issues/${issueId}`),
+    queryFn: ({ signal }) => api.get(`${root}/prototypes/issues/${issueId}`, { signal }),
     enabled: Boolean(issueId),
   })
   const issue = issueQuery.data
@@ -38,20 +41,21 @@ export default function ChangesPage({ impact = false }) {
   const cursor = cursors.at(-1)
   const list = useQuery({
     queryKey: [...listKey, cursor],
-    queryFn: () => api.get(`${path}/page${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`),
+    queryFn: ({ signal }) =>
+      api.get(`${path}/page${cursor ? `?after=${encodeURIComponent(cursor)}` : ''}`, { signal }),
     placeholderData: (previous) => previous,
     staleTime: 0,
   })
   const items = list.data?.items ?? []
   const baselineQuery = useQuery({
     queryKey: ['baselines', projectId],
-    queryFn: () => api.get(`${root}/baselines`),
+    queryFn: ({ signal }) => api.get(`${root}/baselines`, { signal }),
     staleTime: 0,
   })
   const selectedId = issueId ? null : (selection.get('change') ?? items[0]?.id)
   const detail = useQuery({
     queryKey: ['change-request', projectId, selectedId],
-    queryFn: () => api.get(`${path}/${selectedId}`),
+    queryFn: ({ signal }) => api.get(`${path}/${selectedId}`, { signal }),
     enabled: Boolean(selectedId),
     staleTime: 0,
   })
@@ -77,12 +81,14 @@ export default function ChangesPage({ impact = false }) {
   const pin = source ?? activeBaseline
   const revisions = useQuery({
     queryKey: ['architecture-revisions', projectId, pin?.id],
-    queryFn: () => api.get(`${root}/architecture/revisions?baseline_id=${pin.id}`),
+    queryFn: ({ signal }) =>
+      api.get(`${root}/architecture/revisions?baseline_id=${pin.id}`, { signal }),
     enabled: !impact && Boolean(pin?.manifest && pin?.sealed_by_id),
   })
   const activeRevisions = useQuery({
     queryKey: ['architecture-revisions', projectId, activeBaseline?.id],
-    queryFn: () => api.get(`${root}/architecture/revisions?baseline_id=${activeBaseline.id}`),
+    queryFn: ({ signal }) =>
+      api.get(`${root}/architecture/revisions?baseline_id=${activeBaseline.id}`, { signal }),
     enabled: !impact && Boolean(activeBaseline?.manifest && activeBaseline?.sealed_by_id),
   })
   const issueCanDraft = canEdit && issue && !issue.change_id && activeRevisions.data?.[0]
@@ -98,7 +104,8 @@ export default function ChangesPage({ impact = false }) {
       : null)
   const pinnedModel = useQuery({
     queryKey: ['architecture-revision', projectId, request?.architecture_revision_id],
-    queryFn: () => api.get(`${root}/architecture/revisions/${request.architecture_revision_id}`),
+    queryFn: ({ signal }) =>
+      api.get(`${root}/architecture/revisions/${request.architecture_revision_id}`, { signal }),
     enabled: !impact && Boolean(request?.architecture_revision_id),
     staleTime: Infinity,
   })
@@ -120,14 +127,23 @@ export default function ChangesPage({ impact = false }) {
     setRecommendation('')
   }
 
+  const changeId = selection.get('change')
+  useEffect(() => {
+    setEditing(null)
+    setRecommendation('')
+  }, [changeId, issueId])
+
   const save = useMutation({
+    onMutate: () => draftSwitch.isCurrent,
     /** @param {{method: 'post'|'patch', url: string, body: object}} input */
     mutationFn: ({ method, url, body }) => api[method](url, body),
-    onSuccess: async (result, requestOptions) => {
+    onSuccess: async (result, requestOptions, isCurrent) => {
       queryClient.setQueryData(['change-request', projectId, result.id], result)
-      setEditing(null)
-      if (requestOptions.url.endsWith('/analyze')) navigate(`../impact?change=${result.id}`)
-      else setSelection({ change: result.id })
+      if (isCurrent()) {
+        setEditing(null)
+        if (requestOptions.url.endsWith('/analyze')) navigate(`../impact?change=${result.id}`)
+        else setSelection({ change: result.id })
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: listKey }),
         queryClient.invalidateQueries({ queryKey: ['project', projectId] }),
@@ -202,6 +218,7 @@ export default function ChangesPage({ impact = false }) {
 
   return (
     <div className="section-stack">
+      {draftSwitch.dialog}
       <PageHeader
         title={impact ? 'Impact analysis' : 'Change requests'}
         description={
@@ -242,7 +259,11 @@ export default function ChangesPage({ impact = false }) {
               <select
                 className="field-control"
                 value={selectedId ?? ''}
-                onChange={(event) => selectRequest(event.target.value)}
+                disabled={save.isPending || list.isPlaceholderData}
+                onChange={(event) => {
+                  const id = event.target.value
+                  draftSwitch.request(() => selectRequest(id))
+                }}
               >
                 {!items.some((item) => item.id === selectedId) && (
                   <option value={selectedId ?? ''} disabled>
@@ -266,15 +287,19 @@ export default function ChangesPage({ impact = false }) {
               label="Change request pages"
               page={cursors.length}
               nextCursor={list.data?.next_cursor}
-              busy={list.isPlaceholderData}
-              onPrevious={() => {
-                setCursors((current) => current.slice(0, -1))
-                selectRequest(null)
-              }}
-              onNext={(next) => {
-                setCursors((current) => [...current, next])
-                selectRequest(null)
-              }}
+              busy={save.isPending || list.isPlaceholderData}
+              onPrevious={() =>
+                draftSwitch.request(() => {
+                  setCursors((current) => current.slice(0, -1))
+                  selectRequest(null)
+                })
+              }
+              onNext={(next) =>
+                draftSwitch.request(() => {
+                  setCursors((current) => [...current, next])
+                  selectRequest(null)
+                })
+              }
             />
           )}
         </section>
@@ -318,6 +343,7 @@ export default function ChangesPage({ impact = false }) {
         <div className="section-stack">
           {editing.issue && <PrototypeIssueSource issue={editing.issue} scope={testedScope} />}
           <ChangeProposalEditor
+            onDirtyChange={draftSwitch.setDirty}
             key={editing.change?.id ?? editing.issue?.id ?? 'new'}
             proposal={editing.mode === 'edit' ? editing.change.proposal : undefined}
             initialIssue={editing.issue}
@@ -328,10 +354,12 @@ export default function ChangesPage({ impact = false }) {
             saving={save.isPending}
             error={save.error?.message}
             onSave={saveProposal}
-            onCancel={() => {
-              setEditing(null)
-              if (issueId) setSelection({})
-            }}
+            onCancel={() =>
+              draftSwitch.request(() => {
+                setEditing(null)
+                if (issueId) setSelection({})
+              })
+            }
           />
         </div>
       )}
