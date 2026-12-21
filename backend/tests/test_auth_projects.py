@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from decimal import Decimal
 
 import jwt
 import pytest
@@ -314,3 +315,62 @@ def test_owner_can_patch_own_project(users: dict[str, dict[str, str]], alice_pro
     assert response.status_code == 200
     assert response.json()["title"] == "Renamed"
     assert response.json()["ai_enabled"] is False
+
+
+@pytest.mark.parametrize(
+    "field,value", [("title", None), ("ai_enabled", None), ("budget_limit", -1)]
+)
+def test_create_project_rejects_invalid_settings(users, field, value) -> None:
+    response = client.post(
+        "/api/v1/projects",
+        json={"title": "Invalid settings", field: value},
+        headers=_auth(users["alice"]["token"]),
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", field]
+
+
+@pytest.mark.parametrize(
+    "field,value", [("title", None), ("ai_enabled", None), ("budget_limit", -1)]
+)
+def test_patch_project_rejects_invalid_settings_without_saving_other_changes(
+    users, alice_project, field, value
+) -> None:
+    path = f"/api/v1/projects/{alice_project['id']}"
+    headers = _auth(users["alice"]["token"])
+    before = client.get(path, headers=headers).json()
+
+    with TestClient(app, raise_server_exceptions=False) as browser:
+        response = browser.patch(
+            path, json={"description": "Should not be saved", field: value}, headers=headers
+        )
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", field]
+    assert client.get(path, headers=headers).json() == before
+
+
+def test_owner_can_clear_optional_settings_and_preserve_omitted_fields(users) -> None:
+    headers = _auth(users["alice"]["token"])
+    options = {"description": "Initial brief", "budget_limit": "25.00", "deadline": "2027-01-31"}
+    created = client.post(
+        "/api/v1/projects",
+        json={"title": "Clearable settings", "ai_enabled": False, **options},
+        headers=headers,
+    )
+    assert created.status_code == 201
+    path = f"/api/v1/projects/{created.json()['id']}"
+
+    zero_budget = client.patch(path, json={"budget_limit": 0}, headers=headers)
+    assert zero_budget.status_code == 200
+    assert Decimal(zero_budget.json()["budget_limit"]) == 0
+    assert zero_budget.json()["description"] == options["description"]
+    assert zero_budget.json()["deadline"] == options["deadline"]
+
+    cleared = client.patch(path, json=dict.fromkeys(options), headers=headers)
+    assert cleared.status_code == 200
+    saved = client.get(path, headers=headers).json()
+    assert all(saved[field] is None for field in options)
+    assert saved["title"] == "Clearable settings"
+    assert saved["ai_enabled"] is False
