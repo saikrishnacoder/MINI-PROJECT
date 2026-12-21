@@ -1,0 +1,139 @@
+{
+  "title": "Volunteer shifts",
+  "intake": {
+    "explicit": [
+      "A volunteer must be able to choose a preferred gate shift.",
+      "Our supervisor shall confirm a volunteer assignment.",
+      "The supervisor needs to send a reminder with the gate number.",
+      "The system must export a dated CSV of volunteer shifts activity for the coordinator."
+    ],
+    "open_questions": [
+      "Can two volunteers exchange shifts?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The supervisor must confirm a volunteer assignment quickly.",
+        "criterion": null
+      },
+      {
+        "text": "A volunteer must be able to choose a preferred gate shift.",
+        "criterion": "After the volunteer selects the option to choose a preferred gate shift, Shift board shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the duty roster entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "quickly"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The supervisor must confirm a volunteer assignment quickly."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the duty roster entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Volunteer",
+        "action": "choose a preferred gate shift",
+        "source": "A volunteer must be able to choose a preferred gate shift.",
+        "kind": "task",
+        "component": "Shift board",
+        "record": "request",
+        "rule": "Allow the volunteer to choose a preferred gate shift once per reference.",
+        "acceptance_check": "After the volunteer selects the option to choose a preferred gate shift, Shift board shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Supervisor",
+        "action": "confirm a volunteer assignment",
+        "source": "Our supervisor shall confirm a volunteer assignment.",
+        "kind": "task",
+        "component": "Duty roster",
+        "record": "decision",
+        "rule": "Allow the supervisor to confirm a volunteer assignment once per reference.",
+        "acceptance_check": "After the supervisor selects the option to confirm a volunteer assignment, Duty roster shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Supervisor",
+        "action": "send a reminder with the gate number",
+        "source": "The supervisor needs to send a reminder with the gate number.",
+        "kind": "task",
+        "component": "Reminder service",
+        "record": "completion",
+        "rule": "Allow the supervisor to send a reminder with the gate number once per reference.",
+        "acceptance_check": "After the supervisor selects the option to send a reminder with the gate number, Reminder service shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of volunteer shifts activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Shift board",
+      "Duty roster",
+      "Reminder service"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Shift board"
+      ],
+      [
+        "REQ-002",
+        "Duty roster"
+      ],
+      [
+        "REQ-003",
+        "Reminder service"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-001",
+      "text": "The volunteer must obtain reviewer confirmation before attempting to choose a preferred gate shift.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Shift board",
+        "Duty roster",
+        "Reminder service"
+      ],
+      "expected_tests": [
+        "Verify REQ-001"
+      ]
+    }
+  }
+}

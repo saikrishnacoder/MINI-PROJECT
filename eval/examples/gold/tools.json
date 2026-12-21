@@ -1,0 +1,137 @@
+{
+  "title": "Tool lending",
+  "intake": {
+    "explicit": [
+      "A member must be able to reserve a tool for a date.",
+      "Our attendant shall check out each accessory by number.",
+      "The attendant can log any missing accessories at return.",
+      "The system must export a dated CSV of tool lending activity for the coordinator."
+    ],
+    "open_questions": [
+      "Who approves an extension?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The attendant must check out each accessory by number promptly.",
+        "criterion": null
+      },
+      {
+        "text": "A member must be able to reserve a tool for a date.",
+        "criterion": "After the member selects the option to reserve a tool for a date, Tool calendar shows one dated entry with the correct reference."
+      },
+      {
+        "text": "Export activity within TBD minutes of a request.",
+        "criterion": "Time the download."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "promptly"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The attendant must check out each accessory by number promptly."
+      },
+      {
+        "requirement": 3,
+        "type": "completeness",
+        "span": "TBD"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Member",
+        "action": "reserve a tool for a date",
+        "source": "A member must be able to reserve a tool for a date.",
+        "kind": "task",
+        "component": "Tool calendar",
+        "record": "request",
+        "rule": "Allow the member to reserve a tool for a date once per reference.",
+        "acceptance_check": "After the member selects the option to reserve a tool for a date, Tool calendar shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Attendant",
+        "action": "check out each accessory by number",
+        "source": "Our attendant shall check out each accessory by number.",
+        "kind": "task",
+        "component": "Checkout desk",
+        "record": "decision",
+        "rule": "Allow the attendant to check out each accessory by number once per reference.",
+        "acceptance_check": "After the attendant selects the option to check out each accessory by number, Checkout desk shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Attendant",
+        "action": "log any missing accessories at return",
+        "source": "The attendant can log any missing accessories at return.",
+        "kind": "task",
+        "component": "Return tracker",
+        "record": "completion",
+        "rule": "Allow the attendant to log any missing accessories at return once per reference.",
+        "acceptance_check": "After the attendant selects the option to log any missing accessories at return, Return tracker shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of tool lending activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Tool calendar",
+      "Checkout desk",
+      "Return tracker"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Tool calendar"
+      ],
+      [
+        "REQ-002",
+        "Checkout desk"
+      ],
+      [
+        "REQ-003",
+        "Return tracker"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-003",
+      "text": "The attendant must obtain reviewer confirmation before attempting to log any missing accessories at return.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Return tracker"
+      ],
+      "expected_tests": [
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

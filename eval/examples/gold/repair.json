@@ -1,0 +1,138 @@
+{
+  "title": "Appliance repair",
+  "intake": {
+    "explicit": [
+      "A customer must be able to register a repair with a serial number.",
+      "Our technician shall publish an itemized estimate.",
+      "The technician needs to reserve parts after customer approval.",
+      "The system must export a dated CSV of appliance repair activity for the coordinator."
+    ],
+    "open_questions": [
+      "When does an unsigned estimate expire?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The technician must publish an itemized estimate as needed.",
+        "criterion": null
+      },
+      {
+        "text": "A customer must be able to register a repair with a serial number.",
+        "criterion": "After the customer selects the option to register a repair with a serial number, Repair intake shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the quote editor entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "as needed"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The technician must publish an itemized estimate as needed."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the quote editor entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Customer",
+        "action": "register a repair with a serial number",
+        "source": "A customer must be able to register a repair with a serial number.",
+        "kind": "task",
+        "component": "Repair intake",
+        "record": "request",
+        "rule": "Allow the customer to register a repair with a serial number once per reference.",
+        "acceptance_check": "After the customer selects the option to register a repair with a serial number, Repair intake shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Technician",
+        "action": "publish an itemized estimate",
+        "source": "Our technician shall publish an itemized estimate.",
+        "kind": "task",
+        "component": "Quote editor",
+        "record": "decision",
+        "rule": "Allow the technician to publish an itemized estimate once per reference.",
+        "acceptance_check": "After the technician selects the option to publish an itemized estimate, Quote editor shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Technician",
+        "action": "reserve parts after customer approval",
+        "source": "The technician needs to reserve parts after customer approval.",
+        "kind": "task",
+        "component": "Parts store",
+        "record": "completion",
+        "rule": "Allow the technician to reserve parts after customer approval once per reference.",
+        "acceptance_check": "After the technician selects the option to reserve parts after customer approval, Parts store shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of appliance repair activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Repair intake",
+      "Quote editor",
+      "Parts store"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Repair intake"
+      ],
+      [
+        "REQ-002",
+        "Quote editor"
+      ],
+      [
+        "REQ-003",
+        "Parts store"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "The technician must obtain reviewer confirmation before attempting to publish an itemized estimate.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Quote editor",
+        "Parts store"
+      ],
+      "expected_tests": [
+        "Verify REQ-002"
+      ]
+    }
+  }
+}

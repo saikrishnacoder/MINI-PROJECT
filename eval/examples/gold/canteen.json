@@ -1,0 +1,139 @@
+{
+  "title": "Campus meal pickup",
+  "intake": {
+    "explicit": [
+      "A student must be able to select a meal and pickup slot.",
+      "Our cook shall mark a batch ready for collection.",
+      "The cook needs to scan the pickup code once at handover.",
+      "The system must export a dated CSV of campus meal pickup activity for the coordinator."
+    ],
+    "open_questions": [
+      "Can students transfer a prepaid meal?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The cook must mark a batch ready for collection without delay.",
+        "criterion": null
+      },
+      {
+        "text": "A student must be able to select a meal and pickup slot.",
+        "criterion": "After the student selects the option to select a meal and pickup slot, Meal planner shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the kitchen board entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "without delay"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The cook must mark a batch ready for collection without delay."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the kitchen board entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Student",
+        "action": "select a meal and pickup slot",
+        "source": "A student must be able to select a meal and pickup slot.",
+        "kind": "task",
+        "component": "Meal planner",
+        "record": "request",
+        "rule": "Allow the student to select a meal and pickup slot once per reference.",
+        "acceptance_check": "After the student selects the option to select a meal and pickup slot, Meal planner shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Cook",
+        "action": "mark a batch ready for collection",
+        "source": "Our cook shall mark a batch ready for collection.",
+        "kind": "task",
+        "component": "Kitchen board",
+        "record": "decision",
+        "rule": "Allow the cook to mark a batch ready for collection once per reference.",
+        "acceptance_check": "After the cook selects the option to mark a batch ready for collection, Kitchen board shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Cook",
+        "action": "scan the pickup code once at handover",
+        "source": "The cook needs to scan the pickup code once at handover.",
+        "kind": "task",
+        "component": "Collection desk",
+        "record": "completion",
+        "rule": "Allow the cook to scan the pickup code once at handover once per reference.",
+        "acceptance_check": "After the cook selects the option to scan the pickup code once at handover, Collection desk shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of campus meal pickup activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Meal planner",
+      "Kitchen board",
+      "Collection desk"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Meal planner"
+      ],
+      [
+        "REQ-002",
+        "Kitchen board"
+      ],
+      [
+        "REQ-003",
+        "Collection desk"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-001",
+      "text": "The student must obtain reviewer confirmation before attempting to select a meal and pickup slot.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Meal planner",
+        "Kitchen board",
+        "Collection desk"
+      ],
+      "expected_tests": [
+        "Verify REQ-001"
+      ]
+    }
+  }
+}

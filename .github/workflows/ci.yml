@@ -45,6 +45,7 @@ jobs:
           docker exec ${{ job.services.db.id }} createdb -U tenor -O tenor_ci tenor_test
       - run: alembic upgrade head
       - run: pytest
+      - run: python ../eval/dataset.py
 
   frontend:
     runs-on: ubuntu-latest

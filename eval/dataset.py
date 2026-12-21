@@ -108,8 +108,11 @@ def normalized(text: str) -> str:
 
 
 def load_cases() -> list[tuple[str, str, Gold]]:
-    briefs = {path.stem: path for path in (ROOT / "briefs").glob("*.md")}
-    labels = {path.stem: path for path in (ROOT / "gold").glob("*.json")}
+    # Never mix local material with the public corpus or silently ignore partial pairs.
+    local = any((ROOT / name).exists() for name in ("briefs", "gold"))
+    source = ROOT if local else ROOT / "examples"
+    briefs = {path.stem: path for path in (source / "briefs").glob("*.md")}
+    labels = {path.stem: path for path in (source / "gold").glob("*.json")}
     if not briefs:
         raise ValueError(
             "No benchmark briefs found. Supply local Markdown briefs in eval/briefs/ "

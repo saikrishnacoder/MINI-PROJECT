@@ -1,0 +1,137 @@
+{
+  "title": "Order returns",
+  "intake": {
+    "explicit": [
+      "A customer must be able to request a return for one purchased item.",
+      "Our agent shall match the parcel to its order.",
+      "The agent can record the approved refund amount.",
+      "The system must export a dated CSV of order returns activity for the coordinator."
+    ],
+    "open_questions": [
+      "Who covers postage for damaged items?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The agent must match the parcel to its order as needed.",
+        "criterion": null
+      },
+      {
+        "text": "A customer must be able to request a return for one purchased item.",
+        "criterion": "After the customer selects the option to request a return for one purchased item, Returns portal shows one dated entry with the correct reference."
+      },
+      {
+        "text": "Export activity within TBD minutes of a request.",
+        "criterion": "Time the download."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "as needed"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The agent must match the parcel to its order as needed."
+      },
+      {
+        "requirement": 3,
+        "type": "completeness",
+        "span": "TBD"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Customer",
+        "action": "request a return for one purchased item",
+        "source": "A customer must be able to request a return for one purchased item.",
+        "kind": "task",
+        "component": "Returns portal",
+        "record": "request",
+        "rule": "Allow the customer to request a return for one purchased item once per reference.",
+        "acceptance_check": "After the customer selects the option to request a return for one purchased item, Returns portal shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Agent",
+        "action": "match the parcel to its order",
+        "source": "Our agent shall match the parcel to its order.",
+        "kind": "task",
+        "component": "Parcel matcher",
+        "record": "decision",
+        "rule": "Allow the agent to match the parcel to its order once per reference.",
+        "acceptance_check": "After the agent selects the option to match the parcel to its order, Parcel matcher shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Agent",
+        "action": "record the approved refund amount",
+        "source": "The agent can record the approved refund amount.",
+        "kind": "task",
+        "component": "Refund ledger",
+        "record": "completion",
+        "rule": "Allow the agent to record the approved refund amount once per reference.",
+        "acceptance_check": "After the agent selects the option to record the approved refund amount, Refund ledger shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of order returns activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Returns portal",
+      "Parcel matcher",
+      "Refund ledger"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Returns portal"
+      ],
+      [
+        "REQ-002",
+        "Parcel matcher"
+      ],
+      [
+        "REQ-003",
+        "Refund ledger"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-003",
+      "text": "The agent must obtain reviewer confirmation before attempting to record the approved refund amount.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Refund ledger"
+      ],
+      "expected_tests": [
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

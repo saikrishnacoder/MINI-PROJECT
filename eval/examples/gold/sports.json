@@ -1,0 +1,137 @@
+{
+  "title": "Sports league scoring",
+  "intake": {
+    "explicit": [
+      "A referee must be able to submit the final score for a fixture.",
+      "Our captain shall confirm the submitted result.",
+      "The captain needs to publish the revised league standings.",
+      "The system must export a dated CSV of sports league scoring activity for the coordinator."
+    ],
+    "open_questions": [
+      "How are disputed results displayed?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The captain must confirm the submitted result as needed.",
+        "criterion": null
+      },
+      {
+        "text": "A referee must be able to submit the final score for a fixture.",
+        "criterion": "After the referee selects the option to submit the final score for a fixture, Score entry shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the result review entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "as needed"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The captain must confirm the submitted result as needed."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the result review entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Referee",
+        "action": "submit the final score for a fixture",
+        "source": "A referee must be able to submit the final score for a fixture.",
+        "kind": "task",
+        "component": "Score entry",
+        "record": "request",
+        "rule": "Allow the referee to submit the final score for a fixture once per reference.",
+        "acceptance_check": "After the referee selects the option to submit the final score for a fixture, Score entry shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Captain",
+        "action": "confirm the submitted result",
+        "source": "Our captain shall confirm the submitted result.",
+        "kind": "task",
+        "component": "Result review",
+        "record": "decision",
+        "rule": "Allow the captain to confirm the submitted result once per reference.",
+        "acceptance_check": "After the captain selects the option to confirm the submitted result, Result review shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Captain",
+        "action": "publish the revised league standings",
+        "source": "The captain needs to publish the revised league standings.",
+        "kind": "task",
+        "component": "Standings table",
+        "record": "completion",
+        "rule": "Allow the captain to publish the revised league standings once per reference.",
+        "acceptance_check": "After the captain selects the option to publish the revised league standings, Standings table shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of sports league scoring activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Score entry",
+      "Result review",
+      "Standings table"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Score entry"
+      ],
+      [
+        "REQ-002",
+        "Result review"
+      ],
+      [
+        "REQ-003",
+        "Standings table"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-003",
+      "text": "The captain must obtain reviewer confirmation before attempting to publish the revised league standings.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Standings table"
+      ],
+      "expected_tests": [
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

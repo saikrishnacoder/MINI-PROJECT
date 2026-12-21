@@ -1,0 +1,138 @@
+{
+  "title": "Museum loans",
+  "intake": {
+    "explicit": [
+      "A curator must be able to request a loan for a catalogued print.",
+      "Our conservator shall record the condition of the frame.",
+      "The conservator can attach a numbered dispatch receipt.",
+      "The system must export a dated CSV of museum loans activity for the coordinator."
+    ],
+    "open_questions": [
+      "Are photographs required on return?",
+      "Who can review a correction after the weekly export?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The conservator must record the condition of the frame without delay.",
+        "criterion": null
+      },
+      {
+        "text": "A curator must be able to request a loan for a catalogued print.",
+        "criterion": "After the curator selects the option to request a loan for a catalogued print, Loan register shows one dated entry with the correct reference."
+      },
+      {
+        "text": "Export activity within TBD minutes of a request.",
+        "criterion": "Time the download."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "without delay"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The conservator must record the condition of the frame without delay."
+      },
+      {
+        "requirement": 3,
+        "type": "completeness",
+        "span": "TBD"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Curator",
+        "action": "request a loan for a catalogued print",
+        "source": "A curator must be able to request a loan for a catalogued print.",
+        "kind": "task",
+        "component": "Loan register",
+        "record": "request",
+        "rule": "Allow the curator to request a loan for a catalogued print once per reference.",
+        "acceptance_check": "After the curator selects the option to request a loan for a catalogued print, Loan register shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Conservator",
+        "action": "record the condition of the frame",
+        "source": "Our conservator shall record the condition of the frame.",
+        "kind": "task",
+        "component": "Condition log",
+        "record": "decision",
+        "rule": "Allow the conservator to record the condition of the frame once per reference.",
+        "acceptance_check": "After the conservator selects the option to record the condition of the frame, Condition log shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Conservator",
+        "action": "attach a numbered dispatch receipt",
+        "source": "The conservator can attach a numbered dispatch receipt.",
+        "kind": "task",
+        "component": "Shipping desk",
+        "record": "completion",
+        "rule": "Allow the conservator to attach a numbered dispatch receipt once per reference.",
+        "acceptance_check": "After the conservator selects the option to attach a numbered dispatch receipt, Shipping desk shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of museum loans activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Loan register",
+      "Condition log",
+      "Shipping desk"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Loan register"
+      ],
+      [
+        "REQ-002",
+        "Condition log"
+      ],
+      [
+        "REQ-003",
+        "Shipping desk"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-003",
+      "text": "The conservator must obtain reviewer confirmation before attempting to attach a numbered dispatch receipt.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Shipping desk"
+      ],
+      "expected_tests": [
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "title": "Library holds",
+  "intake": {
+    "explicit": [
+      "A reader must be able to place a hold on a catalog title.",
+      "Our librarian shall assign a returned copy to the oldest hold.",
+      "The librarian can print a numbered pickup slip.",
+      "The system must export a dated CSV of library holds activity for the coordinator."
+    ],
+    "open_questions": [
+      "How many days can a copy wait on the shelf?",
+      "Who can review a correction after the weekly export?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The librarian must assign a returned copy to the oldest hold quickly.",
+        "criterion": null
+      },
+      {
+        "text": "A reader must be able to place a hold on a catalog title.",
+        "criterion": "After the reader selects the option to place a hold on a catalog title, Hold queue shows one dated entry with the correct reference."
+      },
+      {
+        "text": "Export activity within TBD minutes of a request.",
+        "criterion": "Time the download."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "quickly"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The librarian must assign a returned copy to the oldest hold quickly."
+      },
+      {
+        "requirement": 3,
+        "type": "completeness",
+        "span": "TBD"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Reader",
+        "action": "place a hold on a catalog title",
+        "source": "A reader must be able to place a hold on a catalog title.",
+        "kind": "task",
+        "component": "Hold queue",
+        "record": "request",
+        "rule": "Allow the reader to place a hold on a catalog title once per reference.",
+        "acceptance_check": "After the reader selects the option to place a hold on a catalog title, Hold queue shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Librarian",
+        "action": "assign a returned copy to the oldest hold",
+        "source": "Our librarian shall assign a returned copy to the oldest hold.",
+        "kind": "task",
+        "component": "Circulation desk",
+        "record": "decision",
+        "rule": "Allow the librarian to assign a returned copy to the oldest hold once per reference.",
+        "acceptance_check": "After the librarian selects the option to assign a returned copy to the oldest hold, Circulation desk shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Librarian",
+        "action": "print a numbered pickup slip",
+        "source": "The librarian can print a numbered pickup slip.",
+        "kind": "task",
+        "component": "Pickup printer",
+        "record": "completion",
+        "rule": "Allow the librarian to print a numbered pickup slip once per reference.",
+        "acceptance_check": "After the librarian selects the option to print a numbered pickup slip, Pickup printer shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of library holds activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Hold queue",
+      "Circulation desk",
+      "Pickup printer"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Hold queue"
+      ],
+      [
+        "REQ-002",
+        "Circulation desk"
+      ],
+      [
+        "REQ-003",
+        "Pickup printer"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-001",
+      "text": "The reader must obtain reviewer confirmation before attempting to place a hold on a catalog title.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Hold queue",
+        "Circulation desk",
+        "Pickup printer"
+      ],
+      "expected_tests": [
+        "Verify REQ-001"
+      ]
+    }
+  }
+}

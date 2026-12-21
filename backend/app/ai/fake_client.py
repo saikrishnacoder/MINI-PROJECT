@@ -152,7 +152,9 @@ class FakeClient:
         if self.task == "project_ideas":
             return _project_ideas_reply(user)
         if self.task == "audit_requirement":
-            text = _intake_text(user) or ""
+            # The rendered JSON sorts peers before the target.
+            context, _ = json.JSONDecoder().raw_decode(user[user.index("{") :])
+            text = context["target"]["text"]
             unclear = re.search(
                 r"\b(quickly|easily|as needed|user-friendly)\b", text, re.IGNORECASE
             )

@@ -5,11 +5,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from functools import partial
 from json import dumps
-from time import sleep
-
-from dataset import CRITERIA, Gold, normalized
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from time import perf_counter, sleep
 
 from app.ai.client import AIProviderError, AIProviderRateLimit
 from app.ai.runner import AIOutputRejected, AIResponseError, run_task
@@ -29,8 +25,19 @@ from app.services import (
     suggestions,
     trial_design,
 )
+from dataset import CRITERIA, Gold, normalized
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 PROVIDER_ERRORS = (AIProviderError, AIOutputRejected, AIResponseError)
+
+
+def _measure[T](samples: list[float], call: Callable[[], T]) -> T:
+    start = perf_counter()
+    try:
+        return _run_with_quota_retry(call)
+    finally:
+        samples.append(round(1000 * (perf_counter() - start), 3))
 
 
 def _run_with_quota_retry[T](call: Callable[[], T]) -> T:
@@ -69,16 +76,22 @@ def _counts(expected: set, actual: set, *, negatives: int | None = None) -> dict
 
 
 def _intake(
-    session: Session, project: Project, actor: User, text: str, labels: Gold
+    session: Session,
+    project: Project,
+    actor: User,
+    text: str,
+    labels: Gold,
+    samples: list[float],
 ) -> dict:
-    result = _run_with_quota_retry(
+    result = _measure(
+        samples,
         lambda: run_task(
             "extract_requirements",
             project,
             {"text": text},
             ExtractRequirementsOutput,
             session=session,
-        )
+        ),
     )
     output = ExtractRequirementsOutput.model_validate(result.output)
     expected = {
@@ -150,7 +163,9 @@ def json_key(value: dict) -> str:
     return dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
 
 
-def _audit(session: Session, project: Project, actor: User, labels: Gold) -> dict:
+def _audit(
+    session: Session, project: Project, actor: User, labels: Gold, samples: list[float]
+) -> dict:
     keys = {}
     for i, draft in enumerate(labels.audit.drafts, start=1):
         item = requirements.create_requirement(
@@ -168,12 +183,16 @@ def _audit(session: Session, project: Project, actor: User, labels: Gold) -> dic
     session.commit()
     failed_calls = []
     signatures = []
+    semantic = set()
     for version_id, key in keys.items():
         try:
-            result = _run_with_quota_retry(
-                partial(audit.run_ai, session, project.id, version_id)
+            result = _measure(
+                samples, partial(audit.run_ai, session, project.id, version_id)
             )
             output = session.get(AIExecution, result.execution_id).output
+            # The UI deduplicates matching rule and AI evidence on insert.
+            # Score the grounded execution output before that deduplication.
+            semantic.update((key, finding["type"]) for finding in output["findings"])
             signatures.extend(
                 f"{key}:{json_key(finding)}" for finding in output["findings"]
             )
@@ -182,7 +201,7 @@ def _audit(session: Session, project: Project, actor: User, labels: Gold) -> dic
             session.rollback()
             failed_calls.append({"draft": key, "error": type(exc).__name__})
     try:
-        nfr = _run_with_quota_retry(lambda: audit.run_ai(session, project.id, None))
+        nfr = _measure(samples, lambda: audit.run_ai(session, project.id, None))
         nfr_count = len(nfr.recommendations)
         signatures.extend(
             f"nfr:{json_key(item)}"
@@ -197,7 +216,7 @@ def _audit(session: Session, project: Project, actor: User, labels: Gold) -> dic
     rows = session.scalars(
         select(AuditFinding).where(AuditFinding.requirement_version_id.in_(keys))
     )
-    by_source: dict[str, set] = {"rule": set(), "ai": set()}
+    by_source: dict[str, set] = {"rule": set(), "ai": semantic}
     for finding in rows:
         by_source[finding.source].add(
             (keys[finding.requirement_version_id], finding.type)
@@ -376,13 +395,13 @@ def run_case(session: Session, case: tuple[str, str, Gold], repeat: int) -> dict
     )
     reviewed = _project(session, actor, labels.title, design.model_dump(mode="json"))
     session.commit()
-    row = {"case": case_id, "repeat": repeat}
+    row = {"case": case_id, "repeat": repeat, "task_ms": []}
     try:
-        row["intake"] = _intake(session, intake, actor, text, labels)
+        row["intake"] = _intake(session, intake, actor, text, labels, row["task_ms"])
     except PROVIDER_ERRORS as exc:
         session.rollback()
         row["intake"] = {"error": type(exc).__name__}
-    row["audit"] = _audit(session, defects, actor, labels)
+    row["audit"] = _audit(session, defects, actor, labels, row["task_ms"])
     row["workflow"] = _reviewed_flow(session, reviewed, actor, labels)
     session.commit()
     return row

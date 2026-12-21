@@ -1,0 +1,137 @@
+{
+  "title": "Theatre reservations",
+  "intake": {
+    "explicit": [
+      "A patron must be able to hold two adjacent seats.",
+      "Our cashier shall record payment for the hold.",
+      "The cashier needs to issue one ticket per confirmed seat.",
+      "The system must export a dated CSV of theatre reservations activity for the coordinator."
+    ],
+    "open_questions": [
+      "Can a group split a payment?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The cashier must record payment for the hold easily.",
+        "criterion": null
+      },
+      {
+        "text": "A patron must be able to hold two adjacent seats.",
+        "criterion": "After the patron selects the option to hold two adjacent seats, Seat map shows one dated entry with the correct reference."
+      },
+      {
+        "text": "The system must log the box office entry and must notify the coordinator.",
+        "criterion": "Check the log and the coordinator inbox."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "easily"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The cashier must record payment for the hold easily."
+      },
+      {
+        "requirement": 3,
+        "type": "atomicity",
+        "span": "The system must log the box office entry and must notify the coordinator."
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Patron",
+        "action": "hold two adjacent seats",
+        "source": "A patron must be able to hold two adjacent seats.",
+        "kind": "task",
+        "component": "Seat map",
+        "record": "request",
+        "rule": "Allow the patron to hold two adjacent seats once per reference.",
+        "acceptance_check": "After the patron selects the option to hold two adjacent seats, Seat map shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Cashier",
+        "action": "record payment for the hold",
+        "source": "Our cashier shall record payment for the hold.",
+        "kind": "task",
+        "component": "Box office",
+        "record": "decision",
+        "rule": "Allow the cashier to record payment for the hold once per reference.",
+        "acceptance_check": "After the cashier selects the option to record payment for the hold, Box office shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Cashier",
+        "action": "issue one ticket per confirmed seat",
+        "source": "The cashier needs to issue one ticket per confirmed seat.",
+        "kind": "task",
+        "component": "Ticket printer",
+        "record": "completion",
+        "rule": "Allow the cashier to issue one ticket per confirmed seat once per reference.",
+        "acceptance_check": "After the cashier selects the option to issue one ticket per confirmed seat, Ticket printer shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of theatre reservations activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Seat map",
+      "Box office",
+      "Ticket printer"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Seat map"
+      ],
+      [
+        "REQ-002",
+        "Box office"
+      ],
+      [
+        "REQ-003",
+        "Ticket printer"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-003",
+      "text": "The cashier must obtain reviewer confirmation before attempting to issue one ticket per confirmed seat.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Ticket printer"
+      ],
+      "expected_tests": [
+        "Verify REQ-003"
+      ]
+    }
+  }
+}

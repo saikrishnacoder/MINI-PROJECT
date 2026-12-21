@@ -1,0 +1,139 @@
+{
+  "title": "Course registration",
+  "intake": {
+    "explicit": [
+      "A student must be able to request a workshop seat.",
+      "Our registrar shall check the remaining seat count.",
+      "The registrar can place overflow applicants on a dated waiting list.",
+      "The system must export a dated CSV of course registration activity for the coordinator."
+    ],
+    "open_questions": [
+      "Are final year students given priority?",
+      "Who can review a correction after the weekly export?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The registrar must check the remaining seat count promptly.",
+        "criterion": null
+      },
+      {
+        "text": "A student must be able to request a workshop seat.",
+        "criterion": "After the student selects the option to request a workshop seat, Enrollment form shows one dated entry with the correct reference."
+      },
+      {
+        "text": "Export activity within TBD minutes of a request.",
+        "criterion": "Time the download."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "promptly"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The registrar must check the remaining seat count promptly."
+      },
+      {
+        "requirement": 3,
+        "type": "completeness",
+        "span": "TBD"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Student",
+        "action": "request a workshop seat",
+        "source": "A student must be able to request a workshop seat.",
+        "kind": "task",
+        "component": "Enrollment form",
+        "record": "request",
+        "rule": "Allow the student to request a workshop seat once per reference.",
+        "acceptance_check": "After the student selects the option to request a workshop seat, Enrollment form shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Registrar",
+        "action": "check the remaining seat count",
+        "source": "Our registrar shall check the remaining seat count.",
+        "kind": "task",
+        "component": "Capacity tracker",
+        "record": "decision",
+        "rule": "Allow the registrar to check the remaining seat count once per reference.",
+        "acceptance_check": "After the registrar selects the option to check the remaining seat count, Capacity tracker shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Registrar",
+        "action": "place overflow applicants on a dated waiting list",
+        "source": "The registrar can place overflow applicants on a dated waiting list.",
+        "kind": "task",
+        "component": "Waitlist",
+        "record": "completion",
+        "rule": "Allow the registrar to place overflow applicants on a dated waiting list once per reference.",
+        "acceptance_check": "After the registrar selects the option to place overflow applicants on a dated waiting list, Waitlist shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of course registration activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Enrollment form",
+      "Capacity tracker",
+      "Waitlist"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Enrollment form"
+      ],
+      [
+        "REQ-002",
+        "Capacity tracker"
+      ],
+      [
+        "REQ-003",
+        "Waitlist"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "The registrar must obtain reviewer confirmation before attempting to check the remaining seat count.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Capacity tracker",
+        "Waitlist"
+      ],
+      "expected_tests": [
+        "Verify REQ-002"
+      ]
+    }
+  }
+}

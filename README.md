@@ -186,10 +186,17 @@ outside that schema are left alone.
 ## Evaluation
 
 The benchmark exercises Tenor's intake, audit, baseline, architecture, trace and
-change services. Supply local Markdown briefs in `eval/briefs/` and matching JSON
+change services. A clean checkout runs [20 synthetic examples](eval/examples/briefs)
+against their [reference labels](eval/examples/gold). See the [offline results](eval/examples/summary.md)
+for precision, recall, F1, impact, agreement and timing. These are provisional,
+template-based fixtures with three workflow steps, one export requirement and a
+reviewer confirmation change. They exercise the pipeline and have no independent
+human labels. The offline provider uses rules. Assess live model quality separately.
+
+To use your own corpus instead, supply local Markdown briefs in `eval/briefs/` and matching JSON
 reference labels in `eval/gold/`. Use the same filename stem for each pair and
 follow `eval/gold.schema.json` for the labels. The runner repeats each brief three
-times by default. Git ignores the input directories and `eval/results/`.
+times by default. If either local directory exists, both must be populated. Git ignores the local input directories and `eval/results/`.
 
 Start local PostgreSQL first. The runner reads `backend/.env` or environment variables
 and uses a newly created database for each run. The local PostgreSQL role needs

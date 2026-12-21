@@ -1,0 +1,138 @@
+{
+  "title": "Allotment applications",
+  "intake": {
+    "explicit": [
+      "A resident must be able to list preferred plot sizes.",
+      "Our steward shall record a provisional plot assignment.",
+      "The steward can issue the seasonal access code after acceptance.",
+      "The system must export a dated CSV of allotment applications activity for the coordinator."
+    ],
+    "open_questions": [
+      "How long does an offer remain open?"
+    ]
+  },
+  "audit": {
+    "drafts": [
+      {
+        "text": "The steward must record a provisional plot assignment quickly.",
+        "criterion": null
+      },
+      {
+        "text": "A resident must be able to list preferred plot sizes.",
+        "criterion": "After the resident selects the option to list preferred plot sizes, Plot application shows one dated entry with the correct reference."
+      },
+      {
+        "text": "Export activity within TBD minutes of a request.",
+        "criterion": "Time the download."
+      }
+    ],
+    "defects": [
+      {
+        "requirement": 1,
+        "type": "ambiguity",
+        "span": "quickly"
+      },
+      {
+        "requirement": 1,
+        "type": "testability",
+        "span": "The steward must record a provisional plot assignment quickly."
+      },
+      {
+        "requirement": 3,
+        "type": "completeness",
+        "span": "TBD"
+      }
+    ]
+  },
+  "reviewed": {
+    "workflow": [
+      {
+        "actor": "Resident",
+        "action": "list preferred plot sizes",
+        "source": "A resident must be able to list preferred plot sizes.",
+        "kind": "task",
+        "component": "Plot application",
+        "record": "request",
+        "rule": "Allow the resident to list preferred plot sizes once per reference.",
+        "acceptance_check": "After the resident selects the option to list preferred plot sizes, Plot application shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Steward",
+        "action": "record a provisional plot assignment",
+        "source": "Our steward shall record a provisional plot assignment.",
+        "kind": "task",
+        "component": "Plot map",
+        "record": "decision",
+        "rule": "Allow the steward to record a provisional plot assignment once per reference.",
+        "acceptance_check": "After the steward selects the option to record a provisional plot assignment, Plot map shows one dated entry with the correct reference."
+      },
+      {
+        "actor": "Steward",
+        "action": "issue the seasonal access code after acceptance",
+        "source": "The steward can issue the seasonal access code after acceptance.",
+        "kind": "task",
+        "component": "Access desk",
+        "record": "completion",
+        "rule": "Allow the steward to issue the seasonal access code after acceptance once per reference.",
+        "acceptance_check": "After the steward selects the option to issue the seasonal access code after acceptance, Access desk shows one dated entry with the correct reference."
+      }
+    ],
+    "extra": {
+      "text": "The system must export a dated CSV of allotment applications activity for the coordinator.",
+      "acceptance": "The CSV has one row per recorded event and includes the event date."
+    }
+  },
+  "gold": {
+    "requirement_keys": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004"
+    ],
+    "components": [
+      "Plot application",
+      "Plot map",
+      "Access desk"
+    ],
+    "component_links": [
+      [
+        "REQ-001",
+        "Plot application"
+      ],
+      [
+        "REQ-002",
+        "Plot map"
+      ],
+      [
+        "REQ-003",
+        "Access desk"
+      ]
+    ],
+    "test_links": [
+      [
+        "REQ-001",
+        "Verify REQ-001"
+      ],
+      [
+        "REQ-002",
+        "Verify REQ-002"
+      ],
+      [
+        "REQ-003",
+        "Verify REQ-003"
+      ]
+    ],
+    "change": {
+      "requirement": "REQ-002",
+      "text": "The steward must obtain reviewer confirmation before attempting to record a provisional plot assignment.",
+      "criterion": "Without confirmation the action is blocked. With confirmation the reviewer name is recorded.",
+      "expected_components": [
+        "Plot map",
+        "Access desk"
+      ],
+      "expected_tests": [
+        "Verify REQ-002"
+      ]
+    }
+  }
+}
