@@ -5,8 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_project_role
-from app.db import get_session
+from app.api.deps import REQUEST_TRANSACTION, require_project_role
 from app.models.users import ProjectMember
 from app.schemas.releases import ReleaseDetail, ReleaseSummary, SignOffRelease
 from app.services import releases
@@ -20,7 +19,7 @@ approver = require_project_role(minimum_role="approver")
 def list_releases(
     project_id: uuid.UUID,
     _member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[ReleaseSummary]:
     return releases.list_releases(session, project_id)
 
@@ -30,7 +29,7 @@ def get_release(
     project_id: uuid.UUID,
     release_id: uuid.UUID,
     _member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ReleaseDetail:
     try:
         return releases.get_release(session, project_id, release_id)
@@ -42,7 +41,7 @@ def get_release(
 def sign_off(
     payload: SignOffRelease,
     member: ProjectMember = Depends(approver),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ReleaseDetail:
     try:
         return releases.sign_off(session, member, payload)

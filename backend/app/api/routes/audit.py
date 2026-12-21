@@ -7,8 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.client import AIProviderError
 from app.ai.runner import AIDisabled, AIResponseError, PromptTooLarge
-from app.api.deps import get_current_user, require_project_role
-from app.db import get_session
+from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
 from app.models.users import ProjectMember, User
 from app.schemas.audit import (
     AuditRunResponse,
@@ -34,7 +33,7 @@ editor = require_project_role(roles=("editor", "owner"))
 def summary(
     project_id: uuid.UUID,
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> AuditSummary:
     return audit.summary(session, project_id)
 
@@ -43,7 +42,7 @@ def summary(
 def run_rules(
     project_id: uuid.UUID,
     _membership: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> RuleRunResponse:
     return RuleRunResponse(new_findings=audit.run_rules(session, project_id))
 
@@ -53,7 +52,7 @@ def run_ai(
     project_id: uuid.UUID,
     payload: RunAuditRequest,
     _membership: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> AuditRunResponse:
     try:
         return audit.run_ai(session, project_id, payload.requirement_version_id)
@@ -76,7 +75,7 @@ def list_findings(
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=200),
     _membership: ProjectMember = Depends(member),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[FindingResponse]:
     return audit.list_findings(
         session,
@@ -96,7 +95,7 @@ def decide_finding(
     payload: FindingDecision,
     _membership: ProjectMember = Depends(editor),
     actor: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> FindingDecisionResponse:
     try:
         return audit.decide(session, project_id, finding_id, actor, payload)

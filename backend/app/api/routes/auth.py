@@ -6,9 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_browser_header
+from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_browser_header
 from app.config import get_settings
-from app.db import get_session
 from app.models.users import User
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from app.services.security import (
@@ -34,7 +33,7 @@ def _authenticate(session: Session, email: str, password: str) -> User:
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, session: Session = Depends(get_session)) -> UserResponse:
+def register(payload: RegisterRequest, session: Session = REQUEST_TRANSACTION) -> UserResponse:
     """Create an account with an Argon2 password hash."""
     statement = (
         insert(User)
@@ -53,7 +52,7 @@ def register(payload: RegisterRequest, session: Session = Depends(get_session)) 
 
 
 @router.post("/login")
-def login(payload: LoginRequest, session: Session = Depends(get_session)) -> TokenResponse:
+def login(payload: LoginRequest, session: Session = REQUEST_TRANSACTION) -> TokenResponse:
     """Exchange credentials for a bearer token for API clients."""
     user = _authenticate(session, payload.email, payload.password)
     return TokenResponse(access_token=create_access_token(str(user.id)))
@@ -61,7 +60,7 @@ def login(payload: LoginRequest, session: Session = Depends(get_session)) -> Tok
 
 @router.post("/session", dependencies=[Depends(require_browser_header)])
 def open_session(
-    payload: LoginRequest, response: Response, session: Session = Depends(get_session)
+    payload: LoginRequest, response: Response, session: Session = REQUEST_TRANSACTION
 ) -> UserResponse:
     """Start a browser session and return the account profile."""
     user = _authenticate(session, payload.email, payload.password)
@@ -100,7 +99,7 @@ def close_session() -> Response:
 
 @router.post("/token", include_in_schema=False)
 def token_form(
-    form: OAuth2PasswordRequestForm = Depends(), session: Session = Depends(get_session)
+    form: OAuth2PasswordRequestForm = Depends(), session: Session = REQUEST_TRANSACTION
 ) -> TokenResponse:
     """OAuth2 password flow for the OpenAPI authorize button."""
     user = _authenticate(session, form.username, form.password)

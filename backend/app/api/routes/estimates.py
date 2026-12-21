@@ -5,8 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_project_role
-from app.db import get_session
+from app.api.deps import REQUEST_TRANSACTION, require_project_role
 from app.models.users import Project, ProjectMember
 from app.schemas.estimates import BaselinePlanningResponse, SaveBaselineEstimate
 from app.services.architecture import ArchitectureConflict
@@ -22,7 +21,7 @@ def read_baseline_estimate(
     project_id: uuid.UUID,
     baseline_id: uuid.UUID,
     _member: ProjectMember = Depends(viewer),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> BaselinePlanningResponse:
     project = session.get(Project, project_id)
     if project is None:
@@ -41,7 +40,7 @@ def write_baseline_estimate(
     baseline_id: uuid.UUID,
     payload: SaveBaselineEstimate,
     _member: ProjectMember = Depends(editor),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> BaselinePlanningResponse:
     try:
         return save_estimate(session, project_id, baseline_id, payload)

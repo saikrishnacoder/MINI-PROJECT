@@ -5,8 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_project_role
-from app.db import get_session
+from app.api.deps import REQUEST_TRANSACTION, require_project_role
 from app.models.users import ProjectMember
 from app.schemas.clarifications import (
     ClarificationCreate,
@@ -28,7 +27,7 @@ def list_clarifications(
     status: ClarificationStatus | None = None,
     requirement_id: uuid.UUID | None = None,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[ClarificationResponse]:
     try:
         questions = service.list_questions(session, project_id, status, requirement_id)
@@ -42,7 +41,7 @@ def create_clarification(
     project_id: uuid.UUID,
     payload: ClarificationCreate,
     membership: ProjectMember = Depends(editor_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ClarificationResponse:
     try:
         question = service.create(session, project_id, membership.user_id, payload)
@@ -57,7 +56,7 @@ def link_clarification(
     q_id: uuid.UUID,
     payload: ClarificationLink,
     _membership: ProjectMember = Depends(editor_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ClarificationResponse:
     try:
         question = service.link(session, project_id, q_id, payload.requirement_id)
@@ -72,7 +71,7 @@ def resolve_clarification(
     q_id: uuid.UUID,
     payload: ClarificationResolve,
     membership: ProjectMember = Depends(editor_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ClarificationResponse:
     try:
         question = service.resolve(session, project_id, q_id, membership.user_id, payload.answer)

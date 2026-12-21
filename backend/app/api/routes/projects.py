@@ -6,8 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session, load_only
 
-from app.api.deps import get_current_user, require_project_role
-from app.db import get_session
+from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
 from app.models.users import Project, ProjectMember, User
 from app.schemas.projects import (
     ProjectCreateRequest,
@@ -30,7 +29,7 @@ owner_project = require_project_role(roles=("owner",))
 def create_project(
     payload: ProjectCreateRequest,
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ProjectResponse:
     """Create a project; the creator becomes its owner."""
     project = Project(
@@ -53,7 +52,7 @@ def create_project(
 @router.get("")
 def list_projects(
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[ProjectResponse]:
     """List only the projects the caller belongs to."""
     projects = (
@@ -74,7 +73,7 @@ def page_projects(
     limit: int = Query(default=25, ge=1, le=100),
     after: uuid.UUID | None = None,
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ProjectPage:
     """Read a bounded page of the caller's projects, newest first."""
     visible = (
@@ -115,7 +114,7 @@ def page_projects(
 def get_project(
     project_id: uuid.UUID,
     membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ProjectDetail:
     """Read one project; any member (viewer and up)."""
     project = session.get(Project, project_id)
@@ -134,7 +133,7 @@ def patch_project(
     project_id: uuid.UUID,
     payload: ProjectPatchRequest,
     _membership: ProjectMember = Depends(owner_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> ProjectResponse:
     """Edit the brief and project settings as the founder."""
     project = lock_project(session, project_id)

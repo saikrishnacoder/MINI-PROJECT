@@ -6,8 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_project_role
-from app.db import get_session
+from app.api.deps import REQUEST_TRANSACTION, require_project_role
 from app.models.baselines import Baseline
 from app.models.users import ProjectMember
 from app.schemas.baselines import (
@@ -44,7 +43,7 @@ def _baseline_response(baseline: Baseline) -> BaselineResponse:
 def list_baselines(
     project_id: uuid.UUID,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> list[BaselineResponse]:
     return [
         _baseline_response(baseline) for baseline in service.list_baselines(session, project_id)
@@ -55,7 +54,7 @@ def list_baselines(
 def preview_baseline(
     project_id: uuid.UUID,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> BaselineCandidate:
     return service.preview_baseline(session, project_id)
 
@@ -65,7 +64,7 @@ def seal_baseline(
     project_id: uuid.UUID,
     payload: SealBaselineRequest,
     membership: ProjectMember = Depends(approver_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> BaselineResponse:
     try:
         baseline = service.approve_baseline(
@@ -96,7 +95,7 @@ def return_candidate(
     project_id: uuid.UUID,
     payload: ReturnBaselineRequest,
     membership: ProjectMember = Depends(approver_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> None:
     try:
         service.return_baseline(
@@ -116,7 +115,7 @@ def get_baseline(
     project_id: uuid.UUID,
     baseline_id: uuid.UUID,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> BaselineResponse:
     try:
         return _baseline_response(service.get_baseline(session, project_id, baseline_id))
@@ -129,7 +128,7 @@ def verify_baseline(
     project_id: uuid.UUID,
     baseline_id: uuid.UUID,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> BaselineVerification:
     try:
         return service.verify_baseline(session, project_id, baseline_id)
@@ -143,7 +142,7 @@ def diff_baselines(
     baseline_id: uuid.UUID,
     against: uuid.UUID,
     _membership: ProjectMember = Depends(member_project),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> BaselineComparison:
     try:
         return service.diff_baselines(session, project_id, against, baseline_id)

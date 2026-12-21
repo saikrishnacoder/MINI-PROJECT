@@ -1,4 +1,4 @@
-fastapi
+fastapi>=0.121.1
 uvicorn[standard]
 pydantic[email]
 pydantic-settings

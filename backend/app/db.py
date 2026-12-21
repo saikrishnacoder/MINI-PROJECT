@@ -57,11 +57,12 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def get_session() -> Generator[Session, None, None]:
-    """Yield a session, committing on success and rolling back on any error."""
+    """Yield a transaction that API dependencies close before sending the response."""
     session = SessionLocal()
     try:
         yield session
-        session.commit()
+        if session.in_transaction():
+            session.commit()
     except Exception:
         session.rollback()
         raise

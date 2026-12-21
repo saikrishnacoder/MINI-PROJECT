@@ -5,8 +5,8 @@ from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
-from app.db import SessionLocal, get_session
+from app.api.deps import REQUEST_TRANSACTION, get_current_user
+from app.db import SessionLocal
 from app.models.account_map import AccountMap
 from app.models.users import User
 from app.schemas.account_map import AccountMapResponse, SaveAccountMap
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/account/map", tags=["account"])
 @router.get("")
 def read_map(
     current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
+    session: Session = REQUEST_TRANSACTION,
 ) -> AccountMapResponse:
     saved = session.get(AccountMap, current_user.id)
     if saved is None:
