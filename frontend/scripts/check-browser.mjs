@@ -65,6 +65,23 @@ try {
   await context.setOffline(false)
   await offline.waitFor({ state: 'detached' })
 
+  await page.goto('/ideas')
+  const search = page.getByRole('searchbox', { name: 'Search ideas' })
+  await search.waitFor()
+  await checkPage('Mobile startup ideas')
+  await search.fill('grain storage')
+  const idea = 'Grain storage inspection log'
+  await button(`Save idea: ${idea}`).click()
+  await button('Saved 1').click()
+  await page.getByText('First pilot', { exact: true }).waitFor()
+  await page.reload()
+  await button('List view').click()
+  await button(`Remove saved idea: ${idea}`).waitFor()
+  await checkPage('Saved ideas in list view')
+  await page.getByRole('link', { name: `View idea: ${idea}` }).click()
+  await page.getByRole('link', { name: 'Open this template' }).click()
+  assert.equal(await page.locator('#start-title').inputValue(), idea)
+
   await page.goto('/register')
   await page.locator('#register-email').waitFor()
   await checkPage('Mobile registration')

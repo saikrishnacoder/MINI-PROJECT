@@ -867,6 +867,67 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
   })
 
+  it('keeps saved ideas across visits and removes them from the saved collection', async () => {
+    const user = userEvent.setup()
+    const title = 'Food rescue pickup coordinator'
+    const library = renderApp(['/ideas'])
+    await user.click(await screen.findByRole('button', { name: `Save idea: ${title}` }))
+    expect(JSON.parse(localStorage.getItem('tenor.savedIdeas.v1'))).toEqual(['food-rescue'])
+    library.unmount()
+
+    renderApp(['/ideas'])
+    await user.click(await screen.findByRole('button', { name: 'Saved 1' }))
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: `Remove saved idea: ${title}` }))
+    expect(await screen.findByText('No saved ideas yet')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Saved 0' })).toHaveFocus()
+    expect(JSON.parse(localStorage.getItem('tenor.savedIdeas.v1') ?? '[]')).toEqual([])
+    await user.click(screen.getByRole('button', { name: /^All ideas / }))
+    expect(screen.getAllByRole('article')).toHaveLength(10)
+  })
+
+  it('focuses idea search with slash and keeps the filtered results across views', async () => {
+    const user = userEvent.setup()
+    renderApp(['/ideas?group=health&q=clinic+referral'])
+    const search = await screen.findByRole('searchbox', { name: 'Search ideas' })
+    await user.keyboard('/')
+    expect(search).toHaveFocus()
+    expect(search).toHaveValue('clinic referral')
+    await user.click(screen.getByRole('button', { name: 'List view' }))
+    expect(screen.getByRole('button', { name: 'List view', pressed: true })).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 1 ideas')
+    await user.click(screen.getByRole('button', { name: 'Grid view' }))
+    expect(screen.getByRole('button', { name: 'Grid view', pressed: true })).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 1 ideas')
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(search).toHaveFocus()
+    expect(search).toHaveValue('')
+    expect(screen.getByLabelText('Project category')).toHaveValue('')
+    expect(screen.getAllByRole('article')).toHaveLength(10)
+  })
+
+  it('keeps bookmarks from other tabs and limits expanded topics to the selected category', async () => {
+    const user = userEvent.setup()
+    renderApp(['/ideas'])
+    const save = await screen.findByRole('button', {
+      name: 'Save idea: Food rescue pickup coordinator',
+    })
+    localStorage.setItem('tenor.savedIdeas.v1', JSON.stringify(['neighborhood-requests']))
+    await user.click(save)
+    await user.click(screen.getByRole('button', { name: 'Saved 2' }))
+    expect(screen.getAllByRole('article')).toHaveLength(2)
+    expect(screen.getAllByText('First pilot')).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'More topics' }))
+    await user.click(screen.getByRole('button', { name: 'Civic tools' }))
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+    await user.selectOptions(screen.getByLabelText('Project category'), 'health')
+    expect(screen.queryByRole('button', { name: 'Civic tools' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All topics' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
   it('connects a new idea to its funding category and matching ideas', async () => {
     const user = userEvent.setup()
     renderApp(['/ideas'])
