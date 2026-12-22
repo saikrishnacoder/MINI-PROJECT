@@ -29,6 +29,7 @@ from app.schemas.audit import (
     ProjectNfrOutput,
     ProjectNfrRecommendation,
     SemanticAuditOutput,
+    SemanticFinding,
     Severity,
 )
 from app.schemas.requirements import RequirementVersionResponse
@@ -268,6 +269,91 @@ def _same_missing_limit(quote: str, suggestion: str, unresolved: set[str]) -> bo
     )
 
 
+def _format_example_only(finding: SemanticFinding, text: str, criterion: str | None) -> bool:
+    """A single invented file format does not establish an ambiguous or untestable action."""
+    if (
+        not criterion
+        or finding.severity not in {"low", "medium"}
+        or finding.type not in {"ambiguity", "testability"}
+        or not re.search(r"\b(?:export|download|upload|import|print)\b", finding.evidence, re.I)
+        or any(p.search(finding.evidence) for p in (AMBIGUOUS, UNBOUNDED_TIME, PLACEHOLDER))
+    ):
+        return False
+    match = re.fullmatch(
+        r"(?:define|clarify|specify) (?:what constitutes|the meaning of) "
+        r"['\"‘“]([^'\"’”]+)['\"’”]\s*\((?:e\.g\.,?|for example,?)\s+([^()]+)\)\.?",
+        finding.suggestion.strip(),
+        re.I,
+    )
+    if not match or match[1].casefold() not in finding.evidence.casefold():
+        return False
+    example = match[2]
+    formats = r"\b(?:csv|xlsx|pdf|xml|json|tsv|txt)\b"
+    return (
+        len(re.findall(formats, example, re.I)) == 1
+        and not re.search(formats, f"{text} {criterion}", re.I)
+        and not re.search(
+            r"\b(?:formats?|extensions?|encoding|delimiters?|schemas?)\b",
+            f"{text} {criterion}",
+            re.I,
+        )
+        and not re.search(
+            r"[,;]|\b(?:or|versus|instead|rather|if|unless|when|error)\b", example, re.I
+        )
+    )
+
+
+def _classify_omission(
+    finding: SemanticFinding, candidates: list[SemanticFinding], criterion: str | None
+) -> SemanticFinding | None:
+    """Distinguish a missing decision from uncertainty about an existing qualifier."""
+    quote = finding.evidence.strip()
+    if PLACEHOLDER.search(quote):
+        return finding
+    trigger_request = re.search(r"\b(?:triggers?|conditions?)\b", finding.suggestion, re.I)
+    unclear = [
+        other for other in candidates if other.type == "ambiguity" and other.evidence in quote
+    ]
+    if trigger_request:
+        if any(
+            re.search(r"\b(?:when|triggers?|triggering|conditions?)\b", other.suggestion, re.I)
+            for other in unclear
+        ):
+            return None
+        # The model quoted a trigger, but it leaves the decision to the reader.
+        if not criterion and re.fullmatch(
+            r"(?:as|if|when) (?:needed|necessary|required|appropriate|applicable)", quote, re.I
+        ):
+            return finding.model_copy(update={"type": "ambiguity"})
+    if criterion:
+        return finding
+    checks = [
+        other for other in candidates if other.type == "testability" and other.evidence in quote
+    ]
+    if re.match(
+        r"(?:add|provide|define|specify|include) (?:an? |the )?"
+        r"(?:measurable )?acceptance criteri(?:on|a)\b",
+        finding.suggestion,
+        re.I,
+    ):
+        if checks:
+            return None
+        if unclear:
+            return finding.model_copy(update={"type": "testability"})
+    # Both effects of the same unbounded timing word are already represented.
+    if (
+        UNBOUNDED_TIME.fullmatch(quote)
+        and any(other.evidence == quote for other in unclear)
+        and any(other.evidence == quote for other in checks)
+        and re.search(
+            r"\b(?:maximum (?:allowable )?duration|time limit|deadline)\b", finding.suggestion, re.I
+        )
+        and not re.search(r"\b(?:start|end|clock|unit|method|event)s?\b", finding.suggestion, re.I)
+    ):
+        return None
+    return finding
+
+
 def _ground_findings(
     output: SemanticAuditOutput,
     target_text: str,
@@ -286,13 +372,22 @@ def _ground_findings(
         if candidate.type == "completeness" and candidate.evidence in target_text
         for match in PLACEHOLDER.finditer(candidate.evidence)
     }
-    for finding in output.findings:
+    grounded = [
+        candidate
+        for candidate in output.findings
+        if candidate.evidence.strip()
+        and candidate.evidence in target_text
+        and not _format_example_only(candidate, target_text, criterion)
+    ]
+    for finding in grounded:
+        if finding.type == "completeness":
+            finding = _classify_omission(finding, grounded, criterion)
+            if finding is None:
+                continue
         quote = finding.evidence.strip()
         identity = (finding.type, quote)
         if (
-            not quote
-            or finding.evidence not in target_text
-            or identity in seen
+            identity in seen
             or (
                 finding.type in {"ambiguity", "testability", "provenance"}
                 and quote.casefold() in unresolved
@@ -307,48 +402,11 @@ def _ground_findings(
             quote, finding.suggestion, unresolved
         ):
             continue
-        # An unspecified trigger can be described as both missing and ambiguous.
-        # Prefer the narrower quote when both suggestions ask for that trigger.
-        if (
-            finding.type == "completeness"
-            and not PLACEHOLDER.search(quote)
-            and re.search(r"\b(?:triggers?|conditions?)\b", finding.suggestion, re.I)
-            and any(
-                other.type == "ambiguity"
-                and other.evidence.strip()
-                and other.evidence in quote
-                and re.search(
-                    r"\b(?:when|triggers?|triggering|conditions?)\b", other.suggestion, re.I
-                )
-                for other in output.findings
-            )
-        ):
-            continue
         if (
             checked
             and finding.type in {"testability", "completeness", "ambiguity"}
             and finding.severity in {"low", "medium"}
             and _asks_for_implementation(finding.suggestion)
-        ):
-            continue
-        # A missing check is already represented by the testability finding.
-        if (
-            finding.type == "completeness"
-            and not criterion
-            and not PLACEHOLDER.search(quote)
-            and re.match(
-                r"(?:add|provide|define|specify|include) (?:an? |the )?"
-                r"(?:measurable )?acceptance criteri(?:on|a)\b",
-                finding.suggestion,
-                re.I,
-            )
-            and any(
-                other.type == "testability"
-                and other.evidence.strip()
-                and other.evidence in quote
-                and other.evidence.casefold() not in unresolved
-                for other in output.findings
-            )
         ):
             continue
         seen.add(identity)

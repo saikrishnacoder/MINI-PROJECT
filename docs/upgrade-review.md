@@ -1,4 +1,37 @@
-# Tenor upgrade review · 21 December 2026
+# Tenor upgrade review
+
+## Release verification · 22 December 2026
+
+The public Startup Ideas library now supports saved comparisons, keyboard
+search, topic filtering and list or grid views. Bookmarks stay in the browser.
+The mobile staging test saves an idea, reloads the collection and checks that
+opening its template fills in the project name.
+
+### Semantic audit
+
+Both prompts ran against the same 20 public synthetic briefs, with three
+drafts per brief. Each row counts a defect category once per draft. The
+baseline uses stored v2 findings. The candidate replays saved v3 findings
+through the final evidence checks in isolated PostgreSQL projects. The
+comparison excludes deterministic checks and project-wide NFR suggestions.
+
+| Gemini Flash Lite | Prompt | Correct | Extra | Missed | Precision | Recall |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 3.1 (production) | v2 | 60 | 32 | 0 | 65.2% | 100% |
+| 3.1 (production) | v3 | 60 | 5 | 0 | 92.3% | 100% |
+| 3.5 | v2 | 43 | 2 | 17 | 95.6% | 71.7% |
+| 3.5 | v3 | 60 | 0 | 0 | 100% | 100% |
+
+Neither model lost any previously detected labels. Five extra production-model
+flags remain on the third drafts of garden, library, museum, shop and tools.
+They concern the scope of an export and which events bound its duration.
+Both can be genuine issues in other requirements, so those checks remain.
+
+The examples share templates and were used during tuning. Their provisional
+labels cover ambiguity, testability, completeness and atomicity. Performance
+on unseen briefs and other categories remains unmeasured.
+
+## Original review · 21 December 2026
 
 This review covers the local working tree, including pending changes. Local
 `main` was five commits behind the cached `origin/main`. Several incoming

@@ -328,6 +328,89 @@ def test_missing_check_is_not_a_second_omission():
     assert [item.type for item in output.findings] == ["completeness"]
 
 
+def test_quoted_trigger_and_unverifiable_outcome_retain_both_diagnoses():
+    from app.schemas.audit import SemanticAuditOutput
+    from app.services.audit import _ground_findings
+
+    text = "The operator shall rotate backups when necessary."
+    trigger = {
+        **_finding("when necessary", rewrite=None),
+        "type": "completeness",
+        "suggestion": "Define the triggering conditions for rotation.",
+    }
+    check = {
+        **_finding(text, rewrite=None),
+        "type": "completeness",
+        "suggestion": "Provide an acceptance criterion for successful rotation.",
+    }
+    unclear = {**trigger, "type": "ambiguity"}
+    measurement = {**check, "type": "testability"}
+    for pair in ([trigger, measurement], [check, unclear], [unclear, check]):
+        output = SemanticAuditOutput(findings=pair)
+        _ground_findings(output, text, None, "REQ-001", set())
+        assert {(f.type, f.evidence) for f in output.findings} == {
+            ("ambiguity", "when necessary"),
+            ("testability", text),
+        }
+    # A missing trigger without a quoted qualifier is still a missing decision.
+    output = SemanticAuditOutput(findings=[{**trigger, "evidence": "rotate backups"}])
+    _ground_findings(output, text, None, "REQ-001", set())
+    assert [f.type for f in output.findings] == ["completeness"]
+    output = SemanticAuditOutput(findings=[trigger])
+    _ground_findings(output, text, "Rotate at 80% capacity.", "REQ-001", set())
+    assert [f.type for f in output.findings] == ["completeness"]
+
+
+def test_unbounded_timing_deduplication_needs_both_effects_and_preserves_clock_events():
+    from app.schemas.audit import SemanticAuditOutput
+    from app.services.audit import _ground_findings
+
+    text = "Send the receipt without delay."
+    unclear = _finding("without delay", rewrite=None)
+    check = {**unclear, "type": "testability", "suggestion": "Specify a measurable deadline."}
+    limit = {**unclear, "type": "completeness", "suggestion": "Define the time limit."}
+    event = {**limit, "suggestion": "Define the start event for the time limit."}
+
+    def retained(*findings):
+        output = SemanticAuditOutput(findings=list(findings))
+        _ground_findings(output, text, None, "REQ-001", set())
+        return [finding.type for finding in output.findings]
+
+    assert retained(limit, unclear, check) == ["ambiguity", "testability"]
+    assert retained(unclear, check, event) == ["ambiguity", "testability", "completeness"]
+    assert retained(limit, unclear) == ["completeness", "ambiguity"]
+    assert retained(limit, check) == ["completeness", "testability"]
+
+
+def test_format_advice_requires_a_real_constraint_or_competing_interpretations():
+    from app.schemas.audit import SemanticAuditOutput
+    from app.services.audit import _ground_findings
+
+    text = "Operators must download invoices."
+    check = "The saved invoice contains the order reference."
+    proposal = {
+        **_finding("download invoices", rewrite=None),
+        "suggestion": "Define what constitutes 'download invoices' (e.g., save a PDF file).",
+    }
+
+    def retained(criterion=check, **changes):
+        output = SemanticAuditOutput(findings=[{**proposal, **changes}])
+        _ground_findings(output, text, criterion, "REQ-001", set())
+        return bool(output.findings)
+
+    assert not retained()
+    assert not retained(type="testability")
+    assert retained(None)
+    assert retained(severity="high")
+    assert retained("Verify the invoice format.")
+    assert retained("Open the PDF file.")
+    assert retained(suggestion="Define what constitutes 'download invoices' (e.g., CSV or PDF).")
+    assert retained(suggestion="Clarify if the PDF should include unpaid invoices.")
+    assert retained(
+        suggestion="Define what constitutes 'download invoices' (e.g., all or selected)."
+    )
+
+
 def test_measurement_duplicates_do_not_hide_independent_checks():
     from app.services.audit import _same_missing_limit
 
