@@ -1,7 +1,11 @@
-"""Liveness endpoint."""
+"""Separate process liveness and database readiness probes."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.db import engine
 
 router = APIRouter(tags=["health"])
 
@@ -17,3 +21,26 @@ class HealthResponse(BaseModel):
 def read_health() -> HealthResponse:
     """Report that the API process is up."""
     return HealthResponse(status="ok", service="tenor-api")
+
+
+@router.get(
+    "/ready",
+    response_model=HealthResponse,
+    responses={503: {"model": HealthResponse, "description": "Storage unavailable"}},
+)
+def read_readiness(response: Response) -> HealthResponse:
+    """Check the application role can query the core schema without reading user data."""
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("SET LOCAL statement_timeout = '2s'"))
+            connection.execute(
+                text(
+                    "SELECT u.id, p.id, q.admissions "
+                    "FROM users u, projects p, trial_quotas q LIMIT 0"
+                )
+            )
+    except SQLAlchemyError:
+        response.status_code = 503
+        response.headers["Retry-After"] = "10"
+        return HealthResponse(status="unavailable", service="tenor-api")
+    return HealthResponse(status="ready", service="tenor-api")

@@ -104,7 +104,7 @@ def test_invalid_json_and_missing_fields_are_safe():
 
 def test_trial_limits_roll_across_minute_boundaries(monkeypatch):
     now = 59.5
-    monkeypatch.setattr("app.trial_limit.monotonic", lambda: now)
+    monkeypatch.setattr("app.rate_limit.monotonic", lambda: now)
     with TestClient(create_app(), headers=HEADERS) as client:
         for _ in range(5):
             assert client.post(PATH, json={}).status_code == 400
@@ -163,7 +163,7 @@ def test_shared_limit_fails_closed_only_for_trial(monkeypatch):
     def database_unavailable(*args):
         raise SQLAlchemyError("offline")
 
-    monkeypatch.setattr("app.trial_limit._postgres_wait", database_unavailable)
+    monkeypatch.setattr("app.rate_limit._postgres_wait", database_unavailable)
     monkeypatch.setattr(httpx.AsyncClient, "post", unavailable)
     with TestClient(create_app(), headers=HEADERS) as client:
         assert client.post(PATH, json=VALID).status_code == 503

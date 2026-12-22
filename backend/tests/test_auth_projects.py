@@ -129,7 +129,7 @@ def test_validation_error_omits_password_and_personal_input() -> None:
 
 def test_auth_attempts_share_a_limit_across_credential_endpoints(monkeypatch) -> None:
     monkeypatch.setattr(get_settings(), "auth_attempts_per_minute", 2)
-    monkeypatch.setattr("app.main.monotonic", lambda: 120.0)
+    monkeypatch.setattr("app.rate_limit.monotonic", lambda: 120.0)
     with TestClient(create_app()) as limited:
         assert limited.post("/api/v1/auth/login", json={}).status_code == 422
         assert limited.post("/api/v1/auth/register", json={}).status_code == 422

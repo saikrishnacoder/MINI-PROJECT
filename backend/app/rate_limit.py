@@ -1,4 +1,4 @@
-"""Rolling guest design quota backed by Postgres or Upstash."""
+"""Rolling per-client quotas shared by deployed API workers."""
 
 import hmac
 import logging
@@ -20,7 +20,6 @@ from app.db import Base, SessionLocal
 
 logger = logging.getLogger(__name__)
 
-LIMIT = 5
 WINDOW = 60
 Table(
     "trial_quotas",
@@ -63,7 +62,7 @@ def _peer(request: Request, vercel: bool) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _postgres_wait(key: str) -> int:
+def _postgres_wait(key: str, limit: int) -> int:
     with SessionLocal.begin() as session:
         session.execute(text("SET LOCAL statement_timeout = '3s'"))
         recent = session.scalar(
@@ -76,7 +75,7 @@ def _postgres_wait(key: str) -> int:
         )
         now = session.scalar(text("SELECT extract(epoch FROM clock_timestamp())::float8"))
         recent = [admission for admission in recent if admission > now - WINDOW]
-        if len(recent) >= LIMIT:
+        if len(recent) >= limit:
             return ceil(recent[0] + WINDOW - now)
         session.execute(
             text(
@@ -98,8 +97,12 @@ def _postgres_wait(key: str) -> int:
         return 0
 
 
-class TrialLimiter:
-    def __init__(self, settings: Settings):
+class RequestLimiter:
+    """Independent rolling windows. Only the guest design quota can use Upstash."""
+
+    def __init__(self, settings: Settings, bucket: str, limit: int):
+        self.bucket = bucket
+        self.limit = limit
         self.settings = settings
         self.local: OrderedDict[str, list[float]] = OrderedDict()
 
@@ -109,18 +112,21 @@ class TrialLimiter:
         peer = _peer(request, settings.vercel)
         url = settings.upstash_redis_rest_url.strip()
         token = settings.upstash_redis_rest_token.strip()
-        if not url and not token:
-            if not settings.vercel and settings.environment.lower() in {"development", "test"}:
+        if self.bucket == "analytics":
+            # Optional telemetry must not require a database write.
+            return self._local_wait(peer)
+        if self.bucket != "trial" or (not url and not token):
+            if not settings.deployed:
                 return self._local_wait(peer)
             digest = hmac.digest(
                 settings.jwt_secret.encode(),
-                f"tenor:trial:{settings.environment}:{peer}".encode(),
+                f"tenor:{self.bucket}:{settings.environment}:{peer}".encode(),
                 "sha256",
             ).hex()
             try:
-                return await run_in_threadpool(_postgres_wait, digest)
+                return await run_in_threadpool(_postgres_wait, digest, self.limit)
             except SQLAlchemyError:
-                logger.error("Postgres guest rate limit check failed")
+                logger.error("Postgres rate limit check failed bucket=%s", self.bucket)
                 return None
         if not url.startswith("https://") or not token:
             logger.error("Upstash rate limit configuration missing or invalid")
@@ -128,7 +134,7 @@ class TrialLimiter:
 
         digest = hmac.digest(token.encode(), peer.encode(), "sha256").hex()
         key = f"tenor:trial:{settings.environment}:{digest}"
-        command = ["EVAL", _SLIDING_WINDOW, 1, key, WINDOW, LIMIT, uuid4().hex]
+        command = ["EVAL", _SLIDING_WINDOW, 1, key, WINDOW, self.limit, uuid4().hex]
         try:
             async with httpx.AsyncClient(timeout=3.0) as client:
                 response = await client.post(
@@ -145,12 +151,12 @@ class TrialLimiter:
         return None
 
     def _local_wait(self, peer: str) -> int:
-        # Local development only. Ordered by last admission to bound memory.
+        # Ordered by last admission to bound per-worker memory.
         now = monotonic()
         while self.local and next(iter(self.local.values()))[-1] <= now - WINDOW:
             self.local.popitem(last=False)
         recent = [t for t in self.local.get(peer, []) if t > now - WINDOW]
-        if len(recent) >= LIMIT:
+        if len(recent) >= self.limit:
             return ceil(recent[0] + WINDOW - now)
         if not recent and len(self.local) >= 10_000:
             return WINDOW

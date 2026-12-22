@@ -39,11 +39,15 @@ def set_local_schema(connection: Connection, schema: str) -> None:
 
 settings = get_settings()
 url = postgres_url(settings.database_url)
+# Bound connection and pool waits during outages, respecting provider URL settings.
+connect_args = {} if "connect_timeout" in url.query else {"connect_timeout": 5}
 if url.port == 6543 and (url.host or "").endswith((".supabase.com", ".supabase.co")):
     # Supavisor owns the pool in transaction mode and does not support prepared statements.
-    engine = create_engine(url, poolclass=NullPool, connect_args={"prepare_threshold": None})
+    engine = create_engine(
+        url, poolclass=NullPool, connect_args={**connect_args, "prepare_threshold": None}
+    )
 else:
-    engine = create_engine(url, pool_pre_ping=True)
+    engine = create_engine(url, pool_pre_ping=True, pool_timeout=5, connect_args=connect_args)
 
 if settings.database_schema:
     schema = settings.database_schema

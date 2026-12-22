@@ -51,21 +51,39 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_base_url: str = ""
     #: Wall-clock limit for one provider call, in seconds.
-    llm_timeout_seconds: float = 30.0
+    llm_timeout_seconds: float = Field(default=30.0, gt=0, allow_inf_nan=False)
     #: Upper bound on the rendered prompt; longer input is rejected, not truncated.
-    llm_max_prompt_chars: int = 20_000
+    llm_max_prompt_chars: int = Field(default=20_000, gt=0)
+
+    @property
+    def deployed(self) -> bool:
+        return self.vercel or self.environment.lower() not in {"development", "test"}
 
     @property
     def secure_session_cookie(self) -> bool:
-        return self.environment.lower() not in {"development", "test"}
+        return self.deployed
 
     @model_validator(mode="after")
     def check_deployment_settings(self):
-        if self.secure_session_cookie and (
+        if self.deployed and (
             len(self.jwt_secret.encode()) < 32
             or self.jwt_secret == "tenor-local-development-only-change-before-deploying"
         ):
             raise ValueError("Set a unique JWT_SECRET of at least 32 bytes.")
+        if self.deployed:
+            # A same-origin deployment needs no CORS exception for a local dev server.
+            if "cors_origins" not in self.model_fields_set:
+                self.cors_origins = []
+            if self.invitation_site_url and self.invitation_site_url.scheme != "https":
+                raise ValueError("Use an HTTPS invitation origin for deployed environments.")
+        if self.invitation_site_url and (
+            self.invitation_site_url.username
+            or self.invitation_site_url.password
+            or self.invitation_site_url.query
+            or self.invitation_site_url.fragment
+            or self.invitation_site_url.path != "/"
+        ):
+            raise ValueError("Set INVITATION_SITE_URL to a site origin without a path.")
         if "*" in self.cors_origins:
             raise ValueError("Use explicit trusted CORS origins for browser sessions.")
         if self.invitation_smtp_host and not (self.invitation_from and self.invitation_site_url):

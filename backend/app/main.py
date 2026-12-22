@@ -1,7 +1,10 @@
 """FastAPI application factory and ASGI entry point."""
 
 import logging
-from time import monotonic, perf_counter
+from pathlib import Path
+from time import perf_counter
+from traceback import extract_tb
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -10,8 +13,8 @@ from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.config import get_settings
+from app.rate_limit import RequestLimiter
 from app.schemas.projects import trial_input_error
-from app.trial_limit import TrialLimiter
 
 logger = logging.getLogger(__name__)
 TRIAL_PATH = "/api/v1/trial/design"
@@ -22,82 +25,81 @@ def create_app() -> FastAPI:
     settings = get_settings()
     application = FastAPI(title=settings.app_name, version="0.1.0")
 
-    auth_paths = {f"/api/v1/auth/{name}" for name in ("login", "token", "session", "register")}
-    attempts: dict[tuple[str, str], int] = {}
-    window = -1
-    trial_limiter = TrialLimiter(settings)
+    auth = RequestLimiter(settings, "auth", settings.auth_attempts_per_minute)
+    limits = {
+        **{
+            ("POST", f"/api/v1/auth/{name}"): auth
+            for name in ("login", "token", "session", "register")
+        },
+        ("POST", TRIAL_PATH): RequestLimiter(settings, "trial", 5),
+        ("POST", "/api/v1/analytics/events"): RequestLimiter(settings, "analytics", 120),
+        ("POST", "/api/v1/prototype-preview/feedback"): RequestLimiter(
+            settings, "prototype_feedback", 10
+        ),
+        ("POST", "/api/v1/prototype-preview/open"): RequestLimiter(
+            settings, "prototype_preview", 60
+        ),
+        ("PUT", "/api/v1/account/map"): RequestLimiter(settings, "account_map", 60),
+    }
+
+    async def dispatch(request: Request, path: str, call_next):
+        limiter = limits.get((request.method, path))
+        if limiter:
+            wait = await limiter.retry_after(request)
+            if wait is None:
+                message = (
+                    "Design generation is temporarily unavailable."
+                    if path == TRIAL_PATH
+                    else "Service temporarily unavailable."
+                )
+                return JSONResponse(
+                    {"detail": message}, status_code=503, headers={"Retry-After": "60"}
+                )
+            if wait:
+                message = (
+                    "Too many authentication attempts." if limiter is auth else "Too many requests."
+                )
+                return JSONResponse(
+                    {"detail": message}, status_code=429, headers={"Retry-After": str(wait)}
+                )
+        return await call_next(request)
 
     @application.middleware("http")
     async def protect_api(request: Request, call_next):
-        nonlocal window
         path = request.url.path.rstrip("/")
-        bucket = None
-        if request.method == "POST" and path in auth_paths:
-            bucket, limit = "auth", settings.auth_attempts_per_minute
-        elif request.method == "POST" and path == "/api/v1/analytics/events":
-            bucket, limit = "analytics", 120
-        elif request.method == "POST" and path == TRIAL_PATH:
-            wait = await trial_limiter.retry_after(request)
-            if wait is None:
-                return JSONResponse(
-                    {"detail": "Design generation is temporarily unavailable. Try again shortly."},
-                    status_code=503,
-                    headers={"Cache-Control": "no-store", "Retry-After": "60"},
-                )
-            if wait:
-                return JSONResponse(
-                    {"detail": "Too many requests. Try again in a minute."},
-                    status_code=429,
-                    headers={"Cache-Control": "no-store", "Retry-After": str(wait)},
-                )
-        elif request.method == "POST" and path == "/api/v1/prototype-preview/feedback":
-            bucket, limit = "prototype_feedback", 10
-        elif request.method == "POST" and path == "/api/v1/prototype-preview/open":
-            bucket, limit = "prototype_preview", 60
-        elif request.method == "PUT" and path == "/api/v1/account/map":
-            bucket, limit = "account_map", 60
-        if bucket is not None:
-            now = int(monotonic())
-            current_window = now // 60
-            if current_window != window:
-                attempts.clear()
-                window = current_window
-            peer = request.client.host if request.client else "unknown"
-            key = (peer, bucket)
-            count = attempts.get(key, 0)
-            window_at_capacity = not count and len(attempts) >= 10_000
-            if count >= limit or window_at_capacity:
-                message = (
-                    "Too many authentication attempts. Try again shortly."
-                    if bucket == "auth"
-                    else "Too many requests. Try again shortly."
-                )
-                return JSONResponse(
-                    {"detail": message},
-                    status_code=429,
-                    headers={"Retry-After": str(60 - now % 60), "Cache-Control": "no-store"},
-                )
-            attempts[key] = count + 1
-
         if not path.startswith("/api/v1/"):
             return await call_next(request)
-
+        request_id = uuid4().hex
         started = perf_counter()
-        response_status = 500
+        failure = None
         try:
-            response = await call_next(request)
-            response_status = response.status_code
-        finally:
-            elapsed_ms = (perf_counter() - started) * 1000
-            if elapsed_ms >= settings.slow_request_ms or response_status >= 500:
-                route = getattr(request.scope.get("route"), "path", "<unmatched>")
-                logger.warning(
-                    "API request method=%s route=%s status=%s duration_ms=%.1f",
-                    request.method,
-                    route,
-                    response_status,
-                    elapsed_ms,
-                )
+            response = await dispatch(request, path, call_next)
+        except Exception as exc:
+            if not settings.deployed:
+                raise
+            # Driver exceptions can contain SQL parameters and submitted text.
+            # Keep only the exception class and code location for deployed requests.
+            frame = extract_tb(exc.__traceback__)[-1]
+            failure = f"{type(exc).__name__}@{Path(frame.filename).name}:{frame.lineno}"
+            response = JSONResponse(
+                {"detail": "The request could not be completed."}, status_code=500
+            )
+
+        elapsed_ms = (perf_counter() - started) * 1000
+        if elapsed_ms >= settings.slow_request_ms or response.status_code >= 500:
+            route = getattr(request.scope.get("route"), "path", None)
+            if not route:
+                route = path if (request.method, path) in limits else "<unmatched>"
+            logger.warning(
+                "API request id=%s method=%s route=%s status=%s duration_ms=%.1f failure=%s",
+                request_id,
+                request.method,
+                route,
+                response.status_code,
+                elapsed_ms,
+                failure,
+            )
+        response.headers["X-Request-ID"] = request_id
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Server-Timing"] = f"api;dur={elapsed_ms:.1f}"
@@ -120,6 +122,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Request-ID", "Retry-After"],
     )
 
     application.include_router(api_router)
