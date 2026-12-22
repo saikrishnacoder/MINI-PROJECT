@@ -142,7 +142,15 @@ def invite_member(owner, recipient, path, email, role, inbox, *, require_smtp=Fa
     print(f"Verified {role} handoff via {'SMTP' if emailed else 'inline invitation'}")
 
 
+def check_api(browser):
+    for path, expected in (("/health", "ok"), ("/ready", "ready")):
+        result = browser.api(path)
+        if result != {"status": expected, "service": "tenor-api"}:
+            raise RuntimeError(f"Unexpected API status for {path}")
+
+
 def public_links(browser):
+    check_api(browser)
     sections = {
         "/": "Tenor",
         "/demo": "Try a change",

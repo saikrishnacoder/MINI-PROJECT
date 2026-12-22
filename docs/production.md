@@ -1,0 +1,75 @@
+# Running Tenor in production
+
+## Release checks
+
+Tenor serves the browser and FastAPI under one HTTPS origin. The Git integration
+builds production from `main`. GitHub Actions and Vercel can run concurrently.
+Passing CI does not establish which revision is serving users.
+
+1. Before changing the database, confirm a recent restorable backup, rehearse
+   migrations on an isolated copy and identify the last compatible release.
+   Use additive migrations when both builds may be serving traffic.
+2. Use a separate migration role. From `backend`, with the intended environment
+   and schema selected, run `alembic upgrade head` and
+   `alembic current --check-heads`. Keep DDL credentials out of the web runtime.
+   The runtime needs access to application tables and permission to select,
+   insert, update and delete its quota records. Revision 0031 adds the quota
+   policy when the `tenor_runtime` role already exists. Check permissions if
+   provisioning that role after migrations.
+3. Set `ENVIRONMENT=production` and supply a unique random `JWT_SECRET` with
+   at least 32 bytes of entropy from a secret manager. Vercel deployments
+   enforce secure cookies even if the environment name is missing. Same-origin
+   hosting needs no CORS entries. If the frontend runs separately, configure
+   exact trusted HTTPS origins and verify the same-site cookie flow. Set the
+   public `VITE_SITE_URL` for the build. Keep credentials out of `VITE_*`.
+4. Check both CI jobs and the isolated staging job for the exact pushed SHA.
+   The latter sends mail only to a local test inbox. For an external staging
+   check, follow [the SMTP instructions](../README.md#deployed-smoke-tests).
+   Only use disposable accounts and synthetic data there.
+5. Match the production deployment commit in Vercel to `git rev-parse HEAD`.
+   Confirm the public-links job, or run the following read-only check.
+
+```sh
+python3 scripts/smoke.py https://tenor-mini-project.vercel.app
+```
+
+The browser test intentionally accepts only a loopback HTTPS origin. To repeat it
+on a disposable local stack, set `CHROME_BIN` to the Chrome or Chromium executable,
+set `SMOKE_STAGING_URL` to the stack origin (for example `https://127.0.0.1:8443`)
+and run `npm run browser:check` from `frontend`. Use a fresh database. The test
+creates a synthetic account and a project. It checks the deployed response
+headers against `vercel.json`. Keep the staging nginx rules in sync.
+
+## Diagnose an incident
+
+| Signal | First action |
+| --- | --- |
+| `GET /api/v1/health` fails | Check routing, startup errors and required environment variables for the active revision. The probe does not open a database connection. |
+| Health is OK but `GET /api/v1/ready` returns 503 | Check the connection pool, schema, migrations and application role. Readiness checks core tables without returning records. It does not exercise writes, email or AI. |
+| A write returns 503 | Look up the request ID and quota store. Verify database permissions. If only guest designs fail, also check the Upstash pair and provider status. |
+| HTTP 429 | Respect `Retry-After`. Check trusted proxy configuration before changing a limit. |
+| A project save times out | Re-read the project to find out whether the transaction committed before trying again. |
+
+Failed server requests and slow requests log a server-generated request ID,
+route template, HTTP method, status and elapsed time. Search by the 12-character
+support ID prefix and timestamp, then match the full `X-Request-ID` when needed.
+Never request a user's password, invitation link, session cookie or project text.
+Configure external availability monitoring for both probes and alerts for
+sustained 5xx responses, latency, pool exhaustion and failed backups. Route
+alerts to the responsible operator and test delivery before onboarding users.
+
+## Recover safely
+
+Pause further releases during an incident. Record the affected SHA and the
+last known working deployment. If its database contract still matches, use
+Vercel's rollback to restore that deployment. Recheck both probes and run the
+public smoke command above. After a rollback, confirm the production domain
+points to the intended build and explicitly promote the verified fix if
+automatic assignment is paused.
+
+If the previous build cannot read the current schema, prepare a compatible
+forward fix. Avoid automatic database downgrades. Restore backups into a
+separate database first. Verify record counts, project membership, baseline
+history and representative project reads before any cutover. Document the
+recovery point, possible lost writes and elapsed restore time. Obtain approval
+for any destructive restore or data cutover.

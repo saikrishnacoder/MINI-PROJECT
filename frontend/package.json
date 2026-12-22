@@ -15,6 +15,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "api:types": "node scripts/generate-api.mjs",
+    "browser:check": "node scripts/check-browser.mjs",
     "bundle:check": "node scripts/check-bundle.mjs"
   },
   "dependencies": {
@@ -45,6 +46,7 @@
     "@types/react-dom": "^18.3.7",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "axe-core": "4.14.1",
     "eslint": "^9.16.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-react": "^7.37.2",
@@ -53,6 +55,7 @@
     "globals": "^15.13.0",
     "jsdom": "^29.1.1",
     "openapi-typescript": "^7.13.0",
+    "playwright-core": "1.66.1",
     "prettier": "^3.4.2",
     "typescript": "^5.9.3",
     "vite": "^6.0.3",

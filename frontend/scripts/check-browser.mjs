@@ -1,0 +1,106 @@
+/** Run only against a disposable, loopback-only HTTPS deployment. */
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { env, stdout } from 'node:process'
+import { URL } from 'node:url'
+import { chromium } from 'playwright-core'
+
+const baseURL = env.SMOKE_STAGING_URL
+assert.match(baseURL ?? '', /^https:\/\/127\.0\.0\.1:\d+$/, 'Use the disposable HTTPS test stack.')
+const origin = new URL(baseURL).origin
+const policy = JSON.parse(await readFile(new URL('../../vercel.json', import.meta.url), 'utf8'))
+const headers = policy.headers.find((item) => item.source === '/(.*)').headers
+const browser = await chromium.launch({ executablePath: env.CHROME_BIN, headless: true })
+try {
+  const context = await browser.newContext({
+    baseURL,
+    ignoreHTTPSErrors: true,
+    reducedMotion: 'reduce',
+    viewport: { width: 390, height: 844 },
+  })
+  context.setDefaultTimeout(15_000)
+  // The test creates an account. Never allow it to reach a hosted API or external provider.
+  await context.route('**/*', (route) =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+  )
+  const errors = []
+  context.on('page', (p) => p.on('pageerror', (error) => errors.push(error.name)))
+  await context.addInitScript({
+    path: createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
+  })
+  const page = await context.newPage()
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const checkPage = async (name) => {
+    const findings = await page.evaluate(async () => {
+      const { document, innerWidth, axe } = globalThis
+      await document.fonts.ready
+      const { violations } = await axe.run({
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      })
+      return {
+        overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+        violations: violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+      }
+    })
+    assert.deepEqual(findings, { overflow: 0, violations: [] }, name)
+  }
+
+  const home = await page.goto('/')
+  assert.equal(home.status(), 200)
+  for (const { key, value } of headers) assert.equal(await home.headerValue(key), value, key)
+  await button('Requirement').focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('status').filter({ hasText: '30 minutes' }).waitFor()
+  await page.keyboard.press('Escape')
+  assert.equal(await button('Requirement').getAttribute('aria-expanded'), 'false')
+  await checkPage('Mobile homepage')
+  await page.getByRole('radio', { name: '15 minutes Proposed' }).check()
+  await page.locator('a[href="/demo?hold=15"]').first().waitFor()
+  assert.equal(await page.locator('.trace-canvas canvas').count(), 0)
+  await context.setOffline(true)
+  const offline = page.getByRole('status').filter({ hasText: 'offline' })
+  await offline.waitFor()
+  await context.setOffline(false)
+  await offline.waitFor({ state: 'detached' })
+
+  await page.goto('/register')
+  await page.locator('#register-email').waitFor()
+  await checkPage('Mobile registration')
+  const password = randomUUID()
+  await page.locator('#register-email').fill('browser-' + randomUUID() + '@example.com')
+  await page.locator('#register-password').fill(password)
+  await page.locator('#register-confirm').fill(password)
+  await button('Create account').click()
+  await page.waitForURL(origin + '/projects')
+  const cookie = (await context.cookies()).find((c) => c.name === 'tenor_session')
+  assert.ok(
+    cookie?.secure && cookie.httpOnly && cookie.sameSite === 'Strict' && cookie.path === '/api/v1',
+  )
+  await button('New project').waitFor()
+  await checkPage('Mobile projects')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await button('New project').click()
+  const project = 'Browser verification'
+  await page.locator('#project-title').fill(project)
+  await button('Create project').click()
+  const link = page.getByRole('link', { name: project, exact: true })
+  await link.waitFor()
+  await page.reload()
+  await link.waitFor()
+  await checkPage('Saved project after reload')
+  const other = await context.newPage()
+  await other.goto('/projects')
+  await other.getByRole('link', { name: project, exact: true }).waitFor()
+  await button('Sign out').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click()
+  await Promise.all([page.waitForURL(origin + '/login'), other.waitForURL(origin + '/login')])
+  assert.ok(!(await context.cookies()).some((c) => c.name === 'tenor_session'))
+  assert.deepEqual(errors, [])
+  stdout.write(
+    'Browser checks passed for mobile layout, keyboard, accessibility, connectivity, project persistence, and two-tab sign-out.\n',
+  )
+} finally {
+  await browser.close()
+}

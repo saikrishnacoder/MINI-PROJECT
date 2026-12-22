@@ -57,7 +57,7 @@ eval/       Benchmark runner and reference-label schema
 ## Prerequisites
 
 - Python 3.12 with venv and pip
-- Node.js 20 or newer and npm
+- Node.js 22.13 or a newer supported LTS release and npm
 - Docker with Compose v2 supporting `--wait`, or a running PostgreSQL 16 instance
 - Make for the Linux and macOS shortcuts
 
@@ -277,6 +277,9 @@ test links, change impact, baseline integrity, Mermaid syntax, and repeatability
 
 ## Environment variables
 
+See the [production runbook](docs/production.md) for readiness checks,
+release verification, incidents and rollback.
+
 `backend/.env.example` lists the variables the application reads. Copy it to
 `backend/.env`; never commit the real file.
 
@@ -328,11 +331,13 @@ in-memory window when both Upstash settings are absent. **Write requirements
 manually** preserves the brief and opens the Requirements editor after you save
 the project, without calling Gemini.
 
-The authentication rate limit counts requests per client IP and API worker.
-For a multi-worker deployment, enforce a shared limit at the reverse proxy
-or gateway and only trust forwarding headers from that proxy. Keep
-PostgreSQL on a private network and provision a least-privilege runtime role,
-with a separate role for migrations. When real AI providers are enabled,
+Authentication endpoints share a rolling per-client limit across workers.
+The default is 30 attempts per minute. Deployed instances use PostgreSQL for
+authentication, prototype and map limits even when Upstash handles guest
+designs. Each limit has its own key in the existing `trial_quotas` table.
+A quota store failure returns HTTP 503 with a retry delay. Optional analytics
+uses a separate per-worker limit. Keep PostgreSQL on a private network and
+provision a least-privilege runtime role, with a separate role for migrations. When real AI providers are enabled,
 project content used in a prompt is sent to the configured provider.
 
 Configure the frontend host to serve the SPA on valid deep links and return
@@ -357,18 +362,19 @@ homepage views and successful project creations in `tenor_engagement` log entrie
 
 ### Deployed smoke tests
 
-Pushes to `codex/smtp-staging` and `codex/integrated-release-20261221` run
-the isolated staging smoke test on a GitHub-hosted runner. Vercel deployments
-are disabled for both branches. To rerun the same revision, dispatch
-**Deployed smoke tests** from the corresponding branch
-with the staging workflow enabled. Each run builds the frontend, migrates a
-fresh PostgreSQL database, serves the app over loopback HTTPS, provisions three
-synthetic users, and captures SMTP in Mailpit. The runner discards the database,
-accounts, and inbox when the job finishes.
+A push to `main` runs isolated staging on a GitHub-hosted runner, as does a
+manual run of **Deployed smoke tests** on `main`. The job builds the frontend,
+migrates a fresh PostgreSQL database, serves the site over loopback HTTPS,
+and uses Chrome to test accessibility, secure sessions, project creation,
+persistence and sign-out across tabs. It also runs three synthetic roles
+through the approval workflow with a disposable Mailpit inbox. It uses no
+live AI, user accounts or production credentials. The runner discards the
+test data when the job finishes.
 
-`python scripts/smoke.py https://tenor-mini-project.vercel.app` reads the live
-public pages, every idea deep link in prerendered HTML, and the branded HTTP 404.
-GitHub Actions runs it when a production deployment reports success.
+`python scripts/smoke.py https://tenor-mini-project.vercel.app` checks
+API liveness and readiness, public pages, every idea deep link in prerendered
+HTML, and the branded HTTP 404. GitHub Actions runs it when a production
+deployment reports success.
 
 For the signed-in workflow, configure the GitHub `staging` environment with an
 HTTPS `SMOKE_STAGING_URL` and three pre-created accounts. Set `SMOKE_OWNER_EMAIL`,
@@ -384,7 +390,7 @@ leaves messages in the inbox for inspection. The GitHub staging workflow require
 SMTP delivery. To test a deployment with SMTP disabled, run the script with
 `--workflow` alone to use invitation codes returned directly by the API.
 
-Each run retains a synthetic project for inspection. The checks exercise cookie
+An external signed-in staging run retains a synthetic project for inspection. The checks exercise cookie
 sign-in, invitations, approval role checks, B1, impact review, B2, prototype
 revision, and a recorded retest. The public check uses read-only requests and
 requires no accounts.

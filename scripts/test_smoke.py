@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import Mock, call, patch
 from urllib.parse import parse_qs, urlsplit
 
-from smoke import INVITATION_SUBJECT, InvitationInbox, invite_member
+from smoke import INVITATION_SUBJECT, InvitationInbox, check_api, invite_member
 
 ORIGIN = "https://staging.example.com"
 PROJECT = "/projects/synthetic"
@@ -10,6 +10,18 @@ PROJECT = "/projects/synthetic"
 
 def message(message_id, email, subject=INVITATION_SUBJECT):
     return {"ID": message_id, "Subject": subject, "To": [{"Address": email}]}
+
+
+class ApiSmokeTests(unittest.TestCase):
+    def test_probes_require_the_database_even_when_the_process_is_alive(self):
+        browser = Mock()
+        browser.api.side_effect = [
+            {"service": "tenor-api", "status": "ok"},
+            {"service": "tenor-api", "status": "unavailable"},
+        ]
+        with self.assertRaisesRegex(RuntimeError, "/ready"):
+            check_api(browser)
+        self.assertEqual(browser.api.call_args_list, [call("/health"), call("/ready")])
 
 
 class InvitationSmokeTests(unittest.TestCase):
@@ -20,9 +32,7 @@ class InvitationSmokeTests(unittest.TestCase):
         recipient = Mock()
         recipient.api.side_effect = [{"project_id": "synthetic"}, {"role": "developer"}]
 
-        invite_member(
-            owner, recipient, PROJECT, "developer@example.com", "developer", None
-        )
+        invite_member(owner, recipient, PROJECT, "developer@example.com", "developer", None)
 
         self.assertEqual(
             recipient.api.call_args_list,
@@ -55,9 +65,7 @@ class InvitationSmokeTests(unittest.TestCase):
                                     message("new", email.upper()),
                                 ]
                             },
-                            {
-                                "Text": f"Accept your invitation:\r\n{ORIGIN}/join#{code}\r\n"
-                            },
+                            {"Text": f"Accept your invitation:\r\n{ORIGIN}/join#{code}\r\n"},
                         ],
                     ) as mail,
                     patch("smoke.sleep"),
@@ -75,9 +83,7 @@ class InvitationSmokeTests(unittest.TestCase):
                         {"role": role},
                     ]
 
-                    invite_member(
-                        owner, recipient, PROJECT, email, role, inbox, require_smtp=True
-                    )
+                    invite_member(owner, recipient, PROJECT, email, role, inbox, require_smtp=True)
 
                     query = parse_qs(urlsplit(mail.call_args_list[0].args[0]).query)
                     self.assertEqual(
@@ -117,9 +123,7 @@ class InvitationSmokeTests(unittest.TestCase):
         owner.api.return_value = {"email_sent": True}
         recipient = Mock()
         with self.assertRaisesRegex(RuntimeError, "SMOKE_MAILPIT_URL"):
-            invite_member(
-                owner, recipient, PROJECT, "developer@example.com", "developer", None
-            )
+            invite_member(owner, recipient, PROJECT, "developer@example.com", "developer", None)
         recipient.api.assert_not_called()
 
     def test_existing_messages_do_not_satisfy_a_new_invite(self):
