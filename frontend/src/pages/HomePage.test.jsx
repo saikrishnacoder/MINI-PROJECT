@@ -71,3 +71,32 @@ describe('HomePage', () => {
     expect(screen.getByText('1 component, 1 test')).toBeVisible()
   })
 })
+
+it('reveals the real trace with the keyboard and keeps it in sync without WebGL', async () => {
+  const user = userEvent.setup()
+  render(
+    <MemoryRouter>
+      <HomePage />
+    </MemoryRouter>,
+  )
+  const hero = within(screen.getByRole('region', { name: 'Know what changes.' }))
+  const requirement = hero.getByRole('button', { name: 'Requirement' })
+  requirement.focus()
+  await user.keyboard('{Enter}')
+  expect(requirement).toHaveAttribute('aria-expanded', 'true')
+  expect(hero.getByRole('status')).toHaveTextContent(/customers have 30 minutes/i)
+  await user.keyboard('{Escape}')
+  expect(requirement).toHaveAttribute('aria-expanded', 'false')
+  expect(requirement).toHaveFocus()
+  await user.click(screen.getByRole('radio', { name: '15 minutes Proposed' }))
+  await user.click(requirement)
+  expect(hero.getByRole('status')).toHaveTextContent(/customers have 15 minutes/i)
+  await user.click(hero.getByRole('button', { name: 'Components' }))
+  expect(hero.getByRole('status')).toHaveTextContent(
+    'Booking portal · Waitlist service · Offer store',
+  )
+  await user.click(hero.getByRole('button', { name: 'Tests' }))
+  expect(hero.getByRole('status')).toHaveTextContent('Release expired offer · Confirm only once')
+  expect(hero.queryByRole('button', { name: 'Pause animation' })).toBeNull()
+  expect(hero.getByRole('link', { name: 'Explore demo' })).toHaveAttribute('href', '/demo')
+})

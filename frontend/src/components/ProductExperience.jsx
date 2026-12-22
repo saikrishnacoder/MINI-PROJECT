@@ -33,19 +33,19 @@ export default function ProductExperience({
   heading = 'Know what changes.',
   description = 'Select a requirement and watch the impact reach the components and tests that depend on it.',
   guide = { heading: 'How it works', steps: defaultSteps },
-  heroPreview = undefined,
+  homeHero = undefined,
   children = undefined,
 }) {
   const [signedIn, setSignedIn] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef(null)
-  const tryChangeTarget = demo ? '#waitlist-rehearsal' : heroPreview ? '#waitlist-preview' : null
+  const tryChangeTarget = demo ? '#waitlist-rehearsal' : null
   useEffect(() => {
     setSignedIn(Boolean(getSessionEmail()))
   }, [])
 
   return (
-    <div className="product-experience">
+    <div className="product-experience" data-home={Boolean(homeHero)}>
       <header className="product-experience-nav" id="top" tabIndex={-1}>
         <TenorBrand />
         <nav
@@ -68,6 +68,11 @@ export default function ProductExperience({
             <Menu size={17} aria-hidden="true" /> Menu
           </button>
           <div className="experience-nav-links" id="experience-menu" data-open={menuOpen}>
+            {homeHero && (
+              <Link className="home-product-link" to="/product" onClick={() => setMenuOpen(false)}>
+                Product
+              </Link>
+            )}
             <a href="#workflow" onClick={() => setMenuOpen(false)}>
               How it works
             </a>
@@ -82,43 +87,45 @@ export default function ProductExperience({
             </Link>
           </div>
           <Link className="experience-action" to={projectStartPath}>
-            Start a project
+            Start a project {homeHero && <ArrowUpRight size={16} aria-hidden="true" />}
           </Link>
         </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
-        <section
-          className={
-            heroPreview ? 'experience-hero experience-hero-with-preview' : 'experience-hero'
-          }
-          aria-labelledby="experience-title"
-        >
-          <div className="experience-intro">
-            <h1 id="experience-title">{demo ? 'Try a change.' : heading}</h1>
-            <p>
-              {demo
-                ? `Shorten the waitlist hold from ${waitlistRehearsal.approvedMinutes} to ${waitlistRehearsal.proposedMinutes} minutes. Follow the ripple, then review and decide on the sample change.`
-                : description}
-            </p>
-            {tryChangeTarget ? (
-              <a className="experience-action" href={tryChangeTarget}>
-                Try a change <ArrowRight size={17} aria-hidden="true" />
-              </a>
-            ) : (
-              <Link className="experience-action" to={demoProjectPath}>
-                Try a sample project <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-            )}
-          </div>
-          {heroPreview ?? (
+        {homeHero ?? (
+          <section className="experience-hero" aria-labelledby="experience-title">
+            <div className="experience-intro">
+              <h1 id="experience-title">{demo ? 'Try a change.' : heading}</h1>
+              <p>
+                {demo
+                  ? `Shorten the waitlist hold from ${waitlistRehearsal.approvedMinutes} to ${waitlistRehearsal.proposedMinutes} minutes. Follow the ripple, then review and decide on the sample change.`
+                  : description}
+              </p>
+              {tryChangeTarget ? (
+                <a className="experience-action" href={tryChangeTarget}>
+                  Try a change <ArrowRight size={17} aria-hidden="true" />
+                </a>
+              ) : (
+                <Link className="experience-action" to={demoProjectPath}>
+                  Try a sample project <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
             <SampleMapExplorer rehearsal={rehearsal} preferListOnPhone={preferListOnPhone} />
-          )}
-        </section>
+          </section>
+        )}
         {demo && children}
-        {heroPreview && (
-          <div className="experience-hero experience-preview-map">
-            <SampleMapExplorer preferListOnPhone={preferListOnPhone} />
-          </div>
+        {homeHero && (
+          <section className="home-explorer" aria-label="Interactive impact map">
+            <div className="trace-kicker">
+              <span />
+              Impact explorer
+            </div>
+            <h2>Follow the connections.</h2>
+            <div className="experience-hero experience-preview-map">
+              <SampleMapExplorer preferListOnPhone={preferListOnPhone} />
+            </div>
+          </section>
         )}
         <section className="experience-how" id="workflow" aria-labelledby="experience-how-title">
           <h2 id="experience-how-title">{guide.heading}</h2>

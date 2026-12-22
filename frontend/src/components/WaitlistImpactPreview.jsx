@@ -22,9 +22,8 @@ const groups = [
   { kind: 'test', label: 'Tests', Icon: FlaskConical, nodes: tests },
 ]
 
-export default function WaitlistImpactPreview() {
+export default function WaitlistImpactPreview({ shortened, setShortened }) {
   const [exploring, setExploring] = useState(false)
-  const [shortened, setShortened] = useState(false)
   const showGraph = useMedia(
     '(min-width: 900px) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
   )
@@ -37,52 +36,66 @@ export default function WaitlistImpactPreview() {
       tabIndex={-1}
       aria-labelledby="waitlist-preview-title"
     >
-      <h2 id="waitlist-preview-title">Change the waitlist hold</h2>
-      <WaitlistHoldOptions
-        shortened={shortened}
-        onChange={(value) => {
-          setExploring(true)
-          setShortened(value)
-        }}
-      />
-      <div className="waitlist-preview-slot">
-        {showGraph && (
-          <SampleImpactGraph
-            className="sample-graph waitlist-preview-graph"
-            workflow={workflow}
-            impact={shortened ? impact : approvedImpact}
-            selected={hold.id}
-            stepDuration={330}
-            show3D={exploring}
-            version={shortened ? 'proposed' : 'approved'}
-          />
+      <div className="waitlist-copy">
+        <div className="trace-kicker">
+          <span />
+          Interactive example
+        </div>
+        <h2 id="waitlist-preview-title">Change the waitlist hold</h2>
+        <WaitlistHoldOptions
+          shortened={shortened}
+          onChange={(value) => {
+            setExploring(true)
+            setShortened(value)
+          }}
+        />
+        <p className="waitlist-preview-status" role="status">
+          {shortened
+            ? `Review ${impact.components} components and rerun ${impact.tests} tests.`
+            : `Choose ${waitlistRehearsal.proposedMinutes} minutes to see what needs review.`}
+        </p>
+        {shortened && (
+          <Link className="sample-report-link" to={proposedDemoPath}>
+            Review and approve the sample change <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         )}
       </div>
-      <ol className="waitlist-preview-trace" aria-label="Waitlist impact trace" role="list">
-        {groups.map(({ kind, label, Icon, nodes }, index) => (
-          <li key={kind} data-affected={shortened} style={{ '--trace-delay': `${index * 140}ms` }}>
-            <span className="waitlist-preview-icon">
-              <Icon size={17} aria-hidden="true" />
-            </span>
-            <div>
-              <h3>{label}</h3>
-              <p>
-                {kind === 'requirement' ? requirement : nodes.map(({ title }) => title).join(' · ')}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <p className="waitlist-preview-status" role="status">
-        {shortened
-          ? `Review ${impact.components} components and rerun ${impact.tests} tests.`
-          : `Choose ${waitlistRehearsal.proposedMinutes} minutes to see what needs review.`}
-      </p>
-      {shortened && (
-        <Link className="sample-report-link" to={proposedDemoPath}>
-          Review and approve the sample change <ArrowRight size={15} aria-hidden="true" />
-        </Link>
-      )}
+      <div className="waitlist-outcome" data-changed={shortened}>
+        <div className="waitlist-preview-slot">
+          {showGraph && (
+            <SampleImpactGraph
+              className="sample-graph waitlist-preview-graph"
+              workflow={workflow}
+              impact={shortened ? impact : approvedImpact}
+              selected={hold.id}
+              stepDuration={330}
+              show3D={exploring}
+              version={shortened ? 'proposed' : 'approved'}
+            />
+          )}
+        </div>
+        <ol className="waitlist-preview-trace" aria-label="Waitlist impact trace" role="list">
+          {groups.map(({ kind, label, Icon, nodes }, index) => (
+            <li
+              key={kind}
+              data-affected={shortened}
+              style={{ '--trace-delay': `${index * 140}ms` }}
+            >
+              <span className="waitlist-preview-icon">
+                <Icon size={17} aria-hidden="true" />
+              </span>
+              <div>
+                <h3>{label}</h3>
+                <p>
+                  {kind === 'requirement'
+                    ? requirement
+                    : nodes.map(({ title }) => title).join(' · ')}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   )
 }
