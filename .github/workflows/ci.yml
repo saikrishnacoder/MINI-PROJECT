@@ -61,7 +61,7 @@ jobs:
       - run: alembic current --check-heads
       - run: pytest
       - run: python ../eval/dataset.py
-      - run: python -m unittest discover -s ../scripts -p test_smoke.py
+      - run: python -m unittest discover -s ../scripts -p 'test_*.py'
 
   frontend:
     runs-on: ubuntu-latest

@@ -28,12 +28,17 @@ def sha256_file(path: Path) -> str:
 
 
 def manifest_path(args: argparse.Namespace, backup: Path) -> Path:
-    return Path(args.manifest) if args.manifest else backup.with_suffix(backup.suffix + ".sha256.json")
+    return (
+        Path(args.manifest) if args.manifest else backup.with_suffix(backup.suffix + ".sha256.json")
+    )
 
 
 def create(backup: Path, manifest: Path) -> int:
     if not backup.is_file() or backup.stat().st_size == 0:
         print(f"FAIL: backup {backup} is missing or empty", file=sys.stderr)
+        return 1
+    if manifest.exists() and manifest.samefile(backup):
+        print("FAIL: manifest must be separate from the backup", file=sys.stderr)
         return 1
     payload = {
         "file": backup.name,
@@ -56,8 +61,11 @@ def verify(backup: Path, manifest: Path) -> int:
         return 1
     try:
         expected = json.loads(manifest.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as error:
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
         print(f"FAIL: manifest is not valid JSON: {error}", file=sys.stderr)
+        return 1
+    if not isinstance(expected, dict):
+        print("FAIL: manifest must be a JSON object", file=sys.stderr)
         return 1
     actual_hash = sha256_file(backup)
     actual_size = backup.stat().st_size

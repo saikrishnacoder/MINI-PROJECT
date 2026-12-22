@@ -69,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     elapsed = time.perf_counter() - started
 
     latencies = [latency for status, latency in results if status != 0]
-    failures = [status for status, _ in results if status == 0 or status >= 500]
+    failures = [status for status, _ in results if not 200 <= status < 300]
     statuses: dict[int, int] = {}
     for status, _ in results:
         statuses[status] = statuses.get(status, 0) + 1
@@ -78,7 +78,10 @@ def main(argv: list[str] | None = None) -> int:
     p95 = percentile(latencies, 0.95)
     print(f"url: {args.url}")
     print(f"requests: {len(results)} concurrency: {args.concurrency} elapsed: {elapsed:.2f}s")
-    print("statuses: " + ", ".join(f"{key or 'network-error'}={value}" for key, value in sorted(statuses.items())))
+    print(
+        "statuses: "
+        + ", ".join(f"{key or 'network-error'}={value}" for key, value in sorted(statuses.items()))
+    )
     print(
         "latency ms: "
         f"mean={statistics.fmean(latencies) if latencies else 0:.1f} "

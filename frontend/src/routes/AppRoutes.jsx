@@ -10,13 +10,13 @@ import PageTransition from '../components/PageTransition.jsx'
 import { demoProjectPath } from '../lib/demoProject.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import { projectStartPath } from '../lib/projectStart.js'
-import DemoProjectPage from '../pages/DemoProjectPage.jsx'
 import HomePage from '../pages/HomePage.jsx'
 import LoginPage from '../pages/LoginPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
-import ProductPage from '../pages/ProductPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
 
+const ProductPage = lazy(() => import('../pages/ProductPage.jsx'))
+const DemoProjectPage = lazy(() => import('../pages/DemoProjectPage.jsx'))
 const AccountPage = lazy(() => import('../pages/AccountPage.jsx'))
 const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.jsx'))
 const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
@@ -134,8 +134,22 @@ export default function AppRoutes() {
     <PageTransition>
       <Routes>
         <Route path="/" element={<HomeEntry />} />
-        <Route path={demoProjectPath} element={<DemoProjectPage />} />
-        <Route path="/product" element={<ProductPage />} />
+        <Route
+          path={demoProjectPath}
+          element={
+            <Suspense fallback={<PendingPage label="Loading the sample…" />}>
+              <DemoProjectPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/product"
+          element={
+            <Suspense fallback={<PendingPage label="Loading the sample…" />}>
+              <ProductPage />
+            </Suspense>
+          }
+        />
         <Route
           path="/ideas"
           element={

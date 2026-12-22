@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import Mock, call, patch
 from urllib.parse import parse_qs, urlsplit
 
-from smoke import INVITATION_SUBJECT, InvitationInbox, check_api, invite_member
+from smoke import INVITATION_SUBJECT, InvitationInbox, check_api, check_homepage, invite_member
 
 ORIGIN = "https://staging.example.com"
 PROJECT = "/projects/synthetic"
@@ -13,6 +13,18 @@ def message(message_id, email, subject=INVITATION_SUBJECT):
 
 
 class ApiSmokeTests(unittest.TestCase):
+    def test_homepage_checks_actual_hero_with_reordered_classes(self):
+        heading = '<h1 id="experience-title">Know what changes.</h1>'
+        for classes in ("trace-hero", "trace-hero home-hero", "home-hero trace-hero"):
+            check_homepage(f'<section class="{classes}">{heading}</section>')
+        for html in (
+            '<section class="trace-hero"></section>' + heading,
+            f'<section class="trace-hero-copy">{heading}</section>',
+            "<main>Tenor</main>",
+        ):
+            with self.assertRaises(AssertionError):
+                check_homepage(html)
+
     def test_probes_require_the_database_even_when_the_process_is_alive(self):
         browser = Mock()
         browser.api.side_effect = [

@@ -277,7 +277,7 @@ describe('App', () => {
   it('rehearses the shorter waitlist hold and opens the affected test without replacing the trace', async () => {
     const user = userEvent.setup()
     renderApp(['/demo'])
-    const panel = within(screen.getByRole('tabpanel', { name: 'Waitlist' }))
+    const panel = within(await screen.findByRole('tabpanel', { name: 'Waitlist' }))
     const approved = panel.getByRole('radio', { name: /30 minutes/ })
     const proposed = panel.getByRole('radio', { name: /15 minutes/ })
     expect(approved).toBeChecked()
@@ -312,7 +312,7 @@ describe('App', () => {
       removeEventListener: vi.fn(),
     }))
     const app = renderApp(['/demo'])
-    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: 'List view' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -326,7 +326,7 @@ describe('App', () => {
 
     app.unmount()
     renderApp(['/demo#baseline'])
-    expect(screen.getByRole('region', { name: 'Baseline' })).toBeVisible()
+    expect(await screen.findByRole('region', { name: 'Baseline' })).toBeVisible()
   })
 
   it('opens the sample from home and preserves the visitor’s brief', async () => {
@@ -338,7 +338,7 @@ describe('App', () => {
 
     await user.click(screen.getByRole('radio', { name: /15 minutes/ }))
     await user.click(screen.getByRole('link', { name: 'Review and approve the sample change' }))
-    expect(screen.getByRole('radio', { name: /15 minutes/ })).toBeChecked()
+    expect(await screen.findByRole('radio', { name: /15 minutes/ })).toBeChecked()
     expect(screen.getByRole('region', { name: 'Cancellation and waitlist manager' })).toBeVisible()
     expect(screen.getByRole('region', { name: 'Requirements' })).toHaveTextContent('REQ-03 · v1')
     expect(screen.getByRole('region', { name: 'Baseline' })).toHaveTextContent('Sealed')
@@ -970,17 +970,15 @@ describe('App', () => {
     ).toBeVisible()
   })
 
-  it('prefills every public idea from its URL on a fresh visit and reload', async () => {
-    for (const idea of startupIdeas) {
-      const expected = ideaDraft(idea)
-      for (const slug of [idea.slug, idea.legacySlug].filter(Boolean)) {
-        const url = `/start?idea=${slug}`
-        for (let visit = 0; visit < 2; visit += 1) {
-          const view = renderApp([url])
-          expect(await screen.findByLabelText('Project name')).toHaveValue(expected.title)
-          expect(screen.getByLabelText('Project brief')).toHaveValue(expected.brief)
-          view.unmount()
-        }
+  it.each(startupIdeas)('prefills $slug from its URL on a fresh visit and reload', async (idea) => {
+    const expected = ideaDraft(idea)
+    for (const slug of [idea.slug, idea.legacySlug].filter(Boolean)) {
+      const url = `/start?idea=${slug}`
+      for (let visit = 0; visit < 2; visit += 1) {
+        const view = renderApp([url])
+        expect(await screen.findByLabelText('Project name')).toHaveValue(expected.title)
+        expect(screen.getByLabelText('Project brief')).toHaveValue(expected.brief)
+        view.unmount()
       }
     }
   })
@@ -995,10 +993,10 @@ describe('App', () => {
     expect(screen.getByLabelText('Project name')).toHaveValue('Keep this title')
   })
 
-  it('keeps the sample public and requires sign-in for personal maps', () => {
+  it('keeps the sample public and requires sign-in for personal maps', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
     renderApp(['/product#homepage-map'])
-    expect(screen.getByRole('tab', { name: 'Waitlist' })).toBeVisible()
+    expect(await screen.findByRole('tab', { name: 'Waitlist' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -1024,7 +1022,7 @@ describe('App', () => {
       removeEventListener: vi.fn(),
     }))
     renderApp(['/product'])
-    const toggle = screen.getByRole('button', { name: 'List view' })
+    const toggle = await screen.findByRole('button', { name: 'List view' })
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('list', { name: 'Components and tests' })).toBeVisible()
     await user.click(toggle)
@@ -1056,7 +1054,7 @@ describe('App', () => {
     })
     vi.stubGlobal('fetch', fetchApi)
     const view = renderApp(['/product'])
-    await user.click(screen.getByRole('link', { name: 'Sign in to edit your map' }))
+    await user.click(await screen.findByRole('link', { name: 'Sign in to edit your map' }))
     await screen.findByRole('heading', { name: 'Sign in' })
     await user.type(screen.getByLabelText('Email'), email)
     await user.type(screen.getByLabelText('Password'), 'test-password')

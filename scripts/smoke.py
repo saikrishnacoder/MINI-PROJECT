@@ -5,6 +5,7 @@ import json
 import os
 import re
 from base64 import b64encode
+from html.parser import HTMLParser
 from http.cookiejar import CookieJar
 from time import monotonic, sleep
 from urllib.error import HTTPError
@@ -149,10 +150,40 @@ def check_api(browser):
             raise RuntimeError(f"Unexpected API status for {path}")
 
 
+class HomeHero(HTMLParser):
+    """Check the rendered landing page without depending on class order or styling."""
+
+    def __init__(self):
+        super().__init__()
+        self.section_depth = 0
+        self.has_heading = False
+
+    def handle_starttag(self, tag, attrs):
+        fields = dict(attrs)
+        if tag == "section" and (
+            self.section_depth or "trace-hero" in (fields.get("class") or "").split()
+        ):
+            self.section_depth += 1
+        if self.section_depth and tag == "h1" and fields.get("id") == "experience-title":
+            self.has_heading = True
+
+    def handle_endtag(self, tag):
+        if tag == "section" and self.section_depth:
+            self.section_depth -= 1
+
+
+def check_homepage(html):
+    hero = HomeHero()
+    hero.feed(html)
+    hero.close()
+    if not hero.has_heading:
+        raise AssertionError("/: missing Tenor hero or its main heading")
+
+
 def public_links(browser):
     check_api(browser)
+    check_homepage(browser.request("/", step="/"))
     sections = {
-        "/": 'class="trace-hero"',
         "/demo": "Try a change",
         "/product": "Tenor",
         "/start": "Project name",
@@ -161,6 +192,7 @@ def public_links(browser):
         "/funding": "Find funding for your startup",
         "/login": "Sign in",
         "/register": "Create an account",
+        "/account": "Account and privacy",
         "/privacy": "Privacy",
     }
     for path, marker in sections.items():
@@ -182,7 +214,7 @@ def public_links(browser):
     missing = browser.request("/missing-smoke-page", status=404, step="branded 404")
     assert "Tenor" in missing and "Page not found" in missing
     print(
-        f"Public smoke passed: {len(sections)} routes, 5 funding links, "
+        f"Public smoke passed: {len(sections) + 1} routes, 5 funding links, "
         f"{len(paths)} idea links, branded HTTP 404"
     )
 
