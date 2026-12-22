@@ -27,7 +27,7 @@ Tenor also runs rule-based quality checks. Code follows saved links to calculate
 - **Test change impact.** Add a case in [backend tests](backend/tests) where a requirement changes after approval or lacks a test link. Show the expected affected components and coverage gaps, and check that earlier baselines stay intact.
 - **Make the workspace easier to navigate.** Try the demo using a keyboard, a narrow screen or reduced motion. Report the route, steps and expected behavior. Include a [frontend regression test](frontend/src/pages/HomePage.test.jsx) with a fix.
 
-Start with a [reproducible issue](https://github.com/saikrishnacoder/MINI-PROJECT/issues) or a focused pull request. Include the [checks you ran](#testing-and-linting). Keep client briefs, credentials and private provider responses out of reports. The project’s [license](#licence) is still undecided.
+Start with a [reproducible issue](https://github.com/saikrishnacoder/MINI-PROJECT/issues) or a focused pull request. Include the [checks you ran](#testing-and-linting). Keep client briefs, credentials and private provider responses out of reports. Tenor is available under the [MIT License](LICENSE).
 
 ## Feature reference
 
@@ -528,6 +528,6 @@ and the API client in `frontend/src/api/client.js`. The project architecture
 map uses the reviewed revision for components and links and keeps layout positions
 in the browser. The map at `/product` can also be saved to an account.
 
-## Licence
+## License
 
-Not yet decided.
+Tenor is licensed under the [MIT License](LICENSE). You may use, modify and distribute Tenor, including for commercial purposes. Include the copyright and permission notices in all copies or substantial portions of the software.
