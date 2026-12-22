@@ -86,7 +86,7 @@ describe('api client', () => {
 
     await expect(api.get('/projects')).rejects.toMatchObject({
       status: 0,
-      message: 'Could not reach the API. Is the server running?',
+      message: 'Could not reach Tenor. Check your connection and try again.',
     })
   })
 
@@ -134,6 +134,52 @@ describe('api client', () => {
       await vi.advanceTimersByTimeAsync(30000)
       await result
       expect(fetch).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('reports the server wait time and a short support ID without replaying writes', async () => {
+    const ref = '7b9a54fbce621aadee235a67feff9631'
+    fetch.mockResolvedValueOnce(
+      Response.json(
+        { detail: 'Service temporarily unavailable.' },
+        {
+          status: 503,
+          headers: { 'Retry-After': '12', 'X-Request-ID': ref },
+        },
+      ),
+    )
+    await expect(api.post('/auth/session', {})).rejects.toMatchObject({
+      status: 503,
+      retryAfter: 12,
+      requestId: ref,
+      message: 'Service temporarily unavailable. Try again in 12 seconds. Support ID 7b9a54fbce62.',
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores invalid request IDs and honours HTTP date retry delays', async () => {
+    const now = Date.parse('2030-01-01T00:00:00Z')
+    vi.useFakeTimers({ now })
+    try {
+      fetch.mockResolvedValueOnce(
+        Response.json(
+          { detail: 'Too many requests.' },
+          {
+            status: 429,
+            headers: {
+              'Retry-After': new Date(now + 7000).toUTCString(),
+              'X-Request-ID': 'untrusted',
+            },
+          },
+        ),
+      )
+      await expect(api.get('/projects')).rejects.toMatchObject({
+        requestId: null,
+        retryAfter: 7,
+        message: 'Too many requests. Try again in 7 seconds.',
+      })
     } finally {
       vi.useRealTimers()
     }

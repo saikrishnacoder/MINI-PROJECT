@@ -2,6 +2,23 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 let sessionEmail = null
 let sessionVersion = 0
 const listeners = new Set()
+let sessionChannel
+
+// The cookie is shared by all tabs. Never send account data or session tokens.
+export function watchSessionChanges(onChange) {
+  if (typeof window.BroadcastChannel !== 'function') return
+  try {
+    sessionChannel = new window.BroadcastChannel('tenor-session')
+  } catch {
+    // Some privacy settings disable cross-tab communication.
+    return
+  }
+  sessionChannel.onmessage = ({ data }) => {
+    if (data !== 'session-changed') return
+    clearSession()
+    onChange()
+  }
+}
 
 export function subscribeSession(listener) {
   listeners.add(listener)
@@ -22,6 +39,14 @@ try {
   // Browser authentication uses cookies independently of local storage.
 }
 
+function parseDelay(header) {
+  if (!header) return null
+  const seconds = /^\d+$/.test(header)
+    ? Number(header)
+    : Math.ceil((Date.parse(header) - Date.now()) / 1000)
+  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null
+}
+
 /**
  * An HTTP error from the API, carrying the status code and the server message.
  */
@@ -30,9 +55,19 @@ export class ApiError extends Error {
    * @param {string} message
    * @param {number} status
    * @param {unknown} [payload]
+   * @param {Response} [response]
    */
-  constructor(message, status, payload) {
+  constructor(message, status, payload, response = undefined) {
+    const requestId = response?.headers.get('x-request-id')
+    const reference = /^[a-f0-9]{32}$/.test(requestId ?? '') ? requestId : null
+    const retryAfter = parseDelay(response?.headers.get('retry-after'))
+    if (retryAfter && (status === 429 || status === 503)) {
+      message += ` Try again in ${retryAfter} ${retryAfter === 1 ? 'second' : 'seconds'}.`
+    }
+    if (reference && status >= 500) message += ` Support ID ${reference.slice(0, 12)}.`
     super(message)
+    this.requestId = reference
+    this.retryAfter = retryAfter
     this.name = 'ApiError'
     this.status = status
     this.payload = payload
@@ -145,7 +180,12 @@ async function sendRequest(path, { method, body, auth, signal }) {
     })
   } catch {
     if (signal?.aborted) throw signal.reason
-    throw new ApiError('Could not reach the API. Is the server running?', 0)
+    throw new ApiError(
+      method === 'GET'
+        ? 'Could not reach Tenor. Check your connection and try again.'
+        : 'The connection was interrupted. Check whether your changes were saved before retrying.',
+      0,
+    )
   }
 
   const contentType = response.headers.get('content-type') ?? ''
@@ -163,9 +203,12 @@ async function sendRequest(path, { method, body, auth, signal }) {
   if (!response.ok) {
     if (auth && response.status === 401 && getSessionEmail() && getSessionVersion() === version)
       clearSession()
-    throw new ApiError(errorMessage(payload), response.status, payload)
+    throw new ApiError(errorMessage(payload), response.status, payload, response)
   }
 
+  if (path === '/auth/session' && (method === 'POST' || method === 'DELETE')) {
+    sessionChannel?.postMessage('session-changed')
+  }
   return payload
 }
 

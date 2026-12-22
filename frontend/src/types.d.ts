@@ -21,6 +21,8 @@ declare module '@tanstack/react-query' {
   interface Register {
     defaultError: Error & {
       status?: number
+      requestId?: string | null
+      retryAfter?: number | null
       payload?: { detail?: { reasons?: ApiModels['BaselineBlocker'][] } }
     }
   }

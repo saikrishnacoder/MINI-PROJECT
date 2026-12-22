@@ -1,3 +1,4 @@
+import ConnectionNotice from './components/ConnectionNotice.jsx'
 import UnsavedChanges from './components/UnsavedChanges.jsx'
 import AppRoutes from './routes/AppRoutes.jsx'
 import RouteMetadata from './routes/RouteMetadata.jsx'
@@ -22,6 +23,7 @@ export default function App() {
       >
         Skip to content
       </a>
+      <ConnectionNotice />
       <RouteMetadata />
       <UnsavedChanges>
         <AppRoutes />

@@ -56,18 +56,21 @@ export default function PrivacyPage() {
         </p>
         <h2>Request limits</h2>
         <p>
-          To limit design requests, Tenor stores a coded identifier derived from your IP address and
-          recent request times in its database. The limit uses a rolling one-minute window. Expired
-          entries are cleared during routine cleanup. The quota record does not contain your name or
-          brief.
+          Tenor limits sign-in and registration attempts, design requests, prototype access and
+          feedback, and map updates. Each limit uses a separate coded identifier derived from your
+          IP address and request times from the last minute. The database removes expired records
+          during routine cleanup. If Upstash handles design limits, it receives a coded identifier
+          and expires it automatically. Quota records contain no names, passwords or project text.
         </p>
         <h2>Service logs</h2>
         <p>
-          Vercel processes request details such as IP address, time and route. If analytics are
-          enabled, Tenor logs named events such as a trial view or project creation without
-          including the brief in those events. Observed pilot sessions use a random run code to link
-          milestones, without sending project or account identifiers in those events. Log retention
-          depends on the hosting and logging settings.
+          A random request ID helps support find slow or failed requests. You can share the support
+          ID shown with an error without sending your project text. Vercel processes request details
+          such as IP address, time and route. If analytics are enabled, Tenor logs named events such
+          as a trial view or project creation without including the brief in those events. Observed
+          pilot sessions use a random run code to link milestones, without sending project or
+          account identifiers in those events. Log retention depends on the hosting and logging
+          settings.
         </p>
         <h2>How to request deletion</h2>
         <p>
