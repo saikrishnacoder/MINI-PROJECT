@@ -11,6 +11,8 @@ BASE = "postgresql://user@localhost/tenor"
     [
         BASE,
         "postgresql://user@localhost/production",
+        "postgresql://user@localhost/postgres",
+        "postgresql://user@localhost/" + "x" * 59 + "_test",
         "postgresql://user@remote.invalid/tenor_test",
         "postgresql://user@localhost/tenor_test?dbname=tenor",
         "postgresql://user@localhost/tenor_test?options=-csearch_path=public",
