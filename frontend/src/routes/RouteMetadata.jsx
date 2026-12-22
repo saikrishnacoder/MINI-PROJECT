@@ -63,7 +63,8 @@ export default function RouteMetadata() {
   const focusPath = useRef(pathname)
 
   useScrollEffect(() => {
-    if (pathname === focusPath.current) return
+    const returningHome = pathname === '/' && !hash && navigation !== 'POP'
+    if (pathname === focusPath.current && !returningHome) return
     focusPath.current = pathname
     if (hash) return
 

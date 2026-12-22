@@ -152,7 +152,7 @@ def check_api(browser):
 def public_links(browser):
     check_api(browser)
     sections = {
-        "/": "Tenor",
+        "/": 'class="trace-hero"',
         "/demo": "Try a change",
         "/product": "Tenor",
         "/start": "Project name",

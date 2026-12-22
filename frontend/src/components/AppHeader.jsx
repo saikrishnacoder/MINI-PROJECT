@@ -48,6 +48,7 @@ export default function AppHeader({ context }) {
       <div className="app-bar-user">
         {email ? (
           <>
+            <Link to="/">Home</Link>
             <Link to={homeMap}>My map</Link>
             <span className="app-bar-email" title={email}>
               {email}

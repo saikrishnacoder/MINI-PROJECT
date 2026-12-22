@@ -145,6 +145,15 @@ describe('App', () => {
     expect(accept).toHaveBeenCalledWith({ code })
   })
 
+  it('returns from a shared prototype to the redesigned homepage', async () => {
+    const user = userEvent.setup()
+    renderApp(['/shared-prototype'])
+    const home = await screen.findByRole('link', { name: 'Tenor home' })
+    expect(home).toHaveAttribute('href', '/')
+    await user.click(home)
+    expect(await screen.findByRole('heading', { name: 'Know what changes.' })).toBeVisible()
+  })
+
   it('shows the sign-in page at /login', () => {
     renderApp(['/login'])
 

@@ -1,16 +1,35 @@
 # Tenor
 
-Requirements governance and change-impact workspace for small software projects.
+Tenor helps small software teams answer **“If we change this requirement, what do we need to update and retest?”** Teams turn a client brief into requirements, approve a version of the scope, and link it to components and tests. Each change request preserves the impact report and the reviewer’s decision.
 
-## Overview
+[Try the demo](https://tenor-mini-project.vercel.app/demo?hold=15) without an account. A client wants to shorten a waitlist offer from 30 minutes to 15. Follow the links from that requirement to the booking portal, waitlist service and offer store, then see which tests cover expiry and duplicate confirmations.
 
-Tenor turns an informal client request into audited requirements, freezes what was
-approved as a baseline, links requirements to architecture and tests, and shows what a
-change affects before anyone approves it. AI suggests; deterministic code calculates and
-records; humans approve.
+## What uses AI?
 
-The current workflow takes a brief through intake, requirements review, a sealed
-baseline, reviewed architecture, and controlled changes to the approved scope.
+| Feature | What happens |
+| --- | --- |
+| **Draft my design** on `/start` | Gemini uses the project name and brief to propose a system overview, components and a workflow. You can edit the draft before saving it. |
+| **Intake** | A configured model proposes requirements and open questions. Tenor checks quoted evidence against the source brief before reviewers decide what to adopt. |
+| **Audit** | A model can flag ambiguous or hard-to-test wording, suggest a rewrite for one requirement version, and identify missing non-functional requirements across a project. Reviewers decide which findings to act on. |
+| **Project ideas** | A model suggests follow-on projects based on existing requirements and clarifications. The public [Startup ideas](https://tenor-mini-project.vercel.app/ideas) catalog and guest demo use curated examples. |
+
+Tenor also runs rule-based quality checks. Code follows saved links to calculate change impact, checks release blockers and records approvals. People approve scope and sign off releases. Missing links can leave gaps in the report.
+
+## What can I run locally?
+
+- **Frontend only** — With Node.js 22.13+ and npm, run `cd frontend`, `npm ci` and `npm run dev`. Open [the local demo](http://localhost:5173/demo) to try the waitlist change or browse [Startup ideas](http://localhost:5173/ideas).
+- **Full workspace without API keys** — [Start FastAPI, PostgreSQL and the frontend](#running-locally). Choose **Write requirements manually** on `/start`, create a local account and follow the [Salon Booking walkthrough](#project-walkthrough). You can review requirements, seal a baseline, link tests, analyze changes and record decisions. The default `LLM_PROVIDER=fake` simulates provider calls with rules and fixtures. It runs no language model and returns no project-wide audit suggestions.
+- **Live AI** — [Configure Gemini or Groq](#environment-variables) for workspace suggestions. **Draft my design** specifically requires Gemini. Live calls send relevant project text to the provider and may incur charges. Use synthetic or approved data and keep keys on the backend.
+
+## How to contribute
+
+- **Improve audit accuracy.** Add a synthetic brief and [matching labels](eval/gold.schema.json) to the [example corpus](eval/examples). Pair a real ambiguity with similar wording that should pass. Run [the evaluation](#evaluation) and report both false positives and missed defects. The 20 bundled briefs share a template. We especially need independently reviewed examples from other domains.
+- **Test change impact.** Add a case in [backend tests](backend/tests) where a requirement changes after approval or lacks a test link. Show the expected affected components and coverage gaps, and check that earlier baselines stay intact.
+- **Make the workspace easier to navigate.** Try the demo using a keyboard, a narrow screen or reduced motion. Report the route, steps and expected behavior. Include a [frontend regression test](frontend/src/pages/HomePage.test.jsx) with a fix.
+
+Start with a [reproducible issue](https://github.com/saikrishnacoder/MINI-PROJECT/issues) or a focused pull request. Include the [checks you ran](#testing-and-linting). Keep client briefs, credentials and private provider responses out of reports. The project’s [license](#licence) is still undecided.
+
+## Feature reference
 
 - **Auth** provides registration, login, and authenticated project access.
 - **Projects** provides project creation, membership-scoped reads, and role-checked edits.
@@ -80,8 +99,7 @@ make web
 
 Open [the API health check](http://localhost:8000/api/v1/health) and confirm
 `{"status":"ok","service":"tenor-api"}`. Open [the web app](http://localhost:5173/)
-and create a local account to exercise the database. The default AI provider runs
-offline. No provider key is needed.
+and create a local account to exercise the database. The default workspace uses a simulated provider. No key is needed for the manual walkthrough.
 
 `make setup` installs the locked dependencies, copies `backend/.env.example` if
 `backend/.env` is absent, waits for the Compose database on port 5432, then runs
@@ -126,11 +144,12 @@ npm.cmd run dev
 Open [Tenor locally](http://localhost:5173/) to watch a change-impact trace and try
 a sample project. The guest demo at `/demo` opens with approved requirements, a
 sealed baseline, and an impact report for shortening a waitlist offer.
-Use **Write a brief** to open `/start` and draft a system overview,
-proposed components, and a clickable workflow based on actions in your brief.
-You can add scope notes before signing in.
-The private project opens the saved design in Overview and the reviewed brief is
-ready in Intake. Private projects use the `/api` proxy to the local backend.
+Open [the brief form](http://localhost:5173/start) and choose **Write requirements manually**
+for the [key-free walkthrough](#project-walkthrough). Private projects use the `/api`
+proxy to the local backend. Once you save a project, its brief is available in Intake.
+
+With Gemini configured, choose **Draft my design** to review a proposed system overview,
+components and workflow before signing in. The saved design appears in Overview.
 
 Use **Edit design and workflow** in the trial to revise the design and reorder
 its steps. In Overview, **Draft requirements from design** creates editable
@@ -146,10 +165,12 @@ with the `fake` provider uses deterministic review-based rules.
 
 ## Project walkthrough
 
-1. Start a **Salon Booking** project with a brief that covers online appointments,
-   deposits, and staff availability. Try the brief review, then sign in or register
-   to create the project.
-   The example environment uses the deterministic fake provider and needs no API key.
+1. With the default `fake` provider, open [the brief form](http://localhost:5173/start),
+   name the project **Salon Booking** and paste the following brief. Choose
+   **Write requirements manually**, then sign in or register to save the project.
+
+   > Customers must be able to book appointments online. Customers must pay a deposit before confirmation. Staff must be able to block unavailable slots. What percentage should the deposit be?
+
 2. In **Intake**, review the saved brief and choose **Extract candidates**.
    Accept the three requirement candidates. In **Clarifications**, link the deposit
    question to the deposit requirement and resolve it with “Use a 20% deposit.”

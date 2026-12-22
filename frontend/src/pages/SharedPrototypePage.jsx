@@ -90,7 +90,7 @@ export default function SharedPrototypePage() {
   return (
     <div className="shared-prototype-page">
       <main id="main-content" className="section-stack" tabIndex={-1}>
-        <TenorBrand to="/product" />
+        <TenorBrand />
         <PageHeader
           title="Shared prototype"
           description="Try the flow and leave feedback on the screen you’re testing."
