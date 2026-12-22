@@ -357,6 +357,15 @@ homepage views and successful project creations in `tenor_engagement` log entrie
 
 ### Deployed smoke tests
 
+Pushes to `codex/smtp-staging` and `codex/integrated-release-20261221` run
+the isolated staging smoke test on a GitHub-hosted runner. Vercel deployments
+are disabled for both branches. To rerun the same revision, dispatch
+**Deployed smoke tests** from the corresponding branch
+with the staging workflow enabled. Each run builds the frontend, migrates a
+fresh PostgreSQL database, serves the app over loopback HTTPS, provisions three
+synthetic users, and captures SMTP in Mailpit. The runner discards the database,
+accounts, and inbox when the job finishes.
+
 `python scripts/smoke.py https://tenor-mini-project.vercel.app` reads the live
 public pages, every idea deep link in prerendered HTML, and the branded HTTP 404.
 GitHub Actions runs it when a production deployment reports success.

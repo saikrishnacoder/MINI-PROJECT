@@ -2,7 +2,7 @@ name: Deployed smoke tests
 
 on:
   push:
-    branches: [codex/integrated-release-20261221]
+    branches: [codex/integrated-release-20261221, codex/smtp-staging]
   deployment_status:
   workflow_dispatch:
     inputs:
@@ -59,7 +59,10 @@ jobs:
           python3 scripts/smoke.py "$SMOKE_STAGING_URL" --workflow --require-smtp
 
   isolated-staging:
-    if: github.ref == 'refs/heads/codex/integrated-release-20261221' && (github.event_name == 'push' || inputs.staging_workflow)
+    if: >-
+      (github.ref == 'refs/heads/codex/integrated-release-20261221' ||
+      github.ref == 'refs/heads/codex/smtp-staging') &&
+      (github.event_name == 'push' || inputs.staging_workflow)
     runs-on: ubuntu-latest
     timeout-minutes: 12
     environment: staging
