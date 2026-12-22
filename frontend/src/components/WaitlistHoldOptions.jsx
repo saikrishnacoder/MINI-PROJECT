@@ -21,8 +21,7 @@ export default function WaitlistHoldOptions({ shortened, onChange, children = un
                 checked={shortened === isProposed}
                 onChange={() => onChange(isProposed)}
               />
-              <strong>{minutes} minutes</strong>
-              <span>{isProposed ? 'Proposed' : 'Approved'}</span>
+              <strong>{minutes} minutes</strong> <span>{isProposed ? 'Proposed' : 'Approved'}</span>
             </label>
           )
         })}
