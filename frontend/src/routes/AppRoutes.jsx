@@ -6,6 +6,7 @@ import useProject from '../hooks/useProject.js'
 
 import { sessionQuery, useSessionEmail } from '../hooks/useSession.js'
 import ErrorScreen from '../components/ErrorScreen.jsx'
+import PageTransition from '../components/PageTransition.jsx'
 import { demoProjectPath } from '../lib/demoProject.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import { projectStartPath } from '../lib/projectStart.js'
@@ -16,6 +17,7 @@ import NotFoundPage from '../pages/NotFoundPage.jsx'
 import ProductPage from '../pages/ProductPage.jsx'
 import RegisterPage from '../pages/RegisterPage.jsx'
 
+const AccountPage = lazy(() => import('../pages/AccountPage.jsx'))
 const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.jsx'))
 const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
 const JoinProjectPage = lazy(() => import('../pages/JoinProjectPage.jsx'))
@@ -34,6 +36,7 @@ const SharedPrototypePage = lazy(() => import('../pages/SharedPrototypePage.jsx'
 const WORKSPACE_PAGES = {
   overview: lazy(() => import('../pages/ProjectOverviewPage.jsx')),
   ideas: ProjectIdeasPage,
+  insights: lazy(() => import('../pages/ProjectInsightsPage.jsx')),
   intake: lazy(() => import('../pages/IntakePage.jsx')),
   team: ProjectTeamPage,
   requirements: lazy(() => import('../pages/RequirementsPage.jsx')),
@@ -128,109 +131,121 @@ function ProjectWorkspaceEntry() {
  */
 export default function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/" element={<HomeEntry />} />
-      <Route path={demoProjectPath} element={<DemoProjectPage />} />
-      <Route path="/product" element={<ProductPage />} />
-      <Route
-        path="/ideas"
-        element={
-          <Suspense fallback={<PendingPage label="Loading ideas…" />}>
-            <IdeaLibraryPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/ideas/:slug"
-        element={
-          <Suspense fallback={<PendingPage label="Loading idea…" />}>
-            <IdeaDetailPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/funding"
-        element={
-          <Suspense fallback={<PendingPage label="Loading the funding guide…" />}>
-            <FundingPage />
-          </Suspense>
-        }
-      />
-      <Route path="/privacy" element={<PrivacyPage />} />
-      <Route
-        path={projectStartPath}
-        element={
-          <Suspense fallback={<PendingPage label="Loading your brief…" />}>
-            <ProjectStartPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/trial"
-        element={
-          <Suspense fallback={<PendingPage label="Loading your brief…" />}>
-            <ProjectTrialPage />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/shared-prototype"
-        element={
-          <Suspense fallback={<PendingPage />}>
-            <SharedPrototypePage />
-          </Suspense>
-        }
-      />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route
-        path="/join"
-        element={
-          <RequireAuth>
-            <Suspense fallback={<PendingPage />}>
-              <JoinProjectPage />
+    <PageTransition>
+      <Routes>
+        <Route path="/" element={<HomeEntry />} />
+        <Route path={demoProjectPath} element={<DemoProjectPage />} />
+        <Route path="/product" element={<ProductPage />} />
+        <Route
+          path="/ideas"
+          element={
+            <Suspense fallback={<PendingPage label="Loading ideas…" />}>
+              <IdeaLibraryPage />
             </Suspense>
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/projects"
-        element={
-          <RequireAuth>
-            <Suspense fallback={<PendingPage />}>
-              <ProjectsPage />
+          }
+        />
+        <Route
+          path="/ideas/:slug"
+          element={
+            <Suspense fallback={<PendingPage label="Loading idea…" />}>
+              <IdeaDetailPage />
             </Suspense>
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/projects/:projectId"
-        element={
-          <RequireAuth>
-            <Suspense fallback={<PendingPage />}>
-              <ProjectLayout />
+          }
+        />
+        <Route
+          path="/funding"
+          element={
+            <Suspense fallback={<PendingPage label="Loading the funding guide…" />}>
+              <FundingPage />
             </Suspense>
-          </RequireAuth>
-        }
-      >
-        <Route index element={<ProjectWorkspaceEntry />} />
-        <Route path="ai-suggestions" element={<Navigate to="../intake" replace />} />
-        {PROJECT_SECTIONS.map((section) => {
-          const Page = WORKSPACE_PAGES[section.slug]
-          return (
-            <Route
-              key={section.slug}
-              path={section.slug}
-              element={
-                <Suspense fallback={<PendingPage nested />}>
-                  <Page />
-                </Suspense>
-              }
-            />
-          )
-        })}
-      </Route>
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+          }
+        />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route
+          path={projectStartPath}
+          element={
+            <Suspense fallback={<PendingPage label="Loading your brief…" />}>
+              <ProjectStartPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/trial"
+          element={
+            <Suspense fallback={<PendingPage label="Loading your brief…" />}>
+              <ProjectTrialPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/shared-prototype"
+          element={
+            <Suspense fallback={<PendingPage />}>
+              <SharedPrototypePage />
+            </Suspense>
+          }
+        />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/join"
+          element={
+            <RequireAuth>
+              <Suspense fallback={<PendingPage />}>
+                <JoinProjectPage />
+              </Suspense>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/projects"
+          element={
+            <RequireAuth>
+              <Suspense fallback={<PendingPage />}>
+                <ProjectsPage />
+              </Suspense>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/account"
+          element={
+            <RequireAuth>
+              <Suspense fallback={<PendingPage label="Loading account…" />}>
+                <AccountPage />
+              </Suspense>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/projects/:projectId"
+          element={
+            <RequireAuth>
+              <Suspense fallback={<PendingPage />}>
+                <ProjectLayout />
+              </Suspense>
+            </RequireAuth>
+          }
+        >
+          <Route index element={<ProjectWorkspaceEntry />} />
+          <Route path="ai-suggestions" element={<Navigate to="../intake" replace />} />
+          {PROJECT_SECTIONS.map((section) => {
+            const Page = WORKSPACE_PAGES[section.slug]
+            return (
+              <Route
+                key={section.slug}
+                path={section.slug}
+                element={
+                  <Suspense fallback={<PendingPage nested />}>
+                    <Page />
+                  </Suspense>
+                }
+              />
+            )
+          })}
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </PageTransition>
   )
 }

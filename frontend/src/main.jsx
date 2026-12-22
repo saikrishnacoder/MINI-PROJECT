@@ -8,6 +8,7 @@ import { watchSessionChanges } from './api/client.js'
 import RouteError from './components/RouteError.jsx'
 import BriefSession from './components/BriefSession.jsx'
 import { queryClient } from './lib/queryClient.js'
+import { installErrorTracking } from './lib/errorLog.js'
 import '@fontsource-variable/manrope/wght.css'
 import '@fontsource-variable/space-grotesk/wght.css'
 import './styles/tokens.css'
@@ -16,8 +17,10 @@ import './styles/layout.css'
 import './styles/tables.css'
 import './styles/forms.css'
 import './styles/ui.css'
+import './styles/workspace.css'
 
 watchSessionChanges(() => queryClient.clear())
+installErrorTracking()
 
 const root = document.getElementById('root')
 const router = createBrowserRouter([

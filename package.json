@@ -1,0 +1,8 @@
+{
+  "name": "tenor",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix frontend run test:run",
+    "bench": "npm --prefix frontend run test:run"
+  }
+}

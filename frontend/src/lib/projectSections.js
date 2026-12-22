@@ -11,6 +11,12 @@ export const PROJECT_SECTIONS = [
     description: 'The project brief and the draft design saved from the trial.',
   },
   {
+    slug: 'insights',
+    label: 'Insights',
+    title: 'Insights',
+    description: 'Project health, notifications, activity and shareable reports.',
+  },
+  {
     slug: 'intake',
     label: 'Intake',
     title: 'Intake',

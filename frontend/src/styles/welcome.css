@@ -1,16 +1,20 @@
 .studio {
   --studio-bg: var(--bg);
   --studio-panel: var(--surface);
-  --studio-ink: var(--public-white);
+  --studio-ink: var(--text);
   --studio-muted: var(--muted);
   --studio-line: var(--border);
-  --studio-accent: var(--public-gold);
-  --focus: var(--public-gold);
+  --studio-accent: var(--accent);
+  --focus: var(--accent);
   min-height: 100vh;
   background: var(--studio-bg);
   color: var(--studio-ink);
   color-scheme: dark;
   font-family: var(--font-text);
+}
+
+:root[data-theme='light'] .studio {
+  color-scheme: light;
 }
 
 .studio-wrap {

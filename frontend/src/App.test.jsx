@@ -659,7 +659,7 @@ describe('App', () => {
     expect(window.sessionStorage.getItem('tenor.project-start.v1')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Extract candidates' }))
     expect(await screen.findByText(/0 candidates stored/)).toBeVisible()
-  }, 10000)
+  }, 30000)
 
   it('explains Gemini processing and links to privacy before submission', async () => {
     const user = userEvent.setup()

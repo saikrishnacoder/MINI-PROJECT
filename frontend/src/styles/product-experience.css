@@ -18,7 +18,7 @@
 .product-experience {
   --experience-bg: var(--bg);
   --experience-end: var(--surface-hover);
-  --experience-text: var(--public-white);
+  --experience-text: var(--text);
   --experience-muted: var(--muted);
   --experience-panel: var(--surface);
   --experience-line: var(--border);
@@ -41,6 +41,13 @@
   background: var(--experience-bg);
   color-scheme: dark;
   font-family: 'Bricolage Grotesque Variable', var(--font-text);
+}
+
+:root[data-theme='light'] .product-experience:not(.home-experience) {
+  --experience-wire: rgb(154 104 23 / 34%);
+  --experience-edge: rgb(154 104 23 / 48%);
+  --experience-label-bg: rgb(255 250 242 / 94%);
+  color-scheme: light;
 }
 
 .product-experience :where(a:not(.experience-action, .button, .ui-button)) {

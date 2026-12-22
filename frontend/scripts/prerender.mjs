@@ -85,6 +85,7 @@ async function writePage(path, content) {
 env.NODE_ENV = 'production'
 const server = await createServer({
   mode: 'production',
+  cacheDir: 'node_modules/.vite-prerender',
   server: { middlewareMode: true, watch: null, ws: false },
   optimizeDeps: { noDiscovery: true, include: [] },
   resolve: { alias: { 'react-router-dom': 'react-router' } },

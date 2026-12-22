@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import useProject from '../hooks/useProject.js'
 
 import { api } from '../api/client.js'
+import IntegrationsPanel from '../components/IntegrationsPanel.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 
 export default function ProjectSettingsPage() {
@@ -51,6 +52,7 @@ export default function ProjectSettingsPage() {
         {save.isSuccess && <p role="status">AI assistance setting saved.</p>}
         {save.isError && <p role="alert">{save.error.message}</p>}
       </section>
+      <IntegrationsPanel projectId={project.id} />
     </div>
   )
 }

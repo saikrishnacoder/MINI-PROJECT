@@ -8,6 +8,7 @@ import {
   readMapPositions,
 } from '../lib/architecture.js'
 import { guestLayoutKey, loadGuestMap, saveGuestPositions } from '../lib/guestMap.js'
+import ArchitectureCanvas from './ArchitectureCanvas.jsx'
 import FormField from './FormField.jsx'
 import { Button } from './ui/Button.jsx'
 
@@ -81,6 +82,14 @@ export default function ArchitectureMap({
           </Button>
         )}
       </div>
+      <ArchitectureCanvas
+        model={model}
+        positions={positions}
+        selected={selected}
+        onSelect={select}
+        onMove={move}
+        onReset={() => savePositions({})}
+      />
       {open && (
         <div className="architecture-map" id={`${instance}-map`}>
           <Suspense

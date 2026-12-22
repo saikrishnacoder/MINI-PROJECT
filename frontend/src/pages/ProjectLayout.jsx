@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useMatch, useParams, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
+import CopilotPanel from '../components/CopilotPanel.jsx'
 import PageState from '../components/PageState.jsx'
 import PrototypeSetupSteps from '../components/PrototypeSetupSteps.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
@@ -27,6 +28,7 @@ export default function ProjectLayout() {
   const nav = useRef(null)
   const { projectId } = useParams()
   const [search] = useSearchParams()
+  const [copilotOpen, setCopilotOpen] = useState(false)
 
   const projectQuery = useQuery({
     queryKey: ['project', projectId],
@@ -71,7 +73,11 @@ export default function ProjectLayout() {
       </aside>
 
       <div className="app-main">
-        <AppHeader context={project?.title ?? 'Project'} />
+        <AppHeader
+          context={project?.title ?? 'Project'}
+          projectRole={project?.role}
+          onOpenCopilot={project ? () => setCopilotOpen(true) : undefined}
+        />
 
         {projectQuery.isLoading ? (
           <main className="page" id="main-content" tabIndex={-1}>
@@ -172,6 +178,9 @@ export default function ProjectLayout() {
           </div>
         )}
       </div>
+      {copilotOpen && project && (
+        <CopilotPanel project={project} onClose={() => setCopilotOpen(false)} />
+      )}
     </div>
   )
 }

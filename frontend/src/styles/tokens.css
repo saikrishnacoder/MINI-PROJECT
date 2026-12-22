@@ -37,6 +37,9 @@
 
   --radius-sm: 3px;
   --radius: 7px;
+  --radius-lg: 14px;
+  --shadow-1: 0 18px 42px rgb(0 0 0 / 0.34);
+  --shadow-2: 0 8px 22px rgb(0 0 0 / 0.22);
 
   --nav-width: 220px;
   --panel-width: 320px;
@@ -60,4 +63,32 @@
   --warn-border: #a98242;
   --ok: var(--public-white);
   --focus: var(--public-gold);
+}
+
+:root[data-theme='light'] {
+  --map-component: #17140f;
+  --map-test: #17140f;
+  color-scheme: light;
+  accent-color: #8a6414;
+
+  --bg: #f7f3ea;
+  --surface: #fffdf8;
+  --surface-muted: #eee8db;
+  --surface-hover: #e6dfd0;
+  --text: #17140f;
+  --muted: #575044;
+  --border: #d4caba;
+  --border-strong: #7c7260;
+  --accent: #8a6414;
+  --accent-hover: #6d4e0b;
+  --accent-soft: #f3e4bd;
+  --accent-pressed: #5a4008;
+  --danger: #9b2c19;
+  --danger-soft: #f7ddd4;
+  --warn: #7a5200;
+  --warn-border: #b58a3d;
+  --ok: #1e5c36;
+  --focus: #8a6414;
+  --shadow-1: 0 18px 42px rgb(23 20 15 / 0.12);
+  --shadow-2: 0 8px 22px rgb(23 20 15 / 0.08);
 }

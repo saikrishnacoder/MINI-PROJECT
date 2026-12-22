@@ -128,12 +128,12 @@ hr {
   clip-path: inset(50%);
   border-radius: var(--radius);
   background: var(--text);
-  color: var(--public-black);
+  color: var(--bg);
 }
 
 .skip-link:focus {
   clip-path: none;
-  color: var(--public-black);
+  color: var(--bg);
 }
 
 .page-state {

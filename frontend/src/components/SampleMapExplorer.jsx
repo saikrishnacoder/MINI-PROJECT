@@ -127,6 +127,7 @@ function WorkflowPanel({
   tabId,
   rehearsal,
   defaultToList,
+  showRehearsalControls = true,
 }) {
   const [trace, setTrace] = useState({ id: workflow.nodes[0].id, version: 0, automatic: false })
   const [proposed, setProposed] = useState(null)
@@ -253,7 +254,7 @@ function WorkflowPanel({
       onKeyDown={interact}
     >
       <div className="sample-visual">
-        {rehearse && (
+        {rehearse && showRehearsalControls && (
           <WaitlistHoldOptions shortened={shortened} onChange={changeHold}>
             {shortened && (
               <>
@@ -443,7 +444,11 @@ function WorkflowPanel({
   )
 }
 
-export default function SampleMapExplorer({ rehearsal = undefined, preferListOnPhone = false }) {
+export default function SampleMapExplorer({
+  rehearsal = undefined,
+  preferListOnPhone = false,
+  showRehearsalControls = true,
+}) {
   const [index, setIndex] = useState(defaultWorkflowIndex)
   const [playing, setPlaying] = useState(true)
   const phone = useMedia(phoneWidthQuery)
@@ -500,6 +505,7 @@ export default function SampleMapExplorer({ rehearsal = undefined, preferListOnP
         tabId={`${id}-${workflow.slug}`}
         defaultToList={preferListOnPhone && phone}
         rehearsal={workflow.slug === waitlistRehearsal.workflowSlug ? rehearsal : undefined}
+        showRehearsalControls={showRehearsalControls}
       />
     </section>
   )

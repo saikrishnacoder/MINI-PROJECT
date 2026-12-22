@@ -1,6 +1,7 @@
 import ConnectionNotice from './components/ConnectionNotice.jsx'
 import UnsavedChanges from './components/UnsavedChanges.jsx'
 import AppRoutes from './routes/AppRoutes.jsx'
+import { ThemeProvider } from './lib/theme.jsx'
 import RouteMetadata from './routes/RouteMetadata.jsx'
 
 /**
@@ -25,9 +26,11 @@ export default function App() {
       </a>
       <ConnectionNotice />
       <RouteMetadata />
-      <UnsavedChanges>
-        <AppRoutes />
-      </UnsavedChanges>
+      <ThemeProvider>
+        <UnsavedChanges>
+          <AppRoutes />
+        </UnsavedChanges>
+      </ThemeProvider>
     </>
   )
 }

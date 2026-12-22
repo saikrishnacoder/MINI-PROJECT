@@ -1,3 +1,4 @@
+import { dependencyField } from './dependencyField.js'
 import { traceField } from './traceField.js'
 import {
   AdditiveBlending,
@@ -19,10 +20,11 @@ const vertexShader = `
   uniform float density;
   uniform float selected;
   uniform float changed;
+  uniform float live;
   varying vec3 light;
   void main(){
     float t = trace.x;
-    vec3 p = position;
+    vec3 p = position * (1.0 - 0.28*live);
     float wave = sin(t*3.0-clock*0.9);
     float turn = orbit.z + 0.55*sin(0.75*clock + t*2.0) - 0.55*sin(t*2.0);
     float width = 46.0 + 12.0*sin(3.0*t+0.6);
@@ -33,7 +35,7 @@ const vertexShader = `
     p.z += 20.0 * wave;
     float flash = pow(0.5+0.5*cos(t+clock*0.73),22.0);
     float highlight = selected < 0.0 ? 0.0 : pow(0.5+0.5*cos(t-selected),14.0);
-    float strength = (0.94+0.14*wave + flash*(1.5+changed) + highlight*1.7);
+    float strength = (0.94+0.14*wave + flash*(1.5+changed) + highlight*1.7) * (1.0 - 0.9*live);
     vec3 amber = mix(vec3(1.0,0.59,0.21), vec3(1.0,0.87,0.61), smoothstep(-90.0,150.0,p.z));
     light = amber * strength * trace.y;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.0);
@@ -45,6 +47,26 @@ const fragmentShader = `
   void main(){
     float mask=1.0-smoothstep(0.23,0.5,length(gl_PointCoord-0.5));
     gl_FragColor=vec4(light,mask);
+  }
+`
+const networkVertexShader = `
+  attribute vec3 tint;
+  attribute vec3 meta;
+  uniform float clock;
+  uniform float density;
+  uniform float focus;
+  varying vec3 light;
+  void main(){
+    vec3 p = position;
+    float edge = step(2.5, meta.x);
+    p.xy = mix(p.xy * 0.72, p.xy, meta.z * 0.35 + 0.65);
+    p.z += mix(7.0, 3.0, edge) * sin(clock*1.35 + meta.z*6.283);
+    p.y += mix(3.0, 2.0, edge) * cos(clock*1.05 + meta.z*6.283);
+    float weight = focus < -0.5 ? mix(0.74, 0.46, edge) : mix(abs(meta.x-focus) < 0.5 ? 1.0 : 0.16, 0.3, edge);
+    float pulse = 0.68 + 0.32 * sin(clock*(2.4 + edge) + meta.z*12.566);
+    light = tint * weight * (0.52 + meta.y*0.58) * pulse;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    gl_PointSize = max(1.0, density * mix(2.6, 5.2, clamp(meta.y - 1.0, 0.0, 1.0)));
   }
 `
 
@@ -65,6 +87,7 @@ export function mountTrace(host, context, settings, unavailable) {
     density: { value: 1 },
     selected: { value: -1 },
     changed: { value: 0 },
+    live: { value: 0 },
   }
   const material = new ShaderMaterial({
     vertexShader,
@@ -76,12 +99,41 @@ export function mountTrace(host, context, settings, unavailable) {
   })
   const cloud = new Points(geometry, material)
   scene.add(cloud)
+
+  const networkUniforms = {
+    clock: uniforms.clock,
+    density: uniforms.density,
+    focus: { value: -1 },
+  }
+  let networkGeometry = null
+  let networkMaterial = null
+  let network = null
+  if (settings.current.graph) {
+    const field = dependencyField(settings.current.graph)
+    networkGeometry = new BufferGeometry()
+    networkGeometry.setAttribute('position', new BufferAttribute(field.position, 3))
+    networkGeometry.setAttribute('tint', new BufferAttribute(field.tint, 3))
+    networkGeometry.setAttribute('meta', new BufferAttribute(field.meta, 3))
+    networkMaterial = new ShaderMaterial({
+      vertexShader: networkVertexShader,
+      fragmentShader,
+      uniforms: networkUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+    })
+    network = new Points(networkGeometry, networkMaterial)
+    network.visible = false
+    scene.add(network)
+  }
+
   host.append(canvas)
   let x = 0,
     y = 0,
     frame = 0,
     last = 0,
-    visible = false
+    visible = false,
+    blend = 0
   const render = () => {
     uniforms.selected.value = settings.current.selected
     uniforms.changed.value = Number(settings.current.changed)
@@ -93,9 +145,18 @@ export function mountTrace(host, context, settings, unavailable) {
     const elapsed = Math.min((time - last) / 1000, 0.08)
     last = time
     uniforms.clock.value += elapsed * (settings.current.changed ? 1.55 : 1)
+    const target = settings.current.live ? 1 : 0
+    blend += (target - blend) * (1 - Math.exp(-elapsed * 5.2))
+    if (Math.abs(target - blend) < 0.001) blend = target
+    uniforms.live.value = blend
+    networkUniforms.focus.value = settings.current.live ? settings.current.focus : -1
+    if (network) network.visible = blend > 0.01
     cloud.rotation.y +=
-      (x * 0.19 + 0.055 * Math.sin(uniforms.clock.value * 0.63) - cloud.rotation.y) * 0.09
-    cloud.rotation.x += (y * 0.15 - cloud.rotation.x) * 0.09
+      (x * 0.19 * (1 - blend) +
+        0.055 * Math.sin(uniforms.clock.value * 0.63) * (1 - blend) -
+        cloud.rotation.y) *
+      0.09
+    cloud.rotation.x += (y * 0.15 * (1 - blend) - cloud.rotation.x) * 0.09
     render()
   }
   function manage() {
@@ -146,6 +207,8 @@ export function mountTrace(host, context, settings, unavailable) {
       canvas.removeEventListener('webglcontextlost', unavailable)
       geometry.dispose()
       material.dispose()
+      networkGeometry?.dispose()
+      networkMaterial?.dispose()
       renderer.dispose()
       canvas.remove()
     },

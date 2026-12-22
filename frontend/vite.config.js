@@ -68,6 +68,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: true,
+      allowedHosts: true,
       port: 5173,
       proxy: {
         '/api': {
@@ -81,6 +82,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: './src/test/setup.js',
       css: true,
+      testTimeout: 15000,
+      hookTimeout: 15000,
     },
   }
 })

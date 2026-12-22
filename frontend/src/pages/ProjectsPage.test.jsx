@@ -116,6 +116,33 @@ describe('projects screen', () => {
     },
   )
 
+  it('summarises projects, AI audits, budgets and deadlines above the table', async () => {
+    fetch.mockResolvedValueOnce(
+      projectPage([
+        existingProject,
+        {
+          ...existingProject,
+          id: 'p2',
+          title: 'Harbor review',
+          budget_limit: '1000.00',
+          deadline: null,
+          ai_enabled: false,
+        },
+      ]),
+    )
+    renderProjectsPage()
+
+    await screen.findByRole('link', { name: 'Atlas migration' })
+    const summary = screen.getByRole('group', { name: 'Project summary' })
+    expect(within(summary).getByText('Projects shown').nextElementSibling).toHaveTextContent('2')
+    expect(within(summary).getByText('AI audits on').nextElementSibling).toHaveTextContent('1')
+    expect(within(summary).getByText('Budget tracked').nextElementSibling).toHaveTextContent(
+      '3,500.00',
+    )
+    expect(within(summary).getByText('Deadlines set').nextElementSibling).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: 'Dark theme' })).toBeInTheDocument()
+  })
+
   it('blocks creation without a title', async () => {
     fetch.mockResolvedValueOnce(projectPage([]))
     const user = userEvent.setup()

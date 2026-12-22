@@ -7,6 +7,7 @@ import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
 import DataTable from '../components/DataTable.jsx'
 import FormField from '../components/FormField.jsx'
+import MetricGrid from '../components/MetricGrid.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import PageState from '../components/PageState.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
@@ -100,6 +101,34 @@ export default function ProjectsPage() {
 
   const projects = projectsQuery.data?.items ?? []
   const nextCursor = projectsQuery.data?.next_cursor
+  const trackedBudgets = projects
+    .map((project) => project.budget_limit)
+    .filter((value) => value !== null && value !== undefined)
+  const summaryItems = [
+    {
+      label: 'Projects shown',
+      value: projects.length,
+      detail: cursor ? 'On this page' : 'In your workspace',
+    },
+    {
+      label: 'AI audits on',
+      value: projects.filter((project) => project.ai_enabled).length,
+      detail: 'Enabled for these projects',
+    },
+    {
+      label: 'Budget tracked',
+      value:
+        trackedBudgets.length > 0
+          ? amountFormat.format(trackedBudgets.reduce((total, value) => total + Number(value), 0))
+          : '—',
+      detail: 'Combined budget limit',
+    },
+    {
+      label: 'Deadlines set',
+      value: projects.filter((project) => project.deadline).length,
+      detail: 'Projects with a deadline',
+    },
+  ]
 
   useEffect(() => {
     if (formOpen) titleInput.current?.focus()
@@ -294,6 +323,7 @@ export default function ProjectsPage() {
             </PageState>
           ) : (
             <>
+              <MetricGrid items={summaryItems} />
               <div className="table-meta">
                 <span>
                   {projects.length} {projects.length === 1 ? 'project' : 'projects'}
