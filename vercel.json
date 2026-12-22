@@ -16,7 +16,7 @@
         { "handle": "filesystem" },
         { "src": "^/$", "dest": "/index.html" },
         {
-          "src": "^/(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects)/?$",
+          "src": "^/(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/?$",
           "dest": "/$1/index.html"
         },
         { "src": "^/ideas/([^/]+)/?$", "dest": "/ideas/$1/index.html", "check": true },
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "source": "/:private(login|register|trial)",
+      "source": "/:private(login|register|trial|account)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
     },
     {

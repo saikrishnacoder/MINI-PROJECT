@@ -19,7 +19,7 @@ export default function HomePage() {
     <div className="home-experience product-experience" data-home="true">
       <AmbientBackground />
       <HomeHeader />
-      <main id="home-main">
+      <main id="main-content" tabIndex={-1}>
         <TraceHero changed={shortened} />
         <HomeStory />
         <HomeBento shortened={shortened} setShortened={setShortened} />

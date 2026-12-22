@@ -4,6 +4,27 @@
 
 const STORAGE_PREFIX = 'tenor.'
 
+/**
+ * @param {(url: string) => Promise<{items: unknown[], next_cursor: string|null}>} get
+ */
+export async function fetchProjectSummaries(get) {
+  const projects = []
+  const seen = new Set()
+  let path = '/projects/page'
+  while (true) {
+    const page = await get(path)
+    if (!Array.isArray(page?.items)) throw new Error('Invalid project list.')
+    projects.push(...page.items)
+    const cursor = page.next_cursor
+    if (cursor === null) return projects
+    if (!cursor || typeof cursor !== 'string' || seen.has(cursor)) {
+      throw new Error('Could not retrieve all project summaries.')
+    }
+    seen.add(cursor)
+    path = `/projects/page?cursor=${encodeURIComponent(cursor)}`
+  }
+}
+
 function safeStorage(kind) {
   try {
     return kind === 'session' ? window.sessionStorage : window.localStorage

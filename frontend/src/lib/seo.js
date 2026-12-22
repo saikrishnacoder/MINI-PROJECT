@@ -54,6 +54,7 @@ export const privateTitles = {
   '/trial': 'Review your brief',
   '/shared-prototype': 'Shared prototype',
   '/projects': 'Projects',
+  '/account': 'Account and privacy',
 }
 
 const sharedLinks = new Set(['/join', '/shared-prototype'])

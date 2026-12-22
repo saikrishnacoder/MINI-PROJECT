@@ -110,6 +110,16 @@ try {
   const other = await context.newPage()
   await other.goto('/projects')
   await other.getByRole('link', { name: project, exact: true }).waitFor()
+  const account = await other.goto('/account')
+  assert.equal(account.status(), 200)
+  await other.getByRole('heading', { name: 'Account and privacy' }).waitFor()
+  const download = other.waitForEvent('download')
+  await other.getByRole('button', { name: 'Download account data' }).click()
+  const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  assert.deepEqual(
+    exported.projects.map((item) => item.title),
+    [project],
+  )
   await button('Sign out').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click()
   await Promise.all([page.waitForURL(origin + '/login'), other.waitForURL(origin + '/login')])

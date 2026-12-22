@@ -6,23 +6,11 @@ import AppHeader from '../components/AppHeader.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import {
   buildAccountExport,
+  fetchProjectSummaries,
   clearLocalPreferences,
   collectLocalPreferences,
 } from '../lib/accountData.js'
 import { downloadTextFile } from '../lib/projectInsights.js'
-
-async function fetchAllProjects() {
-  const projects = []
-  let cursor = null
-  for (let page = 0; page < 20; page += 1) {
-    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
-    const result = await api.get(`/projects/page${query}`)
-    projects.push(...(Array.isArray(result?.items) ? result.items : []))
-    cursor = result?.next_cursor ?? null
-    if (!cursor) break
-  }
-  return projects
-}
 
 export default function AccountPage() {
   const email = getSessionEmail() ?? ''
@@ -41,8 +29,8 @@ export default function AccountPage() {
       })()
     : 0
   const projectsQuery = useQuery({
-    queryKey: ['account-projects'],
-    queryFn: fetchAllProjects,
+    queryKey: ['account-projects', email],
+    queryFn: () => fetchProjectSummaries((url) => api.get(url)),
   })
 
   function exportData() {
@@ -85,7 +73,7 @@ export default function AccountPage() {
           <div className="section-stack account-page">
             <PageHeader
               title="Account and privacy"
-              description="Download your project data and control what this browser keeps."
+              description="Download project summaries and control what this browser keeps."
             />
             <section className="panel stack" aria-labelledby="session-heading">
               <h2 id="session-heading">Session</h2>
@@ -101,8 +89,8 @@ export default function AccountPage() {
             <section className="panel stack" aria-labelledby="export-heading">
               <h2 id="export-heading">Download my data</h2>
               <p className="note">
-                Creates a JSON file with your account email, the projects you can access and the
-                settings saved in this browser.
+                Creates a JSON file with your account email, summaries of projects you can access
+                and the settings saved in this browser.
               </p>
               {projectsQuery.isError && (
                 <p role="alert">
