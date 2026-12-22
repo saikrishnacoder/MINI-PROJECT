@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -81,7 +81,7 @@ it('reveals the real trace with the keyboard and keeps it in sync without WebGL'
   )
   const hero = within(screen.getByRole('region', { name: 'Know what changes.' }))
   const requirement = hero.getByRole('button', { name: 'Requirement' })
-  requirement.focus()
+  act(() => requirement.focus())
   await user.keyboard('{Enter}')
   expect(requirement).toHaveAttribute('aria-expanded', 'true')
   expect(hero.getByRole('status')).toHaveTextContent(/customers have 30 minutes/i)
