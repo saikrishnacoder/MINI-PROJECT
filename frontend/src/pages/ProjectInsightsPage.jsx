@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { api } from '../api/client.js'
+import { fetchAllPages } from '../api/pagination.js'
 import CollaborationPanel from '../components/CollaborationPanel.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
@@ -64,8 +65,10 @@ export default function ProjectInsightsPage() {
     queryFn: ({ signal }) => api.get(`${root}/releases`, { signal }),
   })
   const changesQuery = useQuery({
-    queryKey: ['change-requests', projectId, null],
-    queryFn: ({ signal }) => api.get(`${root}/changes/page`, { signal }),
+    queryKey: ['change-requests', projectId, 'all'],
+    queryFn: async ({ signal }) => ({
+      items: await fetchAllPages(`${root}/changes/page`, (url) => api.get(url, { signal })),
+    }),
   })
 
   const queries = [
@@ -147,6 +150,8 @@ export default function ProjectInsightsPage() {
 
       {loading ? (
         <p role="status">Loading project insights…</p>
+      ) : failed.length ? (
+        <p>Health scores and reports will be available when all project records load.</p>
       ) : (
         <>
           <section className="panel stack insights-health" aria-labelledby="health-heading">

@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { api, getSessionEmail } from '../api/client.js'
+import { fetchAllPages } from '../api/pagination.js'
 import AppHeader from '../components/AppHeader.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import {
   buildAccountExport,
-  fetchProjectSummaries,
   clearLocalPreferences,
   collectLocalPreferences,
 } from '../lib/accountData.js'
@@ -30,7 +30,7 @@ export default function AccountPage() {
     : 0
   const projectsQuery = useQuery({
     queryKey: ['account-projects', email],
-    queryFn: () => fetchProjectSummaries((url) => api.get(url)),
+    queryFn: ({ signal }) => fetchAllPages('/projects/page', (url) => api.get(url, { signal })),
   })
 
   function exportData() {

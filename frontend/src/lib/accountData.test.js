@@ -2,7 +2,6 @@ import { describe, expect, it, beforeEach } from 'vitest'
 
 import {
   buildAccountExport,
-  fetchProjectSummaries,
   clearLocalPreferences,
   collectLocalPreferences,
 } from './accountData.js'
@@ -16,21 +15,6 @@ import {
 } from './errorLog.js'
 
 describe('account data export', () => {
-  it('includes summaries beyond the twentieth page', async () => {
-    const projects = await fetchProjectSummaries(async (url) => {
-      const index = Number(new URL(url, 'https://example.org').searchParams.get('cursor'))
-      return { items: [index], next_cursor: index === 20 ? null : String(index + 1) }
-    })
-    expect(projects).toEqual(Array.from({ length: 21 }, (_, i) => i))
-  })
-
-  it('fails closed on a repeated cursor or invalid page', async () => {
-    await expect(
-      fetchProjectSummaries(async () => ({ items: [], next_cursor: 'repeat' })),
-    ).rejects.toThrow('all project summaries')
-    await expect(fetchProjectSummaries(async () => ({}))).rejects.toThrow('Invalid project list')
-  })
-
   beforeEach(() => {
     window.localStorage.clear()
     window.sessionStorage.clear()
