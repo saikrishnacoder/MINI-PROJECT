@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Boxes, Check, FileText, FlaskConical } from 'lucide-react'
 
 import { demoProject } from '../lib/demoProject.js'
+import { useMedia } from '../lib/useMedia.js'
 import AnimatedHeadline from './AnimatedHeadline.jsx'
 
 const { changedRequirement: requirement, components, tests } = demoProject
@@ -113,12 +114,13 @@ function StoryVisual({ stage }) {
 export default function HomeStory() {
   const ref = useRef(null)
   const [active, setActive] = useState(0)
+  const pinned = useMedia(
+    '(width > 960px) and (min-height: 800px) and (prefers-reduced-motion: no-preference)',
+  )
 
   useEffect(() => {
     const node = ref.current
-    if (!node) return undefined
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (reduce) return undefined
+    if (!node || !pinned) return undefined
     const update = () => {
       const rect = node.getBoundingClientRect()
       const travel = Math.max(1, rect.height - window.innerHeight)
@@ -132,11 +134,11 @@ export default function HomeStory() {
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
     }
-  }, [])
+  }, [pinned])
 
   const jump = (index) => {
     if (!ref.current) return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (!pinned) {
       setActive(index)
       return
     }
@@ -169,8 +171,8 @@ export default function HomeStory() {
             className="home-section-title"
           />
           <p className="home-section-lede">
-            Scroll through one real change in the waitlist sample project. Each step narrows the
-            question from “what changed?” to “what proves it is ready?”
+            Follow the shorter waitlist hold from the first edit to the tests that need to run
+            again.
           </p>
           <ol className="story-steps">
             {stages.map((stage, index) => (

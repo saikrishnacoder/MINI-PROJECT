@@ -1,10 +1,34 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
 import HomePage from './HomePage.jsx'
 
 describe('HomePage', () => {
+  it('compares both sides of the expiry cutoff and resets checks when the rule changes', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    )
+    const slider = screen.getByRole('slider', { name: 'Time since the offer' })
+    expect(slider).toHaveAttribute('aria-valuetext', expect.stringContaining('14:59'))
+    fireEvent.change(slider, { target: { value: '900' } })
+    expect(slider).toHaveAttribute('aria-valuetext', expect.stringContaining('15:00'))
+    expect(screen.getByText(/proposed rule releases the slot/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: /14:59/ }))
+    expect(screen.getByText(/Both rules still hold/)).toBeVisible()
+    const check = () =>
+      within(screen.getByRole('group', { name: 'Affected tests' })).getByRole('button', {
+        name: 'Release expired offer',
+      })
+    await user.click(check())
+    expect(check()).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Proposed' }))
+    expect(check()).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('previews and restores the waitlist hold with the traced components and tests', async () => {
     const user = userEvent.setup()
     render(

@@ -66,13 +66,13 @@ const useCases = [
 const integrations = [
   {
     name: 'GitHub',
-    detail: 'Link requirements to issues, branches, and pull requests.',
-    status: 'Planned · Phase 6',
+    detail: 'Open repository issues or start a new issue on GitHub.',
+    status: 'Available now',
   },
   {
     name: 'Jira',
-    detail: 'Keep delivery work connected to approved requirements.',
-    status: 'Planned · Phase 6',
+    detail: 'Open the issue list for your Jira project.',
+    status: 'Available now',
   },
   {
     name: 'Sample projects',
@@ -105,7 +105,7 @@ const faqs = [
   {
     question: 'Are GitHub and Jira integrations available today?',
     answer:
-      'Not yet. They are planned for a later phase and are labeled that way on this page. When they ship, you will be able to connect requirements directly to development work.',
+      'Save your GitHub repository and Jira project in project settings. The links stay in this browser. You can open issues in each service, and changes stay in the service where you make them. Tenor does not sync issues automatically.',
   },
   {
     question: 'How is my data handled?',
@@ -282,8 +282,8 @@ export function HomeTrust() {
             <h3>Meet your team where work happens.</h3>
           </div>
           <p>
-            Requirements matter most when they stay attached to delivery. Here is exactly what is
-            ready today and what is still on the roadmap.
+            Save issue links in this browser or explore a sample project without connecting any
+            accounts.
           </p>
           <ul className="integration-list">
             {integrations.map((item) => (

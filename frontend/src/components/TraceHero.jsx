@@ -59,7 +59,7 @@ function TraceArt({ changed }) {
 
   useEffect(() => {
     scene.current?.manage()
-  }, [paused])
+  }, [paused, live, focus, changed])
 
   useEffect(() => {
     if (!load) {
@@ -204,14 +204,19 @@ function TraceArt({ changed }) {
         className="trace-network-toggle"
         type="button"
         aria-pressed={live}
-        onClick={() => setLive((value) => !value)}
+        onClick={() => {
+          setActive(null)
+          setLive((value) => !value)
+        }}
       >
-        {live ? (
-          <RotateCcw size={15} aria-hidden="true" />
-        ) : (
-          <Waypoints size={15} aria-hidden="true" />
-        )}
-        {live ? 'Reset to sculpture' : 'Activate live network'}
+        <span className="trace-network-action">
+          {live ? (
+            <RotateCcw size={15} aria-hidden="true" />
+          ) : (
+            <Waypoints size={15} aria-hidden="true" />
+          )}
+          {live ? 'Reset to sculpture' : 'Activate live network'}
+        </span>
       </button>
 
       {load && ready && (

@@ -16,6 +16,7 @@ import {
 const vertexShader = `
   attribute vec3 trace;
   attribute vec3 orbit;
+  attribute vec3 destination;
   uniform float clock;
   uniform float density;
   uniform float selected;
@@ -24,7 +25,7 @@ const vertexShader = `
   varying vec3 light;
   void main(){
     float t = trace.x;
-    vec3 p = position * (1.0 - 0.28*live);
+    vec3 p = position;
     float wave = sin(t*3.0-clock*0.9);
     float turn = orbit.z + 0.55*sin(0.75*clock + t*2.0) - 0.55*sin(t*2.0);
     float width = 46.0 + 12.0*sin(3.0*t+0.6);
@@ -33,9 +34,11 @@ const vertexShader = `
     p.x += 10.0 * sin(clock*0.52+t*4.0) + p.z*0.08*wave;
     p.y += 11.0 * cos(clock*0.61+t*3.0);
     p.z += 20.0 * wave;
+    float morph = smoothstep(0.0, 1.0, live);
+    p = mix(p, destination, morph);
     float flash = pow(0.5+0.5*cos(t+clock*0.73),22.0);
     float highlight = selected < 0.0 ? 0.0 : pow(0.5+0.5*cos(t-selected),14.0);
-    float strength = (0.94+0.14*wave + flash*(1.5+changed) + highlight*1.7) * (1.0 - 0.9*live);
+    float strength = (0.94+0.14*wave + flash*(1.5+changed) + highlight*1.7) * (1.0 - morph);
     vec3 amber = mix(vec3(1.0,0.59,0.21), vec3(1.0,0.87,0.61), smoothstep(-90.0,150.0,p.z));
     light = amber * strength * trace.y;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.0);
@@ -51,6 +54,7 @@ const fragmentShader = `
 `
 const networkVertexShader = `
   attribute vec3 tint;
+  uniform float live;
   attribute vec3 meta;
   uniform float clock;
   uniform float density;
@@ -64,7 +68,7 @@ const networkVertexShader = `
     p.y += mix(3.0, 2.0, edge) * cos(clock*1.05 + meta.z*6.283);
     float weight = focus < -0.5 ? mix(0.74, 0.46, edge) : mix(abs(meta.x-focus) < 0.5 ? 1.0 : 0.16, 0.3, edge);
     float pulse = 0.68 + 0.32 * sin(clock*(2.4 + edge) + meta.z*12.566);
-    light = tint * weight * (0.52 + meta.y*0.58) * pulse;
+    light = smoothstep(0.28, 0.98, live) * tint * weight * (0.52 + meta.y*0.58) * pulse;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
     gl_PointSize = max(1.0, density * mix(2.6, 5.2, clamp(meta.y - 1.0, 0.0, 1.0)));
   }
@@ -104,16 +108,23 @@ export function mountTrace(host, context, settings, unavailable) {
     clock: uniforms.clock,
     density: uniforms.density,
     focus: { value: -1 },
+    live: uniforms.live,
   }
   let networkGeometry = null
   let networkMaterial = null
   let network = null
   if (settings.current.graph) {
-    const field = dependencyField(settings.current.graph)
+    const particles = dependencyField(settings.current.graph)
+    // Distribute the larger sculpture across the graph once, then interpolate on the GPU.
+    const destinations = new Float32Array(field.position.length)
+    for (let i = 0; i < destinations.length; i++) {
+      destinations[i] = particles.position[i % particles.position.length]
+    }
+    geometry.setAttribute('destination', new BufferAttribute(destinations, 3))
     networkGeometry = new BufferGeometry()
-    networkGeometry.setAttribute('position', new BufferAttribute(field.position, 3))
-    networkGeometry.setAttribute('tint', new BufferAttribute(field.tint, 3))
-    networkGeometry.setAttribute('meta', new BufferAttribute(field.meta, 3))
+    networkGeometry.setAttribute('position', new BufferAttribute(particles.position, 3))
+    networkGeometry.setAttribute('tint', new BufferAttribute(particles.tint, 3))
+    networkGeometry.setAttribute('meta', new BufferAttribute(particles.meta, 3))
     networkMaterial = new ShaderMaterial({
       vertexShader: networkVertexShader,
       fragmentShader,
@@ -137,6 +148,10 @@ export function mountTrace(host, context, settings, unavailable) {
   const render = () => {
     uniforms.selected.value = settings.current.selected
     uniforms.changed.value = Number(settings.current.changed)
+    uniforms.live.value = blend
+    networkUniforms.focus.value = settings.current.live ? settings.current.focus : -1
+    if (network) network.visible = blend > 0.01
+    cloud.visible = blend < 1
     renderer.render(scene, camera)
   }
   const tick = (time) => {
@@ -148,9 +163,6 @@ export function mountTrace(host, context, settings, unavailable) {
     const target = settings.current.live ? 1 : 0
     blend += (target - blend) * (1 - Math.exp(-elapsed * 5.2))
     if (Math.abs(target - blend) < 0.001) blend = target
-    uniforms.live.value = blend
-    networkUniforms.focus.value = settings.current.live ? settings.current.focus : -1
-    if (network) network.visible = blend > 0.01
     cloud.rotation.y +=
       (x * 0.19 * (1 - blend) +
         0.055 * Math.sin(uniforms.clock.value * 0.63) * (1 - blend) -
@@ -161,10 +173,14 @@ export function mountTrace(host, context, settings, unavailable) {
   }
   function manage() {
     cancelAnimationFrame(frame)
-    if (visible && !document.hidden && !settings.current.paused) {
-      last = performance.now()
-      frame = requestAnimationFrame(tick)
+    if (!visible || document.hidden) return
+    if (settings.current.paused) {
+      blend = Number(settings.current.live)
+      render()
+      return
     }
+    last = performance.now()
+    frame = requestAnimationFrame(tick)
   }
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting

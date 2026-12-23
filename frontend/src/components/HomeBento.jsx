@@ -2,12 +2,58 @@ import { useMemo, useState } from 'react'
 import { ArrowRight, Check, Circle, GitCompareArrows, ListChecks } from 'lucide-react'
 
 import { demoProject } from '../lib/demoProject.js'
+import { waitlistRehearsal } from '../lib/sampleWorkflows.js'
 import SampleMapExplorer from './SampleMapExplorer.jsx'
 import WaitlistImpactPreview from './WaitlistImpactPreview.jsx'
 import AnimatedHeadline from './AnimatedHeadline.jsx'
 import Reveal from './Reveal.jsx'
 
 const { workflow, changedRequirement: requirement, components, tests } = demoProject
+
+const { approvedMinutes, proposedMinutes } = waitlistRehearsal
+const cutoff = proposedMinutes * 60
+
+function asTime(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+function HoldTimeline() {
+  const [elapsed, setElapsed] = useState(cutoff - 1)
+  const expired = elapsed >= cutoff
+  const outcome = expired
+    ? `The proposed rule releases the slot. The approved rule holds it until ${approvedMinutes}:00.`
+    : 'Both rules still hold the slot. The customer can confirm.'
+  return (
+    <div className="hold-timeline">
+      <label htmlFor="hold-time">
+        Time since the offer
+        <strong aria-hidden="true">{asTime(elapsed)}</strong>
+      </label>
+      <input
+        id="hold-time"
+        type="range"
+        min={cutoff - 10}
+        max={cutoff + 10}
+        value={elapsed}
+        aria-valuetext={`${asTime(elapsed)} — ${outcome}`}
+        onChange={(event) => setElapsed(event.currentTarget.valueAsNumber)}
+      />
+      <div className="hold-jumps">
+        {[cutoff - 1, cutoff].map((time) => (
+          <button
+            type="button"
+            key={time}
+            aria-pressed={time === elapsed}
+            onClick={() => setElapsed(time)}
+          >
+            {asTime(time)} · {time === cutoff ? 'At expiry' : 'Just before'}
+          </button>
+        ))}
+      </div>
+      <p aria-live="polite">{outcome}</p>
+    </div>
+  )
+}
 
 function BaselineDiffCard({ shortened, setShortened }) {
   const view = shortened ? 'proposed' : 'approved'
@@ -37,13 +83,20 @@ function BaselineDiffCard({ shortened, setShortened }) {
       <div className="bento-diff" data-view={view}>
         <p className="bento-diff-line bento-diff-old">
           <span aria-hidden="true">−</span>
-          Customers have <del>30 minutes</del> to confirm before the slot is released.
+          <span>
+            Customers have <del>{approvedMinutes} minutes</del> to confirm before the slot is
+            released.
+          </span>
         </p>
         <p className="bento-diff-line bento-diff-new">
           <span aria-hidden="true">+</span>
-          Customers have <ins>15 minutes</ins> to confirm before the slot is released.
+          <span>
+            Customers have <ins>{proposedMinutes} minutes</ins> to confirm before the slot is
+            released.
+          </span>
         </p>
       </div>
+      <HoldTimeline />
       <p className="bento-demo-caption">
         {view === 'proposed'
           ? `Proposed against ${requirement.key}. Review ${demoProject.impact.components} components and ${demoProject.impact.tests} tests.`
@@ -139,7 +192,7 @@ function ReadinessCard() {
           <p>Mark each affected test as you verify it.</p>
         </div>
       </div>
-      <div className="bento-readiness" aria-label="Affected tests">
+      <div className="bento-readiness" role="group" aria-label="Affected tests">
         {tests.map((test) => {
           const done = checked.includes(test.id)
           return (
@@ -229,7 +282,7 @@ export default function HomeBento({ shortened, setShortened }) {
         </Reveal>
 
         <Reveal className="bento-card bento-card-readiness" delay={0.08}>
-          <ReadinessCard />
+          <ReadinessCard key={String(shortened)} />
         </Reveal>
       </div>
     </section>
