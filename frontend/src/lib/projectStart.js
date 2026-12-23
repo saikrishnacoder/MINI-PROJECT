@@ -38,6 +38,14 @@ export function reviewedBrief(draft) {
   return [draft.brief.trim(), ...notes].join('\n\n')
 }
 
+// These legacy entry links bypass the prerendered homepage.
+export function homeRedirect({ hash, search, state }) {
+  const params = new URLSearchParams(search)
+  if (hash === '#homepage-map' || params.get('map') === 'save') return '/product'
+  if (params.has('idea') || state?.idea) return projectStartPath
+  return null
+}
+
 export function projectStartAuthQuery(search) {
   return new URLSearchParams(search).get('returnTo') === 'project-start' ? returnQuery : ''
 }

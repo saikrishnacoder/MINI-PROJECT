@@ -50,15 +50,16 @@ function mockApi({
   })
 }
 
-function renderApp() {
+async function renderApp() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/login']}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  await screen.findByLabelText('Email')
 }
 
 describe('sign-in journey', () => {
@@ -75,7 +76,7 @@ describe('sign-in journey', () => {
   it('signs in and shows the project table without a token in local storage', async () => {
     mockApi()
     const user = userEvent.setup()
-    renderApp()
+    await renderApp()
 
     const email = screen.getByLabelText('Email')
     const password = screen.getByLabelText('Password')
@@ -106,7 +107,7 @@ describe('sign-in journey', () => {
   it('blocks submission and shows both field errors when the form is empty', async () => {
     mockApi()
     const user = userEvent.setup()
-    renderApp()
+    await renderApp()
 
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
@@ -120,7 +121,7 @@ describe('sign-in journey', () => {
   it('shows the server error and stores no token when the credentials are rejected', async () => {
     mockApi({ loginStatus: 401, loginBody: { detail: 'Invalid email or password.' } })
     const user = userEvent.setup()
-    renderApp()
+    await renderApp()
 
     await user.type(screen.getByLabelText('Email'), 'owner@example.com')
     await user.type(screen.getByLabelText('Password'), 'wrong-password')

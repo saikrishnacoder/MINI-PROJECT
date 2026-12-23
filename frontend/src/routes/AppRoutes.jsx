@@ -9,7 +9,7 @@ import ErrorScreen from '../components/ErrorScreen.jsx'
 import PageTransition from '../components/PageTransition.jsx'
 import { demoProjectPath } from '../lib/demoProject.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
-import { projectStartPath } from '../lib/projectStart.js'
+import { homeRedirect, projectStartPath } from '../lib/projectStart.js'
 import HomePage from '../pages/HomePage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 
@@ -109,11 +109,15 @@ function PendingPage({ nested = false, session = false, label = 'Loading workspa
 
 function HomeEntry() {
   const { hash, search, state } = useLocation()
-  if (hash === '#homepage-map' || new URLSearchParams(search).get('map') === 'save') {
-    return <Navigate to={{ pathname: '/product', search, hash }} replace />
-  }
-  if (new URLSearchParams(search).has('idea') || state?.idea) {
-    return <Navigate to={{ pathname: projectStartPath, search, hash }} state={state} replace />
+  const pathname = homeRedirect({ hash, search, state })
+  if (pathname) {
+    return (
+      <Navigate
+        to={{ pathname, search, hash }}
+        state={pathname === projectStartPath ? state : undefined}
+        replace
+      />
+    )
   }
   return <HomePage />
 }

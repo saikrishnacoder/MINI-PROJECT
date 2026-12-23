@@ -1,6 +1,12 @@
+import { useSyncExternalStore } from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 
 import { useTheme } from '../lib/useTheme.js'
+
+// ThemeContext already subscribes to changes. During hydration match the
+// prerendered selection until React can apply the browser's saved preference.
+const subscribe = () => () => {}
+const serverPreference = () => 'system'
 
 const options = [
   { id: 'dark', label: 'Dark theme', Icon: Moon },
@@ -10,6 +16,7 @@ const options = [
 
 export default function ThemeSwitcher({ className = '' }) {
   const { preference, setPreference } = useTheme()
+  const selected = useSyncExternalStore(subscribe, () => preference, serverPreference)
   return (
     <div className={`theme-switcher ${className}`} role="group" aria-label="Color theme">
       {options.map(({ id, label, Icon }) => (
@@ -17,7 +24,7 @@ export default function ThemeSwitcher({ className = '' }) {
           key={id}
           type="button"
           aria-label={label}
-          aria-pressed={preference === id}
+          aria-pressed={selected === id}
           title={label}
           onClick={() => setPreference(id)}
         >

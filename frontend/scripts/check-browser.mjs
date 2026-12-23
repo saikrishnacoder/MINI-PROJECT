@@ -86,6 +86,12 @@ try {
   await context.setOffline(false)
   await offline.waitFor({ state: 'detached' })
 
+  await button('Dark theme').click()
+  await page.locator('html[data-theme-preference="dark"]').waitFor()
+  await page.reload()
+  await page.getByRole('button', { name: 'Dark theme', pressed: true }).waitFor()
+  await button('System theme').click()
+
   await page.goto('/ideas')
   const search = page.getByRole('searchbox', { name: 'Search ideas' })
   await search.waitFor()

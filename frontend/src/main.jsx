@@ -7,6 +7,7 @@ import App from './App.jsx'
 import { watchSessionChanges } from './api/client.js'
 import RouteError from './components/RouteError.jsx'
 import BriefSession from './components/BriefSession.jsx'
+import { homeRedirect } from './lib/projectStart.js'
 import { queryClient } from './lib/queryClient.js'
 import { installErrorTracking } from './lib/errorLog.js'
 import '@fontsource-variable/manrope/wght.css'
@@ -43,5 +44,7 @@ const app = (
   </StrictMode>
 )
 
-if (root.hasAttribute('data-hydrate')) hydrateRoot(root, app)
+const entry = router.state.location
+const redirecting = entry.pathname === '/' && homeRedirect(entry)
+if (root.hasAttribute('data-hydrate') && !redirecting) hydrateRoot(root, app)
 else createRoot(root).render(app)

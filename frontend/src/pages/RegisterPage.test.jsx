@@ -34,15 +34,16 @@ function mockRegisterAndLogin() {
   })
 }
 
-function renderApp() {
+async function renderApp() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/register']}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  await screen.findByLabelText('Email')
 }
 
 /**
@@ -71,7 +72,7 @@ describe('registration journey', () => {
       .mockResolvedValueOnce(jsonResponse(201, { email: 'new@example.com' }))
       .mockResolvedValueOnce(jsonResponse(503, { detail: 'Please retry later.' }))
     const user = userEvent.setup()
-    renderApp()
+    await renderApp()
     await fillRegistration(user, { password: 'test-pass', confirm: 'test-pass' })
     await user.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Your account was created')
@@ -83,7 +84,7 @@ describe('registration journey', () => {
   it('registers, signs in automatically and lands on the empty project table', async () => {
     mockRegisterAndLogin()
     const user = userEvent.setup()
-    renderApp()
+    await renderApp()
 
     await fillRegistration(user, { password: 'long-enough', confirm: 'long-enough' })
     const password = screen.getByLabelText('Password')
@@ -114,7 +115,7 @@ describe('registration journey', () => {
 
   it('rejects a password shorter than eight characters without calling the API', async () => {
     const user = userEvent.setup()
-    renderApp()
+    await renderApp()
 
     await fillRegistration(user, { password: 'short', confirm: 'short' })
     await user.click(screen.getByRole('button', { name: 'Create account' }))
@@ -125,7 +126,7 @@ describe('registration journey', () => {
 
   it('flags every required field when the form is submitted empty', async () => {
     const user = userEvent.setup()
-    renderApp()
+    await renderApp()
 
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
@@ -137,7 +138,7 @@ describe('registration journey', () => {
 
   it('rejects mismatched confirmation even when the password is long enough', async () => {
     const user = userEvent.setup()
-    renderApp()
+    await renderApp()
 
     await fillRegistration(user, { password: 'long-enough', confirm: 'different-1' })
     await user.click(screen.getByRole('button', { name: 'Create account' }))

@@ -54,9 +54,6 @@
   color: var(--home-ink);
   color-scheme: dark;
   font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-  transition:
-    background-color 0.35s ease,
-    color 0.35s ease;
 }
 
 :root[data-theme='light'] .home-experience.product-experience {
@@ -154,7 +151,7 @@
   }
 }
 
-/* Ambient mesh, lighting and grain */
+/* Ambient lighting and grid */
 .ambient-bg {
   position: absolute;
   inset: 0;
@@ -285,7 +282,6 @@
   color: var(--home-muted) !important;
   font-size: 0.93rem;
   font-weight: 550;
-  transition: color 0.2s ease;
 }
 .home-nav a:hover,
 .home-login:hover {
@@ -314,10 +310,7 @@
   border-radius: 50%;
   background: transparent;
   color: var(--home-muted);
-  transition:
-    color 0.2s ease,
-    background-color 0.2s ease,
-    transform 0.2s ease;
+  transition: transform 0.2s ease;
 }
 .theme-switcher button:hover {
   color: var(--home-ink);
@@ -369,6 +362,26 @@
   width: min(100% - 48px, var(--home-max));
   margin: 0 auto;
   padding-block: clamp(84px, 9vw, 132px);
+}
+/* Keep below-fold content in the document while deferring its layout and
+   paint. Remember measured sizes when scrolling back to an earlier section. */
+.home-bento,
+.home-compare,
+.home-cases,
+.home-trust,
+.home-faq,
+.home-final-cta,
+.home-footer {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 42rem;
+  overflow-clip-margin: 32px;
+}
+.home-bento {
+  contain-intrinsic-block-size: auto 130rem;
+}
+.home-final-cta,
+.home-footer {
+  contain-intrinsic-block-size: auto 19rem;
 }
 .home-section-head {
   max-width: 760px;
@@ -551,6 +564,7 @@
 .home-experience .trace-actions .experience-action {
   padding: 0.95rem 1.45rem;
   font-size: 0.95rem;
+  transition-property: border-color, box-shadow, transform;
 }
 .home-experience .trace-action-primary {
   border-color: transparent;
@@ -708,6 +722,10 @@
 }
 .trace-graph {
   opacity: 0;
+}
+.trace-art[data-network='false'] .trace-graph-halo,
+.trace-art[data-network='true'] .trace-halo {
+  animation: none;
 }
 .trace-art[data-network='true'] .trace-graph {
   opacity: 1;
@@ -1804,9 +1822,6 @@
   color: var(--home-muted);
   font-size: 0.86rem;
   font-weight: 650;
-  transition:
-    background-color 0.22s ease,
-    color 0.22s ease;
 }
 .compare-switch button[aria-pressed='true'] {
   background: var(--home-ink);
@@ -1934,10 +1949,7 @@
   color: var(--home-muted);
   font-size: 0.88rem;
   font-weight: 650;
-  transition:
-    border-color 0.22s ease,
-    background-color 0.22s ease,
-    color 0.22s ease;
+  transition: border-color 0.22s ease;
 }
 .case-tabs button:hover {
   border-color: var(--home-line-strong);
@@ -2342,6 +2354,13 @@
 }
 
 @media (max-width: 960px), (pointer: coarse) {
+  .home-bento {
+    contain-intrinsic-block-size: auto 196rem;
+  }
+  .home-compare,
+  .home-trust {
+    contain-intrinsic-block-size: auto 76rem;
+  }
   .ambient-blob,
   .hero-enter {
     animation: none;
@@ -2729,9 +2748,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-experience.product-experience {
-    transition: none;
-  }
   .ambient-blob,
   .trace-halo,
   .trace-graph-halo,

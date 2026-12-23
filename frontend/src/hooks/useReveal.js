@@ -18,7 +18,7 @@ export default function useReveal() {
         if (entry.isIntersecting) {
           observer.disconnect()
           setPhase((previous) => (previous === 'pending' ? 'shown' : null))
-        } else if (entry.boundingClientRect?.top > window.innerHeight) {
+        } else if (entry.boundingClientRect?.top > entry.rootBounds?.bottom) {
           setPhase('pending')
         }
       },
