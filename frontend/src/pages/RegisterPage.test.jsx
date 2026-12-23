@@ -81,6 +81,24 @@ describe('registration journey', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
+  it('waits for mailbox proof before starting a session', async () => {
+    const user = userEvent.setup()
+    mockRegisterAndLogin()
+    fetch
+      .mockResolvedValueOnce(jsonResponse(201, { email: 'new@example.com', email_verified: false }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await renderApp()
+    await fillRegistration(user, { password: 'correct horse', confirm: 'correct horse' })
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(getSessionEmail()).toBeNull()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    await user.type(screen.getByLabelText('Verification code'), 'a'.repeat(20))
+    await user.click(screen.getByRole('button', { name: 'Verify and sign in' }))
+    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument()
+    expect(fetch.mock.calls[1][0]).toBe('/api/v1/auth/verify-email')
+    expect(fetch.mock.calls[2][0]).toBe('/api/v1/auth/session')
+  })
+
   it('registers, signs in automatically and lands on the empty project table', async () => {
     mockRegisterAndLogin()
     const user = userEvent.setup()

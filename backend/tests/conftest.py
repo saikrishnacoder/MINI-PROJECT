@@ -52,6 +52,10 @@ os.environ["DATABASE_URL"] = _TEST_DATABASE_URL
 os.environ["LLM_PROVIDER"] = "fake"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["VERCEL"] = "0"
+# Never deliver registration or reset mail to an operator's configured provider.
+os.environ["INVITATION_SMTP_HOST"] = ""
+os.environ["INVITATION_SMTP_USER"] = ""
+os.environ["INVITATION_SMTP_PASSWORD"] = ""
 os.environ["UPSTASH_REDIS_REST_URL"] = ""
 os.environ["UPSTASH_REDIS_REST_TOKEN"] = ""
 os.environ.setdefault("JWT_SECRET", "test-only-secret-never-used-in-production")

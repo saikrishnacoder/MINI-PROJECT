@@ -1,5 +1,6 @@
 /** Run only against a disposable, loopback-only HTTPS deployment. */
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -10,6 +11,24 @@ import { chromium } from 'playwright-core'
 const baseURL = env.SMOKE_STAGING_URL
 assert.match(baseURL ?? '', /^https:\/\/127\.0\.0\.1:\d+$/, 'Use the disposable HTTPS test stack.')
 const origin = new URL(baseURL).origin
+const inbox = env.SMOKE_MAILPIT_URL
+assert.match(inbox ?? '', /^http:\/\/127\.0\.0\.1:\d+$/, 'Use a local Mailpit inbox.')
+function accountCode(email, subject) {
+  return execFileSync(
+    'python3',
+    [
+      '-c',
+      `import sys
+sys.path.insert(0, '../scripts')
+from smoke import InvitationInbox
+print(InvitationInbox(sys.argv[1]).account_code(sys.argv[2], sys.argv[3]))`,
+      inbox,
+      email,
+      subject,
+    ],
+    { encoding: 'utf8' },
+  ).trim()
+}
 const policy = JSON.parse(await readFile(new URL('../../vercel.json', import.meta.url), 'utf8'))
 const headers = policy.headers.find((item) => item.source === '/(.*)').headers
 const browser = await chromium.launch({ executablePath: env.CHROME_BIN, headless: true })
@@ -113,10 +132,15 @@ try {
   await page.locator('#register-email').waitFor()
   await checkPage('Mobile registration')
   const password = randomUUID()
-  await page.locator('#register-email').fill('browser-' + randomUUID() + '@example.com')
+  const email = 'browser-' + randomUUID() + '@example.com'
+  await page.locator('#register-email').fill(email)
   await page.locator('#register-password').fill(password)
   await page.locator('#register-confirm').fill(password)
   await button('Create account').click()
+  await page.getByLabel('Verification code').waitFor()
+  await checkPage('Verify email')
+  await page.getByLabel('Verification code').fill(accountCode(email, 'Verify your Tenor email'))
+  await button('Verify and sign in').click()
   await page.waitForURL(origin + '/projects')
   const cookie = (await context.cookies()).find((c) => c.name === 'tenor_session')
   assert.ok(
@@ -151,9 +175,38 @@ try {
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click()
   await Promise.all([page.waitForURL(origin + '/login'), other.waitForURL(origin + '/login')])
   assert.ok(!(await context.cookies()).some((c) => c.name === 'tenor_session'))
+  await button('Forgot password?').click()
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await button('Send reset code').click()
+  await page.getByLabel('Reset code').waitFor()
+  const replacement = randomUUID()
+  await page.getByLabel('Reset code').fill(accountCode(email, 'Reset your Tenor password'))
+  await page.locator('#new-password').fill(replacement)
+  await page.locator('#new-confirm').fill(replacement)
+  await button('Reset password').click()
+  await page.locator('#login-password').fill(replacement)
+  await button('Sign in').click()
+  await page.waitForURL(origin + '/projects')
+  await page.goto('/account')
+  await button('Change password').click()
+  await page.locator('#current-password').fill(replacement)
+  await page.locator('#new-password').fill(password)
+  await page.locator('#new-confirm').fill(password)
+  await checkPage('Change password')
+  await button('Update password').click()
+  await page.waitForURL(origin + '/login')
+  await page.locator('#login-email').fill(email)
+  await page.locator('#login-password').fill(password)
+  await button('Sign in').click()
+  await page.waitForURL(origin + '/projects')
+  await page.goto('/account')
+  await button('Sign out everywhere').click()
+  await button('Sign out on all devices').click()
+  await page.waitForURL(origin + '/login')
+  assert.ok(!(await context.cookies()).some((c) => c.name === 'tenor_session'))
   assert.deepEqual(errors, [])
   stdout.write(
-    'Browser checks passed for mobile layout, keyboard, accessibility, connectivity, project persistence, and two-tab sign-out.\n',
+    'Browser checks passed for mobile layout, keyboard, accessibility, connectivity, project persistence, email verification, password recovery, password change and session revocation.\n',
   )
 } finally {
   await browser.close()

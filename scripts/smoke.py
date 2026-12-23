@@ -85,17 +85,31 @@ class InvitationInbox:
             headers["Authorization"] = f"Basic {encoded}"
         self.browser = Browser(checked_origin(origin), headers=headers)
 
-    def invitation_ids(self, email):
-        query = urlencode({"query": f'to:"{email}" subject:"{INVITATION_SUBJECT}"'})
+    def invitation_ids(self, email, subject=INVITATION_SUBJECT):
+        query = urlencode({"query": f'to:"{email}" subject:"{subject}"'})
         result = self.browser.api(f"/search?{query}")
         return {
             message["ID"]
             for message in (result.get("messages") or [])
-            if message["Subject"] == INVITATION_SUBJECT
+            if message["Subject"] == subject
             and any(
                 recipient["Address"].casefold() == email.casefold() for recipient in message["To"]
             )
         }
+
+    def account_code(self, email, subject="Verify your Tenor email", *, timeout=15):
+        """Only for fresh, randomly named accounts in the disposable test inbox."""
+        deadline = monotonic() + timeout
+        while monotonic() < deadline:
+            ids = self.invitation_ids(email, subject)
+            if len(ids) == 1:
+                message_id = quote(ids.pop(), safe="")
+                message = self.browser.api(f"/message/{message_id}")
+                match = re.search(r"^([a-f0-9]{20})\r?$", message["Text"], re.MULTILINE)
+                if match:
+                    return match[1]
+            sleep(0.25)
+        raise RuntimeError("Expected one account code for the staging address.")
 
     def wait_for_code(self, email, tenor_origin, previous_ids, *, timeout=60):
         deadline = monotonic() + timeout

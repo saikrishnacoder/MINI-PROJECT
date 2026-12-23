@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 import jwt
 from pwdlib import PasswordHash
@@ -25,13 +26,14 @@ def verify_password(plain: str, hashed: str | None) -> bool:
     return hashed is not None and matches
 
 
-def create_access_token(subject: str, *, audience: str | None = None) -> str:
+def create_access_token(subject: str, session_id: UUID, *, audience: str | None = None) -> str:
     """Mint a signed access token for a user id, expiring per config."""
     settings = get_settings()
     now = datetime.now(UTC)
     expires = now + timedelta(minutes=settings.access_token_minutes)
     payload: dict[str, Any] = {
         "sub": subject,
+        "sid": str(session_id),
         "iat": int(now.timestamp()),
         "exp": int(expires.timestamp()),
     }
@@ -40,17 +42,17 @@ def create_access_token(subject: str, *, audience: str | None = None) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(token: str, *, audience: str | None = None) -> str:
-    """Return the user id from a token, raising ``jwt.InvalidTokenError`` if bad."""
+def decode_access_token(token: str, *, audience: str | None = None) -> tuple[UUID, UUID]:
+    """Return the user and session IDs, raising ``jwt.InvalidTokenError`` if bad."""
     settings = get_settings()
     payload = jwt.decode(
         token,
         settings.jwt_secret,
         algorithms=[settings.jwt_algorithm],
         audience=audience,
-        options={"require": ["sub", "iat", "exp"]},
+        options={"require": ["sub", "sid", "iat", "exp"]},
     )
     subject = payload.get("sub")
     if not subject:
         raise jwt.InvalidTokenError("token has no subject")
-    return str(subject)
+    return UUID(str(subject)), UUID(str(payload["sid"]))

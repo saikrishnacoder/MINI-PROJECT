@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { api, saveSession } from '../api/client.js'
+import { EmailVerification } from '../components/AccountForms.jsx'
 import FormField from '../components/FormField.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
@@ -32,11 +33,26 @@ export default function RegisterPage() {
   })
   const { formRef, errors, setErrors } = useFieldErrors()
   const [formError, setFormError] = useState('')
+  const [verifying, setVerifying] = useState(false)
   const [registered, setRegistered] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   const update = (field) => (event) => {
     setValues((current) => ({ ...current, [field]: event.target.value }))
+  }
+
+  async function signIn(email) {
+    const profile = await api.post('/auth/session', { email, password: values.password })
+    queryClient.clear()
+    saveSession(profile.email)
+    navigate(
+      invitation ??
+        mapAfterAuth(search) ??
+        (projectStartQuery ? projectTrialPath : (workspace ?? '/projects')),
+      {
+        replace: true,
+      },
+    )
   }
 
   const handleSubmit = async (event) => {
@@ -58,7 +74,7 @@ export default function RegisterPage() {
     const email = values.email.trim()
     let created = false
     try {
-      await api.post(
+      const account = await api.post(
         '/auth/register',
         {
           email,
@@ -68,17 +84,11 @@ export default function RegisterPage() {
         { auth: false },
       )
       created = true
-      const profile = await api.post('/auth/session', { email, password: values.password })
-      queryClient.clear()
-      saveSession(profile.email)
-      navigate(
-        invitation ??
-          mapAfterAuth(search) ??
-          (projectStartQuery ? projectTrialPath : (workspace ?? '/projects')),
-        {
-          replace: true,
-        },
-      )
+      if (account?.email_verified === false) {
+        setVerifying(true)
+        return
+      }
+      await signIn(email)
     } catch (error) {
       if (created) {
         setRegistered(true)
@@ -94,12 +104,35 @@ export default function RegisterPage() {
     <main className="auth-shell" id="main-content" tabIndex={-1}>
       <div className="auth-inner">
         <TenorBrand />
-        <h1 className="auth-title">{registered ? 'Account created' : 'Create an account'}</h1>
+        <h1 className="auth-title">
+          {verifying ? 'Verify your email' : registered ? 'Account created' : 'Create an account'}
+        </h1>
         <p className="auth-subtitle">You become the owner of every project you create.</p>
 
-        {registered ? (
+        {verifying ? (
+          <EmailVerification
+            email={values.email.trim()}
+            password={values.password}
+            requested
+            onCancel={() => {
+              setVerifying(false)
+              setRegistered(true)
+              setValues((v) => ({ ...v, password: '', confirm: '' }))
+            }}
+            onVerified={async () => {
+              try {
+                await signIn(values.email.trim())
+              } catch (error) {
+                setFormError(error.message)
+                setRegistered(true)
+                setVerifying(false)
+                setValues((v) => ({ ...v, password: '', confirm: '' }))
+              }
+            }}
+          />
+        ) : registered ? (
           <p className="inline-message" role="alert">
-            Your account was created, but sign-in failed. {formError} Use Sign in below to continue.
+            Your account was created. {formError} Use Sign in below to continue.
           </p>
         ) : (
           <form ref={formRef} className="form" onSubmit={handleSubmit} noValidate>

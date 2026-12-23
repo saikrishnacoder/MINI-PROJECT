@@ -1,6 +1,7 @@
 """Request and response schemas for authentication."""
 
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -18,6 +19,7 @@ class LoginRequest(BaseModel):
 
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    mfa_code: str | None = Field(default=None, max_length=64)
 
 
 class TokenResponse(BaseModel):
@@ -33,5 +35,50 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    email_verified: bool
     email: EmailStr
     full_name: str | None = None
+
+
+class EmailRequest(BaseModel):
+    email: EmailStr
+
+
+class VerifyEmail(EmailRequest):
+    password: str = Field(min_length=1, max_length=128)
+    code: str = Field(min_length=1, max_length=64)
+
+
+class ConfirmPassword(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    mfa_code: str | None = Field(default=None, max_length=64)
+
+
+class ChangePassword(ConfirmPassword):
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class ResetPassword(EmailRequest):
+    code: str = Field(min_length=1, max_length=64)
+    new_password: str = Field(min_length=8, max_length=128)
+    mfa_code: str | None = Field(default=None, max_length=64)
+
+
+class EnableMFA(BaseModel):
+    setup: str = Field(max_length=1024)
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class SessionInfo(BaseModel):
+    id: uuid.UUID
+    device: str
+    current: bool
+    created_at: datetime
+    expires_at: datetime
+
+
+class SecurityInfo(BaseModel):
+    email_verified: bool
+    mfa_enabled: bool
+    recovery_codes_left: int
+    sessions: list[SessionInfo]

@@ -13,3 +13,11 @@ export function passwordError(value, registering = false) {
   if (count > 128) return 'Use no more than 128 characters.'
   return count ? '' : 'Enter your password.'
 }
+
+export function newPassword(data) {
+  const password = String(data.get('newPassword'))
+  const invalid = passwordError(password, true)
+  if (invalid) throw new Error(invalid)
+  if (data.get('confirmation') !== password) throw new Error('Passwords do not match.')
+  return password
+}

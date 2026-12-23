@@ -104,6 +104,27 @@ describe('sign-in journey', () => {
     )
   })
 
+  it('keeps both credentials in the form while requesting a second factor', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    fetch.mockResolvedValueOnce(
+      jsonResponse(403, { detail: { code: 'mfa_required', message: 'Enter a code.' } }),
+    )
+    await renderApp()
+    await user.type(screen.getByLabelText('Email'), 'owner@example.com')
+    await user.type(screen.getByLabelText('Password'), 'correct horse')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(getSessionEmail()).toBeNull()
+    await user.type(screen.getByLabelText('Authenticator or recovery code'), '123456')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
+      email: 'owner@example.com',
+      password: 'correct horse',
+      mfa_code: '123456',
+    })
+    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument()
+  })
+
   it('blocks submission and shows both field errors when the form is empty', async () => {
     mockApi()
     const user = userEvent.setup()

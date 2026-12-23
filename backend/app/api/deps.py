@@ -5,11 +5,11 @@ import uuid
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.models.users import ProjectMember, User
+from app.models.users import AuthSession, ProjectMember, User
 from app.services.security import SESSION_AUDIENCE, SESSION_COOKIE, decode_access_token
 
 CREDENTIALS_ERROR = HTTPException(
@@ -44,13 +44,20 @@ def get_current_user(
             require_browser_header(request)
         audience = SESSION_AUDIENCE
     try:
-        user_id = uuid.UUID(decode_access_token(token, audience=audience))
+        user_id, session_id = decode_access_token(token, audience=audience)
     except (jwt.InvalidTokenError, ValueError) as exc:
         raise CREDENTIALS_ERROR from exc
 
-    user = session.get(User, user_id)
+    user = session.scalar(
+        select(User)
+        .join(AuthSession)
+        .where(
+            User.id == user_id, AuthSession.id == session_id, AuthSession.expires_at > func.now()
+        )
+    )
     if user is None:
         raise CREDENTIALS_ERROR
+    request.state.session_id = session_id
     return user
 
 

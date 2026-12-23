@@ -31,7 +31,8 @@ Start with a [reproducible issue](https://github.com/saikrishnacoder/MINI-PROJEC
 
 ## Feature reference
 
-- **Auth** provides registration, login, and authenticated project access.
+- **Account security** includes email verification, password reset and change,
+  optional authenticator codes, recovery codes and remote sign-out from **Account**.
 - **Projects** provides project creation, membership-scoped reads, and role-checked edits.
 - **Requirements** assigns per-project IDs, appends versions, and records decisions by authorized reviewers.
 - **Audit** runs deterministic quality checks, audits one requirement version with
@@ -316,11 +317,27 @@ comments, seal reviewed scope, and decide and apply analyzed changes. Any projec
 can submit a change proposal and comment on changes. Existing editor accounts retain
 requirements access. Assign the developer role to teammates who own technical work.
 
-To send invitation emails, set `INVITATION_SITE_URL` to the public app origin and configure
+### Account security and email
+
+Staging and production require SMTP for registration, email verification and password
+recovery. Development and tests without SMTP verify new accounts automatically.
+Use a local inbox such as Mailpit to exercise email flows. Verification and reset
+codes expire in 15 minutes and can be requested once a minute per purpose.
+
+Apply migration `0032_account_security` before deploying. Existing sessions end at
+the release. Existing users sign in with their usual password and select **Send
+verification code** to confirm their address once. Password resets and changes
+end all sessions. **Account** lists active sessions and lets users revoke them.
+
+With two-step verification enabled, sign-in and password changes or resets also
+require an authenticator code or one of eight single-use recovery codes. Save the
+codes when shown and keep them separate from the authenticator device.
+
+For account and invitation emails, set `INVITATION_SITE_URL` to the public app origin and configure
 `INVITATION_FROM`, `INVITATION_SMTP_HOST` and `INVITATION_SMTP_PORT` on the backend.
 STARTTLS is enabled by default. Put `INVITATION_SMTP_USER` and
 `INVITATION_SMTP_PASSWORD` in backend secrets if the mail server requires authentication.
-Without SMTP, the owner receives a link to share privately. Recipients have seven days
+In local development without SMTP, the owner receives a link to share privately. Recipients have seven days
 to accept using the invited email address. With SMTP configured, task assignments and
 analyzed changes that affect a developer’s assigned work send links to the relevant item.
 
@@ -398,7 +415,7 @@ HTML, and the branded HTTP 404. GitHub Actions runs it when a production
 deployment reports success.
 
 For the signed-in workflow, configure the GitHub `staging` environment with an
-HTTPS `SMOKE_STAGING_URL` and three pre-created accounts. Set `SMOKE_OWNER_EMAIL`,
+HTTPS `SMOKE_STAGING_URL` and three pre-verified accounts without MFA. Set `SMOKE_OWNER_EMAIL`,
 `SMOKE_DEVELOPER_EMAIL`, `SMOKE_APPROVER_EMAIL`, and a matching `*_PASSWORD` secret
 for each role. Dispatch **Deployed smoke tests** from `main` with the staging
 workflow enabled. Use a disposable database and dedicated smoke accounts. Route
@@ -408,7 +425,7 @@ set `SMOKE_MAILPIT_USERNAME` and `SMOKE_MAILPIT_PASSWORD` as staging secrets.
 Set `INVITATION_SITE_URL` on the staging API to the same origin as `SMOKE_STAGING_URL`.
 The smoke accepts fresh messages addressed to the developer and approver and
 leaves messages in the inbox for inspection. The GitHub staging workflow requires
-SMTP delivery. To test a deployment with SMTP disabled, run the script with
+SMTP delivery. For a local development server without SMTP, run the script with
 `--workflow` alone to use invitation codes returned directly by the API.
 
 An external signed-in staging run retains a synthetic project for inspection. The checks exercise cookie

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { api, getSessionEmail } from '../api/client.js'
 import { fetchAllPages } from '../api/pagination.js'
+import AccountSecurity from '../components/AccountSecurity.jsx'
 import AppHeader from '../components/AppHeader.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import {
@@ -73,18 +74,9 @@ export default function AccountPage() {
           <div className="section-stack account-page">
             <PageHeader
               title="Account and privacy"
-              description="Download project summaries and control what this browser keeps."
+              description="Manage sign-in, download project summaries and control what this browser keeps."
             />
-            <section className="panel stack" aria-labelledby="session-heading">
-              <h2 id="session-heading">Session</h2>
-              <p>
-                Signed in as <strong>{email}</strong>.
-              </p>
-              <p className="note">
-                Signing out from the header also clears this session in your other open Tenor tabs
-                in this browser. On a shared computer, sign out before leaving.
-              </p>
-            </section>
+            <AccountSecurity email={email} />
 
             <section className="panel stack" aria-labelledby="export-heading">
               <h2 id="export-heading">Download my data</h2>

@@ -49,10 +49,20 @@ export default function PrivacyPage() {
         </p>
         <h2>Accounts and saved projects</h2>
         <p>
-          When you register, Tenor stores your email and a password hash. When you create a project,
-          Tenor stores the name, brief and design in PostgreSQL on Supabase. Project members can
-          access saved work according to their roles. Account and project records have no automatic
-          expiry.
+          Tenor stores your email address, verification time and password hash. Our email provider
+          delivers verification and password reset codes. Tenor stores hashes of these codes, which
+          expire after 15 minutes. If you enable two-step verification, Tenor stores an encrypted
+          authenticator key and hashes of your unused recovery codes.
+        </p>
+        <p>
+          To let you review and revoke sign-ins, Tenor records a device label and session start and
+          expiry times. Signing out removes the session. Tenor clears expired sessions and email
+          codes during sign-in.
+        </p>
+        <p>
+          When you create a project, Tenor stores the name, brief and design in PostgreSQL on
+          Supabase. Project members can access saved work according to their roles. Account and
+          project records have no automatic expiry.
         </p>
         <h2>Request limits</h2>
         <p>

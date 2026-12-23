@@ -160,9 +160,10 @@ jobs:
           done
           PYTHONPATH=scripts python - <<'PY'
           import os
-          from smoke import Browser
+          from smoke import Browser, InvitationInbox
 
           browser = Browser(os.environ["SMOKE_STAGING_URL"])
+          inbox = InvitationInbox(os.environ["SMOKE_MAILPIT_URL"])
           for role in ("OWNER", "DEVELOPER", "APPROVER"):
               browser.api(
                   "/auth/register",
@@ -172,7 +173,17 @@ jobs:
                   },
                   status=201,
               )
-              print(f"Created isolated {role.lower()} account")
+              email = os.environ[f"SMOKE_{role}_EMAIL"]
+              browser.api(
+                  "/auth/verify-email",
+                  {
+                      "email": email,
+                      "password": os.environ[f"SMOKE_{role}_PASSWORD"],
+                      "code": inbox.account_code(email),
+                  },
+                  status=204,
+              )
+              print(f"Verified isolated {role.lower()} account")
           PY
           python scripts/smoke.py "$SMOKE_STAGING_URL"
           python scripts/smoke.py "$SMOKE_STAGING_URL" --workflow --require-smtp

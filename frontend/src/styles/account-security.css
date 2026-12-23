@@ -1,0 +1,59 @@
+.account-security,
+.account-security .form,
+.account-security .field,
+.account-security .security-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-security .form,
+.security-recovery {
+  padding: var(--space-4);
+  background: var(--bg);
+  border-radius: var(--radius);
+}
+.account-security h3 {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-3);
+}
+.security-row,
+.security-sessions li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+.security-row p,
+.security-sessions p {
+  margin-top: var(--space-1);
+}
+.security-key {
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+.security-sessions,
+.security-recovery ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-3);
+}
+.security-recovery ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.security-recovery code {
+  user-select: all;
+}
+.account-security .form svg {
+  max-width: 100%;
+  height: auto;
+}
+.account-security .button {
+  white-space: normal;
+  min-height: 40px;
+}

@@ -29,7 +29,22 @@ def create_app() -> FastAPI:
     limits = {
         **{
             ("POST", f"/api/v1/auth/{name}"): auth
-            for name in ("login", "token", "session", "register")
+            for name in (
+                "login",
+                "token",
+                "session",
+                "register",
+                "verify-email",
+                "password/reset",
+                "password/change",
+                "mfa/setup",
+                "mfa/enable",
+                "mfa/disable",
+            )
+        },
+        **{
+            ("POST", f"/api/v1/auth/{name}"): RequestLimiter(settings, "auth_mail", 5)
+            for name in ("verification/request", "password/request")
         },
         ("POST", TRIAL_PATH): RequestLimiter(settings, "trial", 5),
         ("POST", "/api/v1/analytics/events"): RequestLimiter(settings, "analytics", 120),

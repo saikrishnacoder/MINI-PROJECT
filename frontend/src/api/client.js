@@ -206,7 +206,12 @@ async function sendRequest(path, { method, body, auth, signal }) {
     throw new ApiError(errorMessage(payload), response.status, payload, response)
   }
 
-  if (path === '/auth/session' && (method === 'POST' || method === 'DELETE')) {
+  if (
+    (path === '/auth/session' && (method === 'POST' || method === 'DELETE')) ||
+    (path === '/auth/sessions' && method === 'DELETE') ||
+    path === '/auth/password/change' ||
+    path === '/auth/password/reset'
+  ) {
     sessionChannel?.postMessage('session-changed')
   }
   return payload

@@ -21,9 +21,13 @@ certifi==2026.11.20
     #   httpcore
     #   httpx
 cffi==2.1.1
-    # via argon2-cffi-bindings
+    # via
+    #   argon2-cffi-bindings
+    #   cryptography
 click==8.5.1
     # via uvicorn
+cryptography==51.0.1
+    # via tenor-backend
 dnspython==2.9.2
     # via email-validator
 email-validator==2.4.0
@@ -69,6 +73,8 @@ pydantic-core==2.50.5
 pydantic-settings==2.16.4
     # via tenor-backend
 pyjwt==2.15.1
+    # via tenor-backend
+pyotp==2.12.5
     # via tenor-backend
 python-dotenv==1.2.4
     # via

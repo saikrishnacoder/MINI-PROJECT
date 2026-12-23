@@ -654,3 +654,14 @@
     display: list-item;
   }
 }
+
+.auth-shell .field,
+.auth-shell .form,
+.auth-inner {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.auth-shell .field-control,
+.auth-shell .button {
+  min-height: 42px;
+}

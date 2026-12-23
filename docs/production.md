@@ -22,6 +22,11 @@ Passing CI does not establish which revision is serving users.
    hosting needs no CORS entries. If the frontend runs separately, configure
    exact trusted HTTPS origins and verify the same-site cookie flow. Set the
    public `VITE_SITE_URL` for the build. Keep credentials out of `VITE_*`.
+   Configure [account email](../README.md#account-security-and-email) and verify
+   delivery before enabling registration. Keep the signing secret stable and
+   backed up. Tenor derives separate encryption keys for authenticator secrets
+   and enrollment tickets from it. Plan to re-encrypt saved secrets before
+   rotating it. Otherwise users need recovery codes to sign in and re-enroll.
 4. Check both CI jobs and the isolated staging job for the exact pushed SHA.
    The latter sends mail only to a local test inbox. For an external staging
    check, follow [the SMTP instructions](../README.md#deployed-smoke-tests).
@@ -39,6 +44,15 @@ set `SMOKE_STAGING_URL` to the stack origin (for example `https://127.0.0.1:8443
 and run `npm run browser:check` from `frontend`. Use a fresh database. The test
 creates a synthetic account and a project. It checks the deployed response
 headers against `vercel.json`. Keep the staging nginx rules in sync.
+
+## Account security release
+
+Apply revision `0032_account_security` before publishing the API. Confirm the
+`tenor_runtime` role can read and write `auth_sessions` and `auth_codes` under
+row-level security. The release invalidates earlier tokens and asks existing
+users to verify their address on their next sign-in. Leave projects intact.
+After users enroll, keep MFA enforcement in place during incident recovery.
+Rolling back to the old sign-in handler would bypass the second factor.
 
 ## Diagnose an incident
 
