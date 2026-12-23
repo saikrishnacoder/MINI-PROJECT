@@ -33,6 +33,22 @@ for (const [route, page] of Object.entries({ ...publicPages, ...ideaPageMetadata
     assert.equal(document.documentElement.lang, 'en', route)
     assert.equal(document.querySelector('link[rel="icon"]')?.getAttribute('href'), '/favicon.ico')
     assert.equal(document.querySelectorAll('main h1').length, 1, route)
+    const preload = document.querySelector('link[rel="preload"][href="/trace-poster.webp"]')
+    if (route === '/') {
+      assert.equal(preload?.getAttribute('as'), 'image')
+      assert.equal(preload.getAttribute('fetchpriority'), 'high')
+      assert.equal(
+        document.querySelector('.trace-poster')?.getAttribute('src'),
+        preload.getAttribute('href'),
+      )
+      assert.equal(
+        document.querySelector('[data-reveal="pending"]'),
+        null,
+        'content visible before JS',
+      )
+    } else {
+      assert.equal(preload, null, route)
+    }
     if (route === '/ideas') {
       const indexLinks = new Set(
         [...document.querySelectorAll('.idea-library-index a')].map((link) =>

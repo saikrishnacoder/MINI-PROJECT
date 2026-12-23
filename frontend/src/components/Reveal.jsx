@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import useReveal from '../hooks/useReveal.js'
 
 export default function Reveal({
   as: Tag = 'div',
@@ -8,31 +8,7 @@ export default function Reveal({
   y = 22,
   ...rest
 }) {
-  const ref = useRef(null)
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    const node = ref.current
-    if (!node || typeof IntersectionObserver === 'undefined') {
-      setVisible(true)
-      return undefined
-    }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setVisible(true)
-      return undefined
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisible(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '0px 0px -32px' },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+  const { ref, phase } = useReveal()
 
   /** @type {any} */
   const Component = Tag
@@ -41,7 +17,7 @@ export default function Reveal({
       {...rest}
       ref={ref}
       className={`reveal ${className}`.trim()}
-      data-reveal={visible ? 'shown' : 'pending'}
+      data-reveal={phase}
       style={{ '--reveal-delay': `${delay}s`, '--reveal-y': `${y}px`, ...rest.style }}
     >
       {children}

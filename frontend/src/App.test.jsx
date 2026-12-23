@@ -103,7 +103,7 @@ describe('App', () => {
     ).toBeVisible()
     expect(fetchApi).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Sign in to save project' }))
-    await user.type(screen.getByLabelText('Email'), 'planner@example.com')
+    await user.type(await screen.findByLabelText('Email'), 'planner@example.com')
     await user.type(screen.getByLabelText('Password'), 'test-password')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     await user.click(
@@ -154,10 +154,10 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Know what changes.' })).toBeVisible()
   })
 
-  it('shows the sign-in page at /login', () => {
+  it('shows the sign-in page at /login', async () => {
     renderApp(['/login'])
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Create one' })).toHaveAttribute('href', '/register')
     expect(document.title).toBe('Sign in | Tenor')
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
@@ -627,8 +627,8 @@ describe('App', () => {
       fetchApi.mock.calls.map(([url]) => url).filter((url) => !url.endsWith('/analytics/events')),
     ).toEqual(['/api/v1/trial/design'])
     await user.click(screen.getByRole('button', { name: 'Sign in to save project' }))
-    await user.click(screen.getByRole('link', { name: 'Create one' }))
-    await user.type(screen.getByLabelText('Email'), 'planner@example.com')
+    await user.click(await screen.findByRole('link', { name: 'Create one' }))
+    await user.type(await screen.findByLabelText('Email'), 'planner@example.com')
     await user.type(screen.getByLabelText(/^Password$/), 'test-password')
     await user.type(screen.getByLabelText('Confirm password'), 'test-password')
     await user.click(screen.getByRole('button', { name: 'Create account' }))

@@ -127,12 +127,27 @@ export default function HomeStory() {
       const progress = Math.min(1, Math.max(0, -rect.top / travel))
       setActive(Math.min(2, Math.round(progress * 2)))
     }
-    update()
-    window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
-    return () => {
+    const stop = () => {
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
+    }
+    const start = () => {
+      update()
+      window.addEventListener('scroll', update, { passive: true })
+      window.addEventListener('resize', update)
+    }
+    if (!window.IntersectionObserver) {
+      start()
+      return stop
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) start()
+      else stop()
+    })
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      stop()
     }
   }, [pinned])
 

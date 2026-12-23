@@ -43,7 +43,33 @@ function TraceArt({ changed }) {
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
   const motion = useMedia('(prefers-reduced-motion: no-preference)')
-  const { ref, load } = useSceneVisibility(motion && !failed)
+  const desktop = useMedia('(min-width: 961px) and (hover: hover) and (pointer: fine)')
+  const { ref, load: eligible } = useSceneVisibility(motion && !failed)
+  const [requested, setRequested] = useState(false)
+  const load = eligible && requested
+
+  // The poster and SVG work without a GL context. Leave touch and lower-core
+  // devices in that mode until the visitor explicitly requests animation.
+  useEffect(() => {
+    if (!eligible || requested || !desktop || navigator.hardwareConcurrency <= 4) return
+    let cancelIdle
+    const start = () => setRequested(true)
+    const schedule = () => {
+      if (window.requestIdleCallback) {
+        const idle = window.requestIdleCallback(start, { timeout: 2000 })
+        cancelIdle = () => window.cancelIdleCallback(idle)
+      } else {
+        const timer = window.setTimeout(start, 250)
+        cancelIdle = () => window.clearTimeout(timer)
+      }
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
+    return () => {
+      window.removeEventListener('load', schedule)
+      cancelIdle?.()
+    }
+  }, [eligible, desktop, requested])
   const focus = hover ?? active
   const settings = useRef({ selected: -1, changed, paused, live, focus, graph })
   settings.current = {
@@ -68,7 +94,11 @@ function TraceArt({ changed }) {
     }
     // A browser may expose WebGL2 while graphics acceleration is disabled.
     const canvas = document.createElement('canvas')
-    const context = canvas.getContext('webgl2', { alpha: false, powerPreference: 'low-power' })
+    const context = canvas.getContext('webgl2', {
+      alpha: false,
+      powerPreference: 'low-power',
+      failIfMajorPerformanceCaveat: true,
+    })
     if (!context) {
       setFailed(true)
       return
@@ -219,14 +249,24 @@ function TraceArt({ changed }) {
         </span>
       </button>
 
-      {load && ready && (
+      {eligible && (
         <button
           className="trace-pause"
           type="button"
-          aria-label={paused ? 'Play animation' : 'Pause animation'}
-          onClick={() => setPaused((value) => !value)}
+          aria-label={
+            load && !ready
+              ? 'Loading animation'
+              : !ready || paused
+                ? 'Play animation'
+                : 'Pause animation'
+          }
+          aria-busy={load && !ready}
+          onClick={() => {
+            if (!requested) setRequested(true)
+            else if (ready) setPaused((value) => !value)
+          }}
         >
-          {paused ? (
+          {!ready || paused ? (
             <Play size={14} fill="currentColor" />
           ) : (
             <Pause size={14} fill="currentColor" />
@@ -272,9 +312,7 @@ export default function TraceHero({ changed }) {
           No setup. Explore the waitlist sample project first, then make it yours.
         </p>
       </div>
-      <div className="hero-enter hero-enter-3">
-        <TraceArt changed={changed} />
-      </div>
+      <TraceArt changed={changed} />
     </section>
   )
 }

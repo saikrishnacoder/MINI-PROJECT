@@ -5,7 +5,6 @@ export default function AmbientBackground() {
       <span className="ambient-blob ambient-blob-two" />
       <span className="ambient-blob ambient-blob-three" />
       <span className="ambient-grid" />
-      <span className="ambient-grain" />
     </div>
   )
 }

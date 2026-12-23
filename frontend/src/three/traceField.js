@@ -10,14 +10,17 @@ function path(t) {
   return [(x * cos - y * sin) * 97, (y * cos + x * sin) * 89, -90 * Math.sin(3 * t)]
 }
 
-export function traceField() {
+export function traceField(compact = false) {
   let seed = 731
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 4294967296
   }
-  const strands = 104
-  const steps = 728
+  // Sample the whole path at each quality level, including its outer dust.
+  const strands = compact ? 36 : 72
+  const steps = compact ? 416 : 624
+  // Slightly wider points keep the ribbon legible at lower sampling densities.
+  const pointScale = compact ? 1.75 : 1.2
   const position = new Float32Array(strands * steps * 3)
   const style = new Float32Array(position.length)
   const orbit = new Float32Array(position.length)
@@ -31,7 +34,7 @@ export function traceField() {
   let i = 0
   for (let s = 0; s < strands; s++) {
     const u = s / strands
-    const dust = s > 83
+    const dust = u >= 0.8
     const phase = u * tau
     const weight = 0.25 + random() ** 3 * 1.1
     for (const { t, x, y, z, nx, ny } of sample) {
@@ -50,7 +53,7 @@ export function traceField() {
       style[i] = t
       style[i + 1] =
         (dust ? random() ** 3 * 1.4 : weight) * (0.3 + 0.7 * random()) * (0.65 + depth * 0.0035)
-      style[i + 2] = dust ? 0.85 + random() ** 4 * 1.9 : 1.15 + random() * 0.7
+      style[i + 2] = pointScale * (dust ? 0.85 + random() ** 4 * 1.9 : 1.15 + random() * 0.7)
       i += 3
     }
   }

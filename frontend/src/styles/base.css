@@ -121,6 +121,7 @@ hr {
 
 .skip-link {
   position: fixed;
+  font-family: system-ui, sans-serif;
   z-index: 20;
   top: var(--space-2);
   left: var(--space-2);

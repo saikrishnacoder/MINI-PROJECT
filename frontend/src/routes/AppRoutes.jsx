@@ -11,10 +11,10 @@ import { demoProjectPath } from '../lib/demoProject.js'
 import { PROJECT_SECTIONS } from '../lib/projectSections.js'
 import { projectStartPath } from '../lib/projectStart.js'
 import HomePage from '../pages/HomePage.jsx'
-import LoginPage from '../pages/LoginPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
-import RegisterPage from '../pages/RegisterPage.jsx'
 
+const LoginPage = lazy(() => import('../pages/LoginPage.jsx'))
+const RegisterPage = lazy(() => import('../pages/RegisterPage.jsx'))
 const ProductPage = lazy(() => import('../pages/ProductPage.jsx'))
 const DemoProjectPage = lazy(() => import('../pages/DemoProjectPage.jsx'))
 const AccountPage = lazy(() => import('../pages/AccountPage.jsx'))
@@ -199,8 +199,22 @@ export default function AppRoutes() {
             </Suspense>
           }
         />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/login"
+          element={
+            <Suspense fallback={<PendingPage />}>
+              <LoginPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <Suspense fallback={<PendingPage />}>
+              <RegisterPage />
+            </Suspense>
+          }
+        />
         <Route
           path="/join"
           element={

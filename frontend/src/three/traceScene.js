@@ -75,7 +75,9 @@ const networkVertexShader = `
 `
 
 export function mountTrace(host, context, settings, unavailable) {
-  const field = traceField()
+  const compact = host.clientWidth < 500 || navigator.hardwareConcurrency <= 4
+  const field = traceField(compact)
+  const frameInterval = 1000 / (compact ? 24 : 30)
   const renderer = new WebGLRenderer({ canvas: context.canvas, context })
   renderer.debug.onShaderError = unavailable
   const canvas = renderer.domElement
@@ -144,7 +146,7 @@ export function mountTrace(host, context, settings, unavailable) {
     frame = 0,
     last = 0,
     visible = false,
-    blend = 0
+    blend = Number(settings.current.live)
   const render = () => {
     uniforms.selected.value = settings.current.selected
     uniforms.changed.value = Number(settings.current.changed)
@@ -156,7 +158,7 @@ export function mountTrace(host, context, settings, unavailable) {
   }
   const tick = (time) => {
     frame = requestAnimationFrame(tick)
-    if (time - last < 1000 / 32) return
+    if (time - last < frameInterval - 1) return
     const elapsed = Math.min((time - last) / 1000, 0.08)
     last = time
     uniforms.clock.value += elapsed * (settings.current.changed ? 1.55 : 1)
@@ -187,14 +189,18 @@ export function mountTrace(host, context, settings, unavailable) {
     manage()
   })
   const scale = () => {
-    const width = Math.min(1240, Math.round(host.clientWidth * Math.min(2, devicePixelRatio || 1)))
-    if (!width) return
-    renderer.setSize(width, Math.round(width * 0.8), false)
+    const pixelRatio = Math.min(compact ? 1.25 : 1.5, devicePixelRatio || 1)
+    const width = Math.min(compact ? 640 : 1024, Math.round(host.clientWidth * pixelRatio))
+    const height = Math.round(width * 0.8)
+    if (!width || (width === canvas.width && height === canvas.height)) return
+    renderer.setSize(width, height, false)
     uniforms.density.value = Math.max(0.8, width / 540)
-    render()
+    if (visible && !document.hidden) render()
   }
   const resize = new ResizeObserver(scale)
   const move = (e) => {
+    if (!visible || settings.current.paused || settings.current.live || e.pointerType === 'touch')
+      return
     const bounds = host.getBoundingClientRect()
     x = ((e.clientX - bounds.left) / bounds.width) * 2 - 1
     y = ((e.clientY - bounds.top) / bounds.height) * 2 - 1

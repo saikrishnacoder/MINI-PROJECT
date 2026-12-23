@@ -52,6 +52,11 @@ function documentFor(path, content = '') {
     `<meta name="description" content="${description}" />`,
     `<meta name="robots" content="${page.robots}" />`,
   ]
+  if (path === '/') {
+    metadata.push(
+      '<link rel="preload" as="image" href="/trace-poster.webp" fetchpriority="high" />',
+    )
+  }
   if (mapPages.has(path) && headingFont) {
     metadata.push(
       `<link rel="preload" href="/assets/${escape(headingFont)}" as="font" type="font/woff2" crossorigin />`,

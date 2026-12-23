@@ -47,6 +47,14 @@ try {
     assert.deepEqual(findings, { overflow: 0, violations: [] }, name)
   }
 
+  // The mobile graph must be interactive without downloading the optional 3D scene.
+  const sceneRequests = []
+  const trackScene = (request) => {
+    if (/\/(?:three-(?:renderer|core)|traceScene)-/.test(request.url()))
+      sceneRequests.push(request.url())
+  }
+  page.on('request', trackScene)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   const home = await page.goto('/')
   assert.equal(home.status(), 200)
   for (const { key, value } of headers) assert.equal(await home.headerValue(key), value, key)
@@ -55,6 +63,9 @@ try {
   await button('Reset to sculpture').waitFor()
   await button('Reset to sculpture').press('Enter')
   await button('Activate live network').waitFor()
+  page.off('request', trackScene)
+  assert.deepEqual(sceneRequests, [], 'Only explicit playback should fetch Three.js on mobile')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await button('Requirement').focus()
   await page.keyboard.press('Enter')
   await page.getByRole('status').filter({ hasText: '30 minutes' }).waitFor()
