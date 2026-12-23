@@ -206,14 +206,17 @@ export default function CommandPalette({ onOpenCopilot, projectRole }) {
         ref={triggerRef}
         type="button"
         className="button button--quiet palette-trigger"
-        aria-label="Open command palette"
+        aria-label="Commands"
+        aria-keyshortcuts="Control+k Meta+k"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
         <Search size={15} aria-hidden="true" />
         <span className="palette-trigger-label">Commands</span>
-        <kbd className="palette-kbd">Ctrl K</kbd>
+        <kbd className="palette-kbd" aria-hidden="true">
+          Ctrl K
+        </kbd>
       </button>
       {open && (
         <div

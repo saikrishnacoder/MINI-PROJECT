@@ -22,7 +22,7 @@ body {
 
 ::selection {
   background: var(--accent);
-  color: var(--public-black);
+  color: var(--accent-ink);
 }
 
 h1,

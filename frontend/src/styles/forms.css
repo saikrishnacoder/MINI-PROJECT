@@ -145,18 +145,18 @@ textarea.field-control {
 .button--primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--public-black);
+  color: var(--accent-ink);
 }
 
 .button--primary:hover {
   border-color: var(--accent-hover);
   background: var(--accent-hover);
-  color: var(--public-black);
+  color: var(--accent-ink);
 }
 
 .button--primary:active {
   background: var(--accent-pressed);
-  color: var(--public-black);
+  color: var(--accent-ink);
 }
 
 .button--danger {

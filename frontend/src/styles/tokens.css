@@ -54,6 +54,7 @@
   --border: #383838;
   --border-strong: #757575;
   --accent: var(--public-gold);
+  --accent-ink: var(--public-black);
   --accent-hover: var(--public-gold-hover);
   --accent-soft: #342916;
   --accent-pressed: #c59b48;
@@ -80,6 +81,7 @@
   --border: #d4caba;
   --border-strong: #7c7260;
   --accent: #8a6414;
+  --accent-ink: #fff;
   --accent-hover: #6d4e0b;
   --accent-soft: #f3e4bd;
   --accent-pressed: #5a4008;

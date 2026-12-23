@@ -43,7 +43,7 @@
 .ui-button {
   --button-main: var(--accent);
   --button-hover: var(--accent-hover);
-  --button-ink: var(--public-black);
+  --button-ink: var(--accent-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
