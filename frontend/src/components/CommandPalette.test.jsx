@@ -72,7 +72,7 @@ describe('CommandPalette', () => {
     const user = userEvent.setup()
     renderPalette()
 
-    await user.click(screen.getByRole('button', { name: 'Commands' }))
+    await user.click(screen.getByRole('button', { name: 'Commands Ctrl K' }))
     const input = screen.getByRole('combobox', { name: 'Search commands' })
     await user.type(input, 'no-such-command')
 
@@ -96,11 +96,11 @@ describe('CommandPalette', () => {
     const onOpenCopilot = vi.fn()
     renderPalette(onOpenCopilot)
 
-    await user.click(screen.getByRole('button', { name: 'Commands' }))
+    await user.click(screen.getByRole('button', { name: 'Commands Ctrl K' }))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Commands' }))
+    await user.click(screen.getByRole('button', { name: 'Commands Ctrl K' }))
     await user.click(screen.getByRole('option', { name: /Open Copilot/ }))
     expect(onOpenCopilot).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
