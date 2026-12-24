@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
-import { KeyRound, ShieldCheck, Monitor } from 'lucide-react'
+import { History, KeyRound, ShieldCheck, Monitor } from 'lucide-react'
 import { api, clearSession } from '../api/client.js'
 import { setPendingMap } from '../lib/accountMap.js'
 import { newPassword } from '../lib/authValidation.js'
@@ -20,6 +20,22 @@ function CurrentPassword() {
   )
 }
 
+function AuthenticatorCode({ name }) {
+  return (
+    <FormField id="enrollment-code" label="Six-digit code">
+      <input
+        className="field-control"
+        name={name}
+        required
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxLength={6}
+      />
+    </FormField>
+  )
+}
+
 function Enrollment({ setup }) {
   return (
     <>
@@ -29,18 +45,58 @@ function Enrollment({ setup }) {
       </p>
       <QRCodeSVG value={setup.uri} size={192} marginSize={4} title="Authenticator setup QR code" />
       <code className="security-key">{setup.secret}</code>
-      <FormField id="enrollment-code" label="Six-digit code">
-        <input
-          className="field-control"
-          name="code"
-          required
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]{6}"
-          maxLength={6}
-        />
-      </FormField>
+      <AuthenticatorCode name="code" />
     </>
+  )
+}
+
+function RecentActivity({ events }) {
+  const [expanded, setExpanded] = useState(false)
+  const visible = expanded ? events : events.slice(0, 3)
+  return (
+    <section className="stack security-activity" aria-labelledby="activity-title">
+      <div className="security-row">
+        <h3 id="activity-title">
+          <History size={18} aria-hidden="true" />
+          Recent security activity
+        </h3>
+        {events.length > 3 && (
+          <button
+            className="button"
+            aria-expanded={expanded}
+            aria-controls="activity-list"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? 'Show fewer' : 'Show all ' + events.length}
+          </button>
+        )}
+      </div>
+      {events.length ? (
+        <ol className="security-history" id="activity-list">
+          {visible.map((event) => (
+            <li key={event.id}>
+              <div>
+                <strong>{event.title}</strong>
+                {event.used_recovery && <span className="recovery-used">Recovery code used</span>}
+                <p className="note">{event.device}</p>
+              </div>
+              <time className="note" dateTime={event.created_at}>
+                {new Date(event.created_at).toLocaleString(undefined, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </time>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="note">No security activity recorded yet.</p>
+      )}
+      <p className="note">
+        Tenor keeps your last 20 account events. If you see something unfamiliar, change your
+        password to sign out everywhere and review your two-step verification settings.
+      </p>
+    </section>
   )
 }
 
@@ -50,6 +106,10 @@ export default function AccountSecurity({ email }) {
   const [panel, setPanel] = useState('')
   const [setup, setSetup] = useState(null)
   const [codes, setCodes] = useState([])
+  const codesHeading = useRef(null)
+  useEffect(() => {
+    if (codes.length) codesHeading.current?.focus()
+  }, [codes])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -100,7 +160,11 @@ export default function AccountSecurity({ email }) {
         signedOut('Password changed. Sign in again on each device.')
         return
       }
-      if (info.mfa_enabled) {
+      if (panel === 'renew') {
+        const result = await api.post('/auth/mfa/recovery-codes', { password, mfa_code })
+        selectPanel('')
+        setCodes(result.recovery_codes)
+      } else if (info.mfa_enabled) {
         await api.post('/auth/mfa/disable', { password, mfa_code })
         selectPanel('')
         setNotice('Two-step verification is off. Other sessions have been signed out.')
@@ -196,15 +260,51 @@ export default function AccountSecurity({ email }) {
                   : 'Off · Add an authenticator app to protect your account.'}
               </p>
             </div>
-            <button
-              className="button"
-              disabled={locked}
-              aria-expanded={panel === 'mfa'}
-              onClick={() => selectPanel(panel === 'mfa' ? '' : 'mfa')}
-            >
-              {factorAction}
-            </button>
+            <div className="form-actions">
+              {info.mfa_enabled && (
+                <button
+                  className="button"
+                  disabled={locked}
+                  aria-expanded={panel === 'renew'}
+                  onClick={() => selectPanel(panel === 'renew' ? '' : 'renew')}
+                >
+                  Replace recovery codes
+                </button>
+              )}
+              <button
+                className="button"
+                disabled={locked}
+                aria-expanded={panel === 'mfa'}
+                onClick={() => selectPanel(panel === 'mfa' ? '' : 'mfa')}
+              >
+                {factorAction}
+              </button>
+            </div>
           </div>
+          {panel === 'renew' && info.mfa_enabled && (
+            <form className="form" onSubmit={submit} aria-label="Replace recovery codes">
+              <p>
+                Your old codes will stop working immediately. Tenor will sign out all other sessions
+                and show eight new codes once. Two-step verification stays on.
+              </p>
+              <CurrentPassword />
+              <AuthenticatorCode name="factor" />
+              <p className="note">Use a fresh code from your authenticator app.</p>
+              <div className="form-actions">
+                <button className="button button--primary" disabled={busy}>
+                  Generate new codes
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy}
+                  onClick={() => selectPanel('')}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
           {panel === 'mfa' && (
             <form className="form" key={setup ? 'confirm' : 'password'} onSubmit={submit}>
               <p className="note">Updating two-step verification signs out all other devices.</p>
@@ -230,8 +330,10 @@ export default function AccountSecurity({ email }) {
             </form>
           )}
           {codes.length > 0 && (
-            <div className="security-recovery stack" role="status">
-              <h3>Save your recovery codes</h3>
+            <div className="security-recovery stack">
+              <h3 ref={codesHeading} tabIndex={-1}>
+                Save your recovery codes
+              </h3>
               <p>
                 Two-step verification is on. Store these codes in a password manager now. Each works
                 once. You cannot view them again after leaving this screen.
@@ -287,6 +389,7 @@ export default function AccountSecurity({ email }) {
               </li>
             ))}
           </ul>
+          <RecentActivity events={info.activity ?? []} />
           <ConfirmDialog
             open={confirm}
             title="Sign out everywhere?"

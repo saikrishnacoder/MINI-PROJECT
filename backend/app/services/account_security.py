@@ -12,7 +12,7 @@ import pyotp
 from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from fastapi import BackgroundTasks, HTTPException, Request
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -153,28 +153,39 @@ def enable_mfa(user: User, sid: UUID, ticket: str, code: str) -> list[str]:
     if not _verify_totp(user, secret, code):
         raise HTTPException(400, "Enter the current six-digit code from your authenticator.")
     user.mfa_secret = _vault(b"secret").encrypt(secret.encode()).decode()
+    return replace_recovery_codes(user)
+
+
+def replace_recovery_codes(user: User) -> list[str]:
     codes = [secrets.token_hex(10) for _ in range(8)]
     user.recovery_hashes = [digest(value) for value in codes]
     return codes
 
 
-def require_factor(user: User, code: str | None) -> None:
+def require_factor(user: User, code: str | None, *, allow_recovery: bool = True) -> bool:
+    """Validate the factor and report whether a recovery code was consumed."""
     if not user.mfa_secret:
-        return
+        return False
     if code:
         stored = user.recovery_hashes or []
         candidate = digest(code)
-        if candidate in stored:
+        if allow_recovery and candidate in stored:
             user.recovery_hashes = [item for item in stored if item != candidate]
-            return
+            return True
         try:
             secret = _vault(b"secret").decrypt(user.mfa_secret).decode()
         except InvalidToken as exc:
+            if not allow_recovery:
+                raise HTTPException(
+                    403, "Re-enroll your authenticator using a recovery code."
+                ) from exc
             raise HTTPException(
                 403, {"code": "mfa_required", "message": "Use a recovery code to continue."}
             ) from exc
         if _verify_totp(user, secret, code.strip()):
-            return
+            return False
+    if not allow_recovery:
+        raise HTTPException(403, "Enter a fresh six-digit code from your authenticator.")
     raise HTTPException(
         403,
         {
@@ -204,39 +215,13 @@ def replace_password(session: Session, user: User, new_password: str) -> None:
     invalidate(session, user)
 
 
-def _device(request: Request) -> str:
-    agent = request.headers.get("user-agent", "")
-    browser = next(
-        (
-            name
-            for marker, name in (
-                ("Edg/", "Edge"),
-                ("Firefox/", "Firefox"),
-                ("Chrome/", "Chrome"),
-                ("Safari/", "Safari"),
-            )
-            if marker in agent
-        ),
-        "Browser",
-    )
-    platform = next(
-        (
-            name
-            for name in ("Android", "iPhone", "iPad", "Windows", "Mac", "Linux")
-            if name in agent
-        ),
-        None,
-    )
-    return f"{browser} on {platform}" if platform else browser
-
-
-def issue_session(session: Session, user: User, request: Request, *, browser: bool) -> str:
+def issue_session(session: Session, user: User, device: str, *, browser: bool) -> str:
     now = datetime.now(UTC)
     session.execute(delete(AuthSession).where(AuthSession.expires_at <= now))
     session.execute(delete(AuthCode).where(AuthCode.expires_at <= now))
     record = AuthSession(
         user_id=user.id,
-        device=_device(request) if browser else "API token",
+        device=device,
         expires_at=now + timedelta(minutes=get_settings().access_token_minutes),
     )
     session.add(record)

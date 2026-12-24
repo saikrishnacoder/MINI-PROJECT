@@ -35,9 +35,9 @@ def read_readiness(response: Response) -> HealthResponse:
             connection.execute(text("SET LOCAL statement_timeout = '2s'"))
             connection.execute(
                 text(
-                    "SELECT u.id, u.email_verified_at, p.id, q.admissions, s.id, c.purpose "
-                    "FROM users u, projects p, trial_quotas q, auth_sessions s, auth_codes c "
-                    "LIMIT 0"
+                    "SELECT u.id, u.email_verified_at, p.id, q.admissions, s.id, c.purpose, a.kind "
+                    "FROM users u, projects p, trial_quotas q, auth_sessions s, auth_codes c, "
+                    "auth_activity a LIMIT 0"
                 )
             )
     except SQLAlchemyError:

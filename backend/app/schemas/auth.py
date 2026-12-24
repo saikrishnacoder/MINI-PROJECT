@@ -77,8 +77,17 @@ class SessionInfo(BaseModel):
     expires_at: datetime
 
 
+class ActivityInfo(BaseModel):
+    id: uuid.UUID
+    title: str
+    device: str
+    used_recovery: bool
+    created_at: datetime
+
+
 class SecurityInfo(BaseModel):
     email_verified: bool
     mfa_enabled: bool
     recovery_codes_left: int
+    activity: list[ActivityInfo]
     sessions: list[SessionInfo]

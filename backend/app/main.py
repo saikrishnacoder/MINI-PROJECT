@@ -39,6 +39,7 @@ def create_app() -> FastAPI:
                 "password/change",
                 "mfa/setup",
                 "mfa/enable",
+                "mfa/recovery-codes",
                 "mfa/disable",
             )
         },

@@ -60,6 +60,12 @@ export default function PrivacyPage() {
           codes during sign-in.
         </p>
         <p>
+          Your account history keeps the last 20 successful security events, including the action,
+          time, device label and whether you used a recovery code. It excludes IP addresses and
+          passwords. Our email provider delivers alerts for sign-ins from a device type missing from
+          this history, recovery code use, password changes and updates to two-step verification.
+        </p>
+        <p>
           When you create a project, Tenor stores the name, brief and design in PostgreSQL on
           Supabase. Project members can access saved work according to their roles. Account and
           project records have no automatic expiry.

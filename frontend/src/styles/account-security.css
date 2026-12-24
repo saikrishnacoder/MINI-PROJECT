@@ -57,3 +57,40 @@
   white-space: normal;
   min-height: 40px;
 }
+.security-activity,
+.security-history li > div {
+  min-width: 0;
+}
+.security-history {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  background: var(--bg);
+  border-radius: var(--radius);
+}
+.security-history li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.security-history li + li {
+  border-top: 1px solid var(--border);
+}
+.security-history time {
+  font-variant-numeric: tabular-nums;
+}
+.recovery-used {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  color: var(--text);
+  background: var(--accent-soft);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-1);
+  border-radius: var(--radius);
+}
+.security-recovery h3 {
+  scroll-margin-top: 10rem;
+}

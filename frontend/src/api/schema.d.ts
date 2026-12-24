@@ -268,6 +268,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Recovery Codes
+         * @description Only a fresh authenticator code can authorize a replacement set.
+         */
+        post: operations["renew_recovery_codes_api_v1_auth_mfa_recovery_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/mfa/disable": {
         parameters: {
             query?: never;
@@ -1603,6 +1623,25 @@ export interface components {
             /** Version */
             version: number;
             map: components["schemas"]["MapSnapshot"] | null;
+        };
+        /** ActivityInfo */
+        ActivityInfo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Device */
+            device: string;
+            /** Used Recovery */
+            used_recovery: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** AddPlanMember */
         AddPlanMember: {
@@ -4072,6 +4111,8 @@ export interface components {
             mfa_enabled: boolean;
             /** Recovery Codes Left */
             recovery_codes_left: number;
+            /** Activity */
+            activity: components["schemas"]["ActivityInfo"][];
             /** Sessions */
             sessions: components["schemas"]["SessionInfo"][];
         };
@@ -4872,6 +4913,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EnableMFA"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string[];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renew_recovery_codes_api_v1_auth_mfa_recovery_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPassword"];
             };
         };
         responses: {

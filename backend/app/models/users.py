@@ -81,6 +81,19 @@ class AuthSession(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     device: Mapped[str] = mapped_column(String(80))
 
 
+class AuthActivity(UUIDPrimaryKeyMixin, Base):
+    __tablename__ = "auth_activity"
+    __table_args__ = (Index("ix_auth_activity_user_time", "user_id", "created_at", "id"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(32))
+    device: Mapped[str] = mapped_column(String(80))
+    used_recovery: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("clock_timestamp()")
+    )
+
+
 class AuthCode(Base):
     __tablename__ = "auth_codes"
     __table_args__ = (CheckConstraint("purpose IN ('verify', 'reset')", name="purpose"),)

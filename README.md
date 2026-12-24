@@ -32,7 +32,8 @@ Start with a [reproducible issue](https://github.com/saikrishnacoder/MINI-PROJEC
 ## Feature reference
 
 - **Account security** includes email verification, password reset and change,
-  optional authenticator codes, recovery codes and remote sign-out from **Account**.
+  optional authenticator codes, recovery code replacement, security alerts and a history
+  of sign-ins and security changes under **Account**.
 - **Projects** provides project creation, membership-scoped reads, and role-checked edits.
 - **Requirements** assigns per-project IDs, appends versions, and records decisions by authorized reviewers.
 - **Audit** runs deterministic quality checks, audits one requirement version with
@@ -324,14 +325,26 @@ recovery. Development and tests without SMTP verify new accounts automatically.
 Use a local inbox such as Mailpit to exercise email flows. Verification and reset
 codes expire in 15 minutes and can be requested once a minute per purpose.
 
-Apply migration `0032_account_security` before deploying. Existing sessions end at
-the release. Existing users sign in with their usual password and select **Send
-verification code** to confirm their address once. Password resets and changes
-end all sessions. **Account** lists active sessions and lets users revoke them.
+Run `alembic upgrade head` before deploying. Upgrading from a version before
+`0032_account_security` ends old sessions. Existing users sign in with their usual
+password and select **Send verification code** to confirm their address once.
+Revision `0033_account_activity` preserves existing sessions. Password resets and
+changes end all sessions. **Account** lists active sessions and lets users revoke them.
 
 With two-step verification enabled, sign-in and password changes or resets also
 require an authenticator code or one of eight single-use recovery codes. Save the
 codes when shown and keep them separate from the authenticator device.
+To replace the set, select **Account → Replace recovery codes** and enter the
+current password and a fresh six-digit authenticator code. This keeps MFA enabled,
+revokes the old set and signs out all other sessions. The new codes appear once.
+
+**Recent security activity** shows the last 20 successful actions, newest first.
+Tenor emails you when a sign-in has a browser and platform label absent from the
+recent sign-ins, including the first recorded sign-in. API tokens share a single
+label. Two devices using the same browser and platform can share a label too.
+Tenor also sends an alert after a password change or reset, MFA enrollment or
+removal, recovery code use or replacement. Review unfamiliar activity in **Account**.
+Change your password to end every session if you suspect unauthorized access.
 
 For account and invitation emails, set `INVITATION_SITE_URL` to the public app origin and configure
 `INVITATION_FROM`, `INVITATION_SMTP_HOST` and `INVITATION_SMTP_PORT` on the backend.

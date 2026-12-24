@@ -41,7 +41,8 @@ python3 scripts/smoke.py https://tenor-mini-project.vercel.app
 The browser test intentionally accepts only a loopback HTTPS origin. To repeat it
 on a disposable local stack, set `CHROME_BIN` to the Chrome or Chromium executable,
 set `SMOKE_STAGING_URL` to the stack origin (for example `https://127.0.0.1:8443`)
-and run `npm run browser:check` from `frontend`. Use a fresh database. The test
+and `SMOKE_MAILPIT_URL` to the local inbox (for example `http://127.0.0.1:8025`).
+Then run `npm run browser:check` from `frontend`. Use a fresh database. The test
 creates a synthetic account and a project. It checks the deployed response
 headers against `vercel.json`. Keep the staging nginx rules in sync.
 
@@ -53,6 +54,25 @@ row-level security. The release invalidates earlier tokens and asks existing
 users to verify their address on their next sign-in. Leave projects intact.
 After users enroll, keep MFA enforcement in place during incident recovery.
 Rolling back to the old sign-in handler would bypass the second factor.
+
+### Account activity and security alerts
+
+Apply revision `0033_account_activity` before deploying the new API. It adds
+`auth_activity` to the private schema. Verify row-level security and grant
+`tenor_runtime` only SELECT, INSERT and DELETE on this table. The API filters
+events by the signed-in user. An upgrade from 0032 leaves sessions and codes
+intact. Activity starts with new events. The previous API can run against the
+new schema during a rollback, though it will stop recording activity.
+
+The last 20 successful actions per user are retained. The history includes
+a device label and whether a recovery code was used. It excludes addresses,
+raw user agents, credentials and code values. Device labels can repeat.
+The list is for account holders. Compliance audits require separate immutable logs.
+
+Alerts use the account SMTP transport after the database transaction commits.
+Monitor logs for `Account security alert delivery failed` and check provider delivery
+reports. There is no automatic retry. Use a disposable account with Mailpit to
+confirm sign-in and MFA notifications. Never paste setup keys or codes into logs.
 
 ## Diagnose an incident
 

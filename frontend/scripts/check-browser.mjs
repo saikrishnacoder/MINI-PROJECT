@@ -200,13 +200,20 @@ try {
   await button('Sign in').click()
   await page.waitForURL(origin + '/projects')
   await page.goto('/account')
+  const history = page.getByRole('region', { name: 'Recent security activity' })
+  await history.getByText('Password changed', { exact: true }).waitFor()
+  await history.getByRole('button', { name: /Show all/ }).click()
+  await history.getByText('Password reset', { exact: true }).waitFor()
+  await history.getByText('Email verified', { exact: true }).waitFor()
+  await checkPage('Account activity')
+  await history.getByRole('button', { name: 'Show fewer' }).click()
   await button('Sign out everywhere').click()
   await button('Sign out on all devices').click()
   await page.waitForURL(origin + '/login')
   assert.ok(!(await context.cookies()).some((c) => c.name === 'tenor_session'))
   assert.deepEqual(errors, [])
   stdout.write(
-    'Browser checks passed for mobile layout, keyboard, accessibility, connectivity, project persistence, email verification, password recovery, password change and session revocation.\n',
+    'Browser checks passed for mobile layout, keyboard, accessibility, connectivity, project persistence, email verification, password recovery, password change, activity history and session revocation.\n',
   )
 } finally {
   await browser.close()

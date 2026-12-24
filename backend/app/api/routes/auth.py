@@ -32,7 +32,9 @@ from app.schemas.auth import (
     UserResponse,
     VerifyEmail,
 )
+from app.services import account_activity as activity
 from app.services import account_security as security
+from app.services.account_activity import Action
 from app.services.security import (
     SESSION_AUDIENCE,
     SESSION_COOKIE,
@@ -46,7 +48,15 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 INVALID_CREDENTIALS = "Invalid email or password"
 
 
-def _authenticate(session: Session, email: str, password: str, mfa_code: str | None) -> User:
+def _authenticate(
+    session: Session,
+    email: str,
+    password: str,
+    mfa_code: str | None,
+    tasks: BackgroundTasks,
+    *,
+    device: str = "API token",
+) -> User:
     if len(email) > 254 or not 1 <= len(password) <= 128:
         raise HTTPException(401, INVALID_CREDENTIALS)
     user = security.locked_user(session, email)
@@ -60,7 +70,8 @@ def _authenticate(session: Session, email: str, password: str, mfa_code: str | N
                 "message": "Verify your email before signing in. Request a code below.",
             },
         )
-    security.require_factor(user, mfa_code)
+    recovery = security.require_factor(user, mfa_code)
+    activity.record(session, user, Action.SIGN_IN, device, tasks=tasks, used_recovery=recovery)
     return user
 
 
@@ -110,11 +121,14 @@ def resend(
 
 
 @router.post("/verify-email", status_code=204)
-def verify_email(payload: VerifyEmail, session: Session = REQUEST_TRANSACTION) -> None:
+def verify_email(
+    request: Request, payload: VerifyEmail, session: Session = REQUEST_TRANSACTION
+) -> None:
     user = security.locked_user(session, payload.email)
     security.consume_code(session, user, "verify", payload.code)
     security.confirm_password(user, payload.password)
     user.email_verified_at = datetime.now(UTC)
+    activity.record(session, user, Action.VERIFIED, activity.device_label(request))
 
 
 @router.post("/password/request", status_code=202)
@@ -125,48 +139,75 @@ def forgot_password(
 
 
 @router.post("/password/reset", status_code=204)
-def reset_password(payload: ResetPassword, session: Session = REQUEST_TRANSACTION) -> None:
+def reset_password(
+    request: Request,
+    tasks: BackgroundTasks,
+    payload: ResetPassword,
+    session: Session = REQUEST_TRANSACTION,
+) -> None:
     user = security.locked_user(session, payload.email)
     security.consume_code(session, user, "reset", payload.code)
-    security.require_factor(user, payload.mfa_code)
+    recovery = security.require_factor(user, payload.mfa_code)
     user.email_verified_at = datetime.now(UTC)
     security.replace_password(session, user, payload.new_password)
+    activity.record(
+        session,
+        user,
+        Action.PASSWORD_RESET,
+        activity.device_label(request),
+        tasks=tasks,
+        used_recovery=recovery,
+    )
 
 
 @router.post("/password/change", status_code=204)
 def change_password(
+    request: Request,
+    tasks: BackgroundTasks,
     payload: ChangePassword,
     user: User = Depends(_locked_account),
     session: Session = REQUEST_TRANSACTION,
 ) -> Response:
     security.confirm_password(user, payload.password)
-    security.require_factor(user, payload.mfa_code)
+    recovery = security.require_factor(user, payload.mfa_code)
     security.replace_password(session, user, payload.new_password)
+    activity.record(
+        session,
+        user,
+        Action.PASSWORD_CHANGED,
+        activity.device_label(request),
+        tasks=tasks,
+        used_recovery=recovery,
+    )
     return _clear_cookie()
 
 
 @router.post("/login")
 def login(
-    request: Request, payload: LoginRequest, session: Session = REQUEST_TRANSACTION
+    tasks: BackgroundTasks, payload: LoginRequest, session: Session = REQUEST_TRANSACTION
 ) -> TokenResponse:
     """Exchange credentials for a bearer token for API clients."""
-    user = _authenticate(session, payload.email, payload.password, payload.mfa_code)
-    return TokenResponse(access_token=security.issue_session(session, user, request, browser=False))
+    user = _authenticate(session, payload.email, payload.password, payload.mfa_code, tasks)
+    return TokenResponse(
+        access_token=security.issue_session(session, user, "API token", browser=False)
+    )
 
 
 @router.post("/token", include_in_schema=False)
 def token_form(
-    request: Request,
+    tasks: BackgroundTasks,
     form: OAuth2PasswordRequestForm = Depends(),
     mfa_code: str | None = Form(default=None, max_length=64),
     session: Session = REQUEST_TRANSACTION,
 ) -> TokenResponse:
     """OAuth2 password flow for the OpenAPI authorize button."""
-    user = _authenticate(session, form.username, form.password, mfa_code)
-    return TokenResponse(access_token=security.issue_session(session, user, request, browser=False))
+    user = _authenticate(session, form.username, form.password, mfa_code, tasks)
+    return TokenResponse(
+        access_token=security.issue_session(session, user, "API token", browser=False)
+    )
 
 
-def _revoke_cookie(request: Request, session: Session) -> None:
+def _revoke_cookie(request: Request, session: Session, *, explicit: bool = False) -> None:
     cookie = request.cookies.get(SESSION_COOKIE)
     if not cookie:
         return
@@ -174,22 +215,33 @@ def _revoke_cookie(request: Request, session: Session) -> None:
         uid, sid = decode_access_token(cookie, audience=SESSION_AUDIENCE)
     except (jwt.InvalidTokenError, ValueError):
         return
-    session.execute(delete(AuthSession).where(AuthSession.id == sid, AuthSession.user_id == uid))
+    user = session.get(User, uid, with_for_update=True) if explicit else None
+    device = session.scalar(
+        delete(AuthSession)
+        .where(AuthSession.id == sid, AuthSession.user_id == uid)
+        .returning(AuthSession.device)
+    )
+    if user and device:
+        activity.record(session, user, Action.SIGN_OUT, device)
 
 
 @router.post("/session", dependencies=[Depends(require_browser_header)])
 def open_session(
     request: Request,
+    tasks: BackgroundTasks,
     payload: LoginRequest,
     response: Response,
     session: Session = REQUEST_TRANSACTION,
 ) -> UserResponse:
-    user = _authenticate(session, payload.email, payload.password, payload.mfa_code)
+    device = activity.device_label(request)
+    user = _authenticate(
+        session, payload.email, payload.password, payload.mfa_code, tasks, device=device
+    )
     _revoke_cookie(request, session)
     settings = get_settings()
     response.set_cookie(
         SESSION_COOKIE,
-        security.issue_session(session, user, request, browser=True),
+        security.issue_session(session, user, device, browser=True),
         max_age=settings.access_token_minutes * 60,
         path="/api/v1",
         secure=settings.secure_session_cookie,
@@ -218,7 +270,7 @@ def _clear_cookie() -> Response:
 
 @router.delete("/session", status_code=204, dependencies=[Depends(require_browser_header)])
 def close_session(request: Request, session: Session = REQUEST_TRANSACTION) -> Response:
-    _revoke_cookie(request, session)
+    _revoke_cookie(request, session, explicit=True)
     return _clear_cookie()
 
 
@@ -235,6 +287,7 @@ def security_info(
         email_verified=user.email_verified,
         mfa_enabled=bool(user.mfa_secret),
         recovery_codes_left=len(user.recovery_hashes or []),
+        activity=activity.recent(session, user),
         sessions=[
             SessionInfo(
                 id=row.id,
@@ -255,17 +308,22 @@ def revoke_session(
     user: User = Depends(_locked_account),
     session: Session = REQUEST_TRANSACTION,
 ) -> Response:
-    session.execute(
-        delete(AuthSession).where(AuthSession.id == session_id, AuthSession.user_id == user.id)
+    device = session.scalar(
+        delete(AuthSession)
+        .where(AuthSession.id == session_id, AuthSession.user_id == user.id)
+        .returning(AuthSession.device)
     )
+    if device:
+        activity.record(session, user, Action.REVOKED, device)
     return _clear_cookie() if session_id == request.state.session_id else Response(status_code=204)
 
 
 @router.delete("/sessions", status_code=204)
 def sign_out_everywhere(
-    user: User = Depends(_locked_account), session: Session = REQUEST_TRANSACTION
+    request: Request, user: User = Depends(_locked_account), session: Session = REQUEST_TRANSACTION
 ) -> Response:
     security.invalidate(session, user)
+    activity.record(session, user, Action.SIGN_OUT_ALL, activity.device_label(request))
     return _clear_cookie()
 
 
@@ -279,6 +337,7 @@ def setup_mfa(
 
 @router.post("/mfa/enable")
 def enable_mfa(
+    tasks: BackgroundTasks,
     payload: EnableMFA,
     request: Request,
     user: User = Depends(_locked_account),
@@ -286,11 +345,34 @@ def enable_mfa(
 ) -> dict[str, list[str]]:
     codes = security.enable_mfa(user, request.state.session_id, payload.setup, payload.code)
     security.invalidate(session, user, keep=request.state.session_id)
+    activity.record(session, user, Action.MFA_ENABLED, activity.device_label(request), tasks=tasks)
+    return {"recovery_codes": codes}
+
+
+@router.post("/mfa/recovery-codes")
+def renew_recovery_codes(
+    tasks: BackgroundTasks,
+    payload: ConfirmPassword,
+    request: Request,
+    user: User = Depends(_locked_account),
+    session: Session = REQUEST_TRANSACTION,
+) -> dict[str, list[str]]:
+    """Only a fresh authenticator code can authorize a replacement set."""
+    security.confirm_password(user, payload.password)
+    if not user.mfa_secret:
+        raise HTTPException(409, "Enable two-step verification first.")
+    security.require_factor(user, payload.mfa_code, allow_recovery=False)
+    codes = security.replace_recovery_codes(user)
+    security.invalidate(session, user, keep=request.state.session_id)
+    activity.record(
+        session, user, Action.CODES_REPLACED, activity.device_label(request), tasks=tasks
+    )
     return {"recovery_codes": codes}
 
 
 @router.post("/mfa/disable", status_code=204)
 def disable_mfa(
+    tasks: BackgroundTasks,
     payload: ConfirmPassword,
     request: Request,
     user: User = Depends(_locked_account),
@@ -299,8 +381,16 @@ def disable_mfa(
     security.confirm_password(user, payload.password)
     if not user.mfa_secret:
         raise HTTPException(409, "An authenticator is not enabled.")
-    security.require_factor(user, payload.mfa_code)
+    recovery = security.require_factor(user, payload.mfa_code)
     user.mfa_secret = None
     user.recovery_hashes = None
     user.mfa_last_step = None
     security.invalidate(session, user, keep=request.state.session_id)
+    activity.record(
+        session,
+        user,
+        Action.MFA_DISABLED,
+        activity.device_label(request),
+        tasks=tasks,
+        used_recovery=recovery,
+    )

@@ -11,8 +11,8 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.db import SessionLocal
 from app.main import create_app
-from app.models.users import AuthCode, User
-from app.services import account_security
+from app.models.users import AuthActivity, AuthCode, User
+from app.services import account_activity, account_security
 
 BASE = "/api/v1/auth"
 HEADER = {"X-Tenor-Request": "1"}
@@ -28,7 +28,11 @@ def inbox(monkeypatch):
     def deliver(_settings, email, subject, body):
         messages[email, subject] = body.split("\n\n")[1]
 
+    def alert(_settings, email, subject, body):
+        messages.setdefault((email, subject), []).append(body)
+
     monkeypatch.setattr(account_security, "send_email", deliver)
+    monkeypatch.setattr(account_activity, "send_email", alert)
     return messages
 
 
@@ -117,6 +121,8 @@ def test_password_recovery_does_not_disclose_membership_and_revokes_sessions(bro
 
     assert finish(code).status_code == 400
     assert finish(reset).status_code == 204
+    alert = inbox[email, "Tenor security alert - Password reset"]
+    assert len(alert) == 1 and reset not in alert[0]
     assert finish(reset).status_code == 400
     assert browser.get(f"{BASE}/session").status_code == 401
     assert browser.get(f"{BASE}/session", headers=before).status_code == 401
@@ -225,3 +231,140 @@ def test_password_reset_preserves_mfa_and_consumes_recovery_code(browser, inbox)
     # Advance a single allowed interval without a sleep or relying on a clock boundary.
     fresh = totp.at(datetime.now(UTC), counter_offset=1)
     assert post("session", {**updated, "mfa_code": fresh}).status_code == 200
+
+
+def verified_account(browser, inbox):
+    identity = register(browser)
+    code = inbox[identity["email"], "Verify your Tenor email"]
+    assert browser.post(f"{BASE}/verify-email", json={**identity, "code": code}).status_code == 204
+    return identity
+
+
+def test_security_activity_scoped_alerts_and_logout(browser, inbox):
+    first = verified_account(browser, inbox)
+    second = verified_account(browser, inbox)
+    email = first["email"]
+    session = f"{BASE}/session"
+    alerts = (email, "Tenor security alert - Signed in")
+    headers = {"user-agent": "Firefox/133.0 (Windows) private-agent-string"}
+    assert browser.get(f"{BASE}/security").status_code == 401
+    assert browser.post(session, json={**first, "password": "bad"}).status_code == 401
+    assert alerts not in inbox
+    for _ in range(2):
+        assert browser.post(session, json=first, headers=headers).status_code == 200
+        assert browser.delete(session).status_code == 204
+    assert len(inbox[alerts]) == 1
+    assert "Firefox on Windows" in inbox[alerts][0]
+    token = bearer(browser, first)
+    assert len(inbox[alerts]) == 2
+    assert "API token" in inbox[alerts][-1]
+    history = browser.get(f"{BASE}/security", headers=token).json()["activity"]
+    assert [entry["title"] for entry in history] == [
+        "Signed in",
+        "Signed out",
+        "Signed in",
+        "Signed out",
+        "Signed in",
+        "Email verified",
+    ]
+    assert history[1]["device"] == "Firefox on Windows"
+    assert history[0]["device"] == "API token"
+    assert set(history[0]) == {"id", "title", "device", "created_at", "used_recovery"}
+    for private in (email, PASSWORD, "private-agent-string", token["Authorization"]):
+        assert private not in str(history)
+        assert private not in str(inbox[alerts])
+    other = bearer(browser, second)
+    own = browser.get(f"{BASE}/security", headers=other).json()["activity"]
+    assert len(own) == 2
+    assert {e["id"] for e in history}.isdisjoint(e["id"] for e in own)
+
+
+def test_activity_retention_is_per_account(browser):
+    first, second = register(browser), register(browser)
+    token = bearer(browser, first)
+    other = bearer(browser, second)
+    with SessionLocal.begin() as db:
+        user = account_security.locked_user(db, first["email"])
+        for i in range(24):
+            account_activity.record(db, user, account_activity.Action.SIGN_IN, f"Browser {i}")
+    with SessionLocal() as db:
+        rows = db.scalars(select(AuthActivity).join(User).where(User.email == first["email"])).all()
+        assert len(rows) == 20
+    activity = browser.get(f"{BASE}/security", headers=token).json()["activity"]
+    assert [e["device"] for e in activity] == [f"Browser {i}" for i in range(23, 3, -1)]
+    assert len(browser.get(f"{BASE}/security", headers=other).json()["activity"]) == 1
+
+
+def test_replace_codes_requires_authenticator_and_revokes_old_access(browser, inbox):
+    identity = verified_account(browser, inbox)
+    email = identity["email"]
+    assert browser.post(f"{BASE}/session", json=identity).status_code == 200
+    path = f"{BASE}/mfa/recovery-codes"
+
+    def replace(factor=None, password=PASSWORD):
+        return browser.post(path, json={"password": password, "mfa_code": factor})
+
+    assert replace().status_code == 409
+    setup = browser.post(f"{BASE}/mfa/setup", json={"password": PASSWORD}).json()
+    totp = pyotp.TOTP(setup["secret"])
+    initial = totp.now()
+    proof = {"setup": setup["setup"], "code": initial}
+    old = browser.post(f"{BASE}/mfa/enable", json=proof).json()["recovery_codes"]
+    before = bearer(browser, {**identity, "mfa_code": old[0]})
+    subject = (email, "Tenor security alert - Recovery codes replaced")
+    assert replace(password="wrong").status_code == 400
+    for rejected in (None, initial, old[1]):
+        assert replace(rejected).status_code == 403
+    assert subject not in inbox
+    status = browser.get(f"{BASE}/security").json()
+    assert status["recovery_codes_left"] == 7
+    assert status["activity"][0]["used_recovery"] is True
+    fresh = totp.at(datetime.now(UTC), counter_offset=1)
+    result = replace(fresh)
+    assert result.status_code == 200 and result.headers["Cache-Control"] == "no-store"
+    new = result.json()["recovery_codes"]
+    assert len(set(new)) == 8 and set(old).isdisjoint(new)
+    assert replace(fresh).status_code == 403
+    assert len(inbox[subject]) == 1
+    assert len(inbox[email, "Tenor security alert - Two-step verification enabled"]) == 1
+    assert browser.get(f"{BASE}/session", headers=before).status_code == 401
+    status = browser.get(f"{BASE}/security").json()
+    assert status["mfa_enabled"] and status["recovery_codes_left"] == 8
+    assert status["activity"][0]["title"] == "Recovery codes replaced"
+    assert len(status["sessions"]) == 1
+    assert status["sessions"][0]["current"]
+    for private in (*old, *new, setup["secret"], PASSWORD):
+        assert private not in str(status)
+        assert private not in str(inbox)
+    with SessionLocal() as db:
+        user = db.scalar(select(User).where(User.email == email))
+        assert set(user.recovery_hashes) == {account_security.digest(code) for code in new}
+    for data in (identity, {**identity, "mfa_code": old[2]}):
+        assert browser.post(f"{BASE}/login", json=data).status_code == 403
+    bearer(browser, {**identity, "mfa_code": new[0]})
+    assert browser.post(f"{BASE}/login", json={**identity, "mfa_code": new[0]}).status_code == 403
+    alerts = inbox[email, "Tenor security alert - Signed in"]
+    assert sum("A recovery code was used" in message for message in alerts) == 2
+    disabled = browser.post(f"{BASE}/mfa/disable", json={"password": PASSWORD, "mfa_code": new[1]})
+    assert disabled.status_code == 204
+    alert = inbox[email, "Tenor security alert - Two-step verification disabled"]
+    assert "A recovery code was used" in alert[0] and new[1] not in alert[0]
+
+
+def test_alert_errors_do_not_undo_password_change(browser, inbox, monkeypatch, caplog):
+    identity = verified_account(browser, inbox)
+    assert browser.post(f"{BASE}/session", json=identity).status_code == 200
+
+    def fail(*_args):
+        raise OSError("private mail detail")
+
+    monkeypatch.setattr(account_activity, "send_email", fail)
+    result = browser.post(
+        f"{BASE}/password/change", json={"password": PASSWORD, "new_password": NEW}
+    )
+    assert result.status_code == 204
+    assert "alert delivery failed" in caplog.text
+    assert "private mail detail" not in caplog.text
+    assert browser.post(f"{BASE}/session", json={**identity, "password": NEW}).status_code == 200
+    info = browser.get(f"{BASE}/security").json()
+    assert info["activity"][1]["title"] == "Password changed"
