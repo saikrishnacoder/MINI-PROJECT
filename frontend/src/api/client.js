@@ -1,5 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 let sessionEmail = null
+let sessionNotice = ''
 let sessionVersion = 0
 const listeners = new Set()
 let sessionChannel
@@ -86,12 +87,19 @@ export function getSessionEmail() {
  */
 export function saveSession(email) {
   if (!email?.trim()) throw new ApiError('The server did not confirm your session.', 502)
+  sessionNotice = ''
   sessionEmail = email
   sessionVersion += 1
   listeners.forEach((listener) => listener())
 }
 
-export function clearSession() {
+// The route guard owns the sign-out redirect. Keep its message in this tab only.
+export function getSessionNotice() {
+  return sessionNotice
+}
+
+export function clearSession(notice = '') {
+  sessionNotice = notice
   sessionEmail = null
   sessionVersion += 1
   listeners.forEach((listener) => listener())
@@ -209,6 +217,7 @@ async function sendRequest(path, { method, body, auth, signal }) {
   if (
     (path === '/auth/session' && (method === 'POST' || method === 'DELETE')) ||
     (path === '/auth/sessions' && method === 'DELETE') ||
+    path === '/auth/account/delete' ||
     path === '/auth/password/change' ||
     path === '/auth/password/reset'
   ) {

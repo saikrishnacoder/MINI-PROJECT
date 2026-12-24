@@ -2,6 +2,7 @@ import PrivacyPage from '../pages/PrivacyPage.jsx'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { getSessionNotice } from '../api/client.js'
 import useProject from '../hooks/useProject.js'
 
 import { sessionQuery, useSessionEmail } from '../hooks/useSession.js'
@@ -73,7 +74,16 @@ function RequireAuth({ children }) {
     if (email) authenticated.current = true
     if (expired) client.clear()
   }, [client, email, expired])
-  if (expired) return <Navigate to="/login" replace state={{ from: location }} />
+  if (expired) {
+    const securityNotice = getSessionNotice()
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={securityNotice ? { securityNotice } : { from: location }}
+      />
+    )
+  }
   if (email) return children
   if (session.isPending) return <PendingPage session />
   if (session.error?.status === 401) {

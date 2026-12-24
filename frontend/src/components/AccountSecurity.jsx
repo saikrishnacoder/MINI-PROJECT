@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { QRCodeSVG } from 'qrcode.react'
 import { History, KeyRound, ShieldCheck, Monitor } from 'lucide-react'
 import { api, clearSession } from '../api/client.js'
@@ -101,8 +100,6 @@ function RecentActivity({ events }) {
 }
 
 export default function AccountSecurity({ email }) {
-  const navigate = useNavigate()
-  const client = useQueryClient()
   const [panel, setPanel] = useState('')
   const [setup, setSetup] = useState(null)
   const [codes, setCodes] = useState([])
@@ -129,9 +126,7 @@ export default function AccountSecurity({ email }) {
   }
   function signedOut(securityNotice) {
     setPendingMap(null)
-    clearSession()
-    client.clear()
-    navigate('/login', { replace: true, state: { securityNotice } })
+    clearSession(securityNotice)
   }
   async function run(action) {
     setError('')
@@ -160,7 +155,11 @@ export default function AccountSecurity({ email }) {
         signedOut('Password changed. Sign in again on each device.')
         return
       }
-      if (panel === 'renew') {
+      if (panel === 'history') {
+        await api.post('/auth/activity/clear', { account_id: info.account_id, password, mfa_code })
+        selectPanel('')
+        setNotice('Previous security activity cleared. Your sessions are still active.')
+      } else if (panel === 'renew') {
         const result = await api.post('/auth/mfa/recovery-codes', { password, mfa_code })
         selectPanel('')
         setCodes(result.recovery_codes)
@@ -201,7 +200,7 @@ export default function AccountSecurity({ email }) {
           {notice}
         </p>
       )}
-      {error && (
+      {error && panel !== 'history' && (
         <p role="alert" className="inline-message inline-message--error">
           {error}
         </p>
@@ -390,6 +389,44 @@ export default function AccountSecurity({ email }) {
             ))}
           </ul>
           <RecentActivity events={info.activity ?? []} />
+          <div>
+            <button
+              className="button"
+              aria-expanded={panel === 'history'}
+              disabled={locked}
+              onClick={() => selectPanel(panel === 'history' ? '' : 'history')}
+            >
+              Clear security history
+            </button>
+          </div>
+          {panel === 'history' && (
+            <form className="form" onSubmit={submit} aria-label="Clear security history">
+              <p>
+                This permanently removes previous events. Tenor records the clearance, keeps your
+                sessions active and sends an alert the next time you sign in.
+              </p>
+              <CurrentPassword />
+              {info.mfa_enabled && <FactorField />}
+              {error && (
+                <p role="alert" className="inline-message inline-message--error">
+                  {error}
+                </p>
+              )}
+              <div className="form-actions">
+                <button className="button button--danger" disabled={busy}>
+                  Clear previous events
+                </button>
+                <button
+                  className="button"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => selectPanel('')}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
           <ConfirmDialog
             open={confirm}
             title="Sign out everywhere?"

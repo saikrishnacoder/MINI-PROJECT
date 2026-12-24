@@ -6,7 +6,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.api.deps import REQUEST_TRANSACTION, get_current_user
-from app.db import SessionLocal
 from app.models.account_map import AccountMap
 from app.models.users import User
 from app.schemas.account_map import AccountMapResponse, SaveAccountMap
@@ -29,6 +28,7 @@ def read_map(
 def save_map(
     payload: SaveAccountMap,
     current_user: User = Depends(get_current_user),
+    session: Session = REQUEST_TRANSACTION,
 ) -> AccountMapResponse:
     if payload.account_id != current_user.id:
         raise HTTPException(status_code=403, detail="The signed-in account has changed.")
@@ -46,8 +46,7 @@ def save_map(
             .where(AccountMap.user_id == current_user.id, AccountMap.version == version)
             .values(version=version + 1, snapshot=snapshot)
         )
-    with SessionLocal.begin() as session:
-        saved_version = session.scalar(statement.returning(AccountMap.version))
+    saved_version = session.scalar(statement.returning(AccountMap.version))
     if saved_version is None:
         raise HTTPException(status_code=409, detail="Your account map was saved on another device.")
     return AccountMapResponse(account_id=current_user.id, version=saved_version, map=payload.map)

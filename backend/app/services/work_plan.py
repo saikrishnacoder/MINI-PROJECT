@@ -262,8 +262,10 @@ def _membership(
 
 
 def add_member(session: Session, project_id: uuid.UUID, email: str) -> PlanMember:
+    user = session.scalar(
+        select(User).where(User.email == email.lower()).with_for_update(read=True, key_share=True)
+    )
     lock_project(session, project_id)
-    user = session.scalar(select(User).where(User.email == email.lower()))
     if user is None:
         raise LookupError("No Tenor account found. Ask your teammate to create an account first.")
     membership = _membership(session, project_id, user.id)

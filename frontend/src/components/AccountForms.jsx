@@ -4,10 +4,10 @@ import { emailError, newPassword } from '../lib/authValidation.js'
 import FormField from './FormField.jsx'
 import PasswordInput from './PasswordInput.jsx'
 
-export function FactorField() {
+export function FactorField({ id = 'factor-code' } = {}) {
   return (
     <FormField
-      id="factor-code"
+      id={id}
       label="Authenticator or recovery code"
       hint="Use a fresh six-digit code from your app or a single-use recovery code."
     >

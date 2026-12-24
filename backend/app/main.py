@@ -41,6 +41,8 @@ def create_app() -> FastAPI:
                 "verify-email",
                 "password/reset",
                 "password/change",
+                "activity/clear",
+                "account/delete",
                 "mfa/setup",
                 "mfa/enable",
                 "mfa/recovery-codes",

@@ -28,6 +28,7 @@ class Action(StrEnum):
     PASSWORD_RESET = "Password reset"
     MFA_ENABLED = "Two-step verification enabled"
     MFA_DISABLED = "Two-step verification disabled"
+    HISTORY_CLEARED = "Security history cleared"
     CODES_REPLACED = "Recovery codes replaced"
 
 

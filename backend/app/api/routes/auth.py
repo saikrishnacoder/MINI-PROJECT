@@ -17,7 +17,7 @@ from app.api.deps import (
     require_browser_header,
 )
 from app.config import get_settings
-from app.models.users import AuthSession, User
+from app.models.users import AuthActivity, AuthSession, User
 from app.schemas.auth import (
     ChangePassword,
     ConfirmPassword,
@@ -32,7 +32,16 @@ from app.schemas.auth import (
     UserResponse,
     VerifyEmail,
 )
+from app.schemas.privacy import (
+    AccountExport,
+    DeleteAccount,
+    DeletionReview,
+    ExportCursor,
+    ExportPage,
+    PrivacyConfirmation,
+)
 from app.services import account_activity as activity
+from app.services import account_export, account_privacy
 from app.services import account_security as security
 from app.services.account_activity import Action
 from app.services.security import (
@@ -80,7 +89,7 @@ def _locked_account(
 ) -> User:
     # Recheck the session after acquiring the account lock so a concurrent reset wins.
     locked = security.locked_user(session, user.email)
-    if not locked or not session.get(AuthSession, request.state.session_id):
+    if not locked or locked.id != user.id or not session.get(AuthSession, request.state.session_id):
         raise CREDENTIALS_ERROR
     return locked
 
@@ -284,6 +293,7 @@ def security_info(
         .order_by(AuthSession.created_at.desc())
     )
     return SecurityInfo(
+        account_id=user.id,
         email_verified=user.email_verified,
         mfa_enabled=bool(user.mfa_secret),
         recovery_codes_left=len(user.recovery_hashes or []),
@@ -394,3 +404,66 @@ def disable_mfa(
         tasks=tasks,
         used_recovery=recovery,
     )
+
+
+@router.get("/account/export")
+def export_account(
+    user: User = Depends(get_current_user), session: Session = REQUEST_TRANSACTION
+) -> AccountExport:
+    return account_export.profile(session, user)
+
+
+@router.post("/account/export/records")
+def export_records(
+    payload: ExportCursor,
+    user: User = Depends(get_current_user),
+    session: Session = REQUEST_TRANSACTION,
+) -> ExportPage:
+    if user.id != payload.account_id:
+        raise HTTPException(403, "The signed-in account has changed.")
+    return account_export.page(session, user, payload.after)
+
+
+@router.get("/account/deletion-review")
+def deletion_review(
+    user: User = Depends(get_current_user), session: Session = REQUEST_TRANSACTION
+) -> DeletionReview:
+    return account_privacy.review(session, user)
+
+
+def _confirm_privacy_change(user: User, payload: PrivacyConfirmation) -> bool:
+    if user.id != payload.account_id:
+        raise HTTPException(403, "The signed-in account has changed.")
+    security.confirm_password(user, payload.password)
+    return security.require_factor(user, payload.mfa_code)
+
+
+@router.post("/activity/clear", status_code=204)
+def clear_activity(
+    payload: PrivacyConfirmation,
+    request: Request,
+    tasks: BackgroundTasks,
+    user: User = Depends(_locked_account),
+    session: Session = REQUEST_TRANSACTION,
+) -> None:
+    recovery = _confirm_privacy_change(user, payload)
+    session.execute(delete(AuthActivity).where(AuthActivity.user_id == user.id))
+    activity.record(
+        session,
+        user,
+        Action.HISTORY_CLEARED,
+        activity.device_label(request),
+        tasks=tasks,
+        used_recovery=recovery,
+    )
+
+
+@router.post("/account/delete", status_code=204)
+def delete_account(
+    payload: DeleteAccount,
+    user: User = Depends(_locked_account),
+    session: Session = REQUEST_TRANSACTION,
+) -> Response:
+    _confirm_privacy_change(user, payload)
+    account_privacy.close_account(session, user, payload.successors)
+    return _clear_cookie()

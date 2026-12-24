@@ -94,3 +94,13 @@
 .security-recovery h3 {
   scroll-margin-top: 10rem;
 }
+
+.account-security .account-deletion {
+  max-width: none;
+}
+.account-deletion h3 {
+  scroll-margin-top: 6rem;
+}
+.account-deletion ul {
+  padding-inline-start: var(--space-5);
+}

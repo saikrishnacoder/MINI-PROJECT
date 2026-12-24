@@ -35,21 +35,39 @@ export function collectLocalPreferences() {
 }
 
 /**
- * @param {{ email?: string|null, projects?: unknown[], exportedAt?: Date }} input
+ * Read fresh pages for one identity. Keep browser drafts, diagnostics and
+ * integration links out of a file that may be opened on another device.
+ * @param {string} email
+ * @param {typeof import('../api/client.js').api} api
+ * @param {AbortSignal} signal
  */
-export function buildAccountExport({ email, projects = [], exportedAt = new Date() } = {}) {
-  const preferences = collectLocalPreferences()
-  const settingsCount =
-    Object.keys(preferences.local).length + Object.keys(preferences.session).length
+export async function buildAccountExport(email, api, signal) {
+  const path = '/auth/account/export'
+  const account = await api.get(path, { signal })
+  if (!account?.id || account.email !== email)
+    throw new Error('Your account changed. Reload before downloading.')
+  const projects = []
+  const contributions = []
+  const cursors = new Set()
+  let after = ''
+  do {
+    if (cursors.has(after))
+      throw new Error('The download stopped because a page repeated. Please retry.')
+    cursors.add(after)
+    const page = await api.post(path + '/records', { account_id: account.id, after }, { signal })
+    for (const { kind, ...record } of page.records) {
+      if (kind === 'project') projects.push(record)
+      else contributions.push({ kind, ...record })
+    }
+    after = page.next_cursor
+  } while (after)
   return {
-    exportedAt: exportedAt.toISOString(),
-    account: { email: email ?? '' },
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    account,
     projects,
-    localPreferences: preferences,
-    summary: {
-      projectCount: projects.length,
-      localPreferenceCount: settingsCount,
-    },
+    contributions,
+    summary: { projectCount: projects.length, contributionCount: contributions.length },
   }
 }
 

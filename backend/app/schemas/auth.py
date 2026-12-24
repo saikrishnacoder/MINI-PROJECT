@@ -86,6 +86,7 @@ class ActivityInfo(BaseModel):
 
 
 class SecurityInfo(BaseModel):
+    account_id: uuid.UUID
     email_verified: bool
     mfa_enabled: bool
     recovery_codes_left: int

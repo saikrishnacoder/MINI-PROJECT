@@ -34,7 +34,7 @@ def locked_user(session: Session, email: str) -> User | None:
     # Serialize issuance, password changes and the use of single-use credentials.
     return session.scalar(
         select(User)
-        .where(User.email == email.lower())
+        .where(User.email == email.lower(), User.hashed_password != User.DISABLED_PASSWORD)
         .with_for_update()
         .execution_options(populate_existing=True)
     )

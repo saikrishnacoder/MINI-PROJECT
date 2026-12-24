@@ -668,7 +668,7 @@ describe('App', () => {
     expect(button).toHaveAccessibleDescription(/confidential.*Google’s Gemini.*Human reviewers/)
     await user.click(screen.getByRole('link', { name: 'Privacy' }))
     expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeVisible()
-    expect(screen.getByText('How to request deletion')).toBeVisible()
+    expect(screen.getByText('Download or delete your data')).toBeVisible()
   })
 
   it('takes an owner from Overview to a reviewed change summary', async () => {

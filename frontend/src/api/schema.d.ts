@@ -325,6 +325,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/account/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Account */
+        get: operations["export_account_api_v1_auth_account_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/account/export/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export Records */
+        post: operations["export_records_api_v1_auth_account_export_records_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/account/deletion-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deletion Review */
+        get: operations["deletion_review_api_v1_auth_account_deletion_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/activity/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear Activity */
+        post: operations["clear_activity_api_v1_auth_activity_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/account/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete Account */
+        post: operations["delete_account_api_v1_auth_account_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/map": {
         parameters: {
             query?: never;
@@ -1633,6 +1718,43 @@ export interface components {
             requirement: components["schemas"]["RequirementResponse"];
             suggestion: components["schemas"]["SuggestionResponse"];
         };
+        /** AccountExport */
+        AccountExport: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email Verified At */
+            email_verified_at: string | null;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Recovery Codes Left */
+            recovery_codes_left: number;
+            /** Saved Map */
+            saved_map: {
+                [key: string]: unknown;
+            } | null;
+            /** Map Version */
+            map_version: number;
+            /** Sessions */
+            sessions: components["schemas"]["ExportSession"][];
+            /** Invitations */
+            invitations: {
+                [key: string]: unknown;
+            }[];
+            /** Activity */
+            activity: components["schemas"]["ActivityInfo"][];
+        };
         /** AccountMapResponse */
         AccountMapResponse: {
             /**
@@ -2336,6 +2458,43 @@ export interface components {
              */
             created_at: string;
         };
+        /** DeleteAccount */
+        DeleteAccount: {
+            /** Password */
+            password: string;
+            /** Mfa Code */
+            mfa_code?: string | null;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Confirmation
+             * @constant
+             */
+            confirmation: "DELETE";
+            /** Successors */
+            successors: {
+                [key: string]: string | null;
+            };
+        };
+        /** DeletionReview */
+        DeletionReview: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Email */
+            email: string;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Owned */
+            owned: components["schemas"]["OwnedProject"][];
+            /** Joined Count */
+            joined_count: number;
+        };
         /** EditRequirement */
         EditRequirement: {
             /**
@@ -2460,6 +2619,43 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ExportCursor */
+        ExportCursor: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * After
+             * @default
+             */
+            after: string;
+        };
+        /** ExportPage */
+        ExportPage: {
+            /** Records */
+            records: {
+                [key: string]: unknown;
+            }[];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ExportSession */
+        ExportSession: {
+            /** Device */
+            device: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** FeasibilityEvidence */
         FeasibilityEvidence: {
@@ -2842,6 +3038,18 @@ export interface components {
              */
             token: string;
         };
+        /** OwnedProject */
+        OwnedProject: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Teammates */
+            teammates: components["schemas"]["Teammate"][];
+        };
         /** PilotEvent */
         PilotEvent: {
             /**
@@ -2993,6 +3201,18 @@ export interface components {
             procedure: string;
             /** Expected Result */
             expected_result: string;
+        };
+        /** PrivacyConfirmation */
+        PrivacyConfirmation: {
+            /** Password */
+            password: string;
+            /** Mfa Code */
+            mfa_code?: string | null;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
         };
         /**
          * ProjectCreateRequest
@@ -4145,6 +4365,11 @@ export interface components {
         };
         /** SecurityInfo */
         SecurityInfo: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
             /** Email Verified */
             email_verified: boolean;
             /** Mfa Enabled */
@@ -4331,6 +4556,18 @@ export interface components {
              * @enum {string}
              */
             role: "viewer" | "editor" | "developer" | "approver";
+        };
+        /** Teammate */
+        Teammate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Verified */
+            verified: boolean;
         };
         /** TestOutcome */
         TestOutcome: {
@@ -5056,6 +5293,141 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ConfirmPassword"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_account_api_v1_auth_account_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountExport"];
+                };
+            };
+        };
+    };
+    export_records_api_v1_auth_account_export_records_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportCursor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deletion_review_api_v1_auth_account_deletion_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionReview"];
+                };
+            };
+        };
+    };
+    clear_activity_api_v1_auth_activity_clear_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacyConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_api_v1_auth_account_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccount"];
             };
         };
         responses: {

@@ -63,7 +63,9 @@ export default function PrivacyPage() {
           Your account history keeps the last 20 successful security events, including the action,
           time, device label and whether you used a recovery code. It excludes IP addresses and
           passwords. Our email provider delivers alerts for sign-ins from a device type missing from
-          this history, recovery code use, password changes and updates to two-step verification.
+          this history, recovery code use, password changes, history clearance and updates to
+          two-step verification. You can clear previous events with your password and any enabled
+          second factor. Tenor records that action and treats the next sign-in as unfamiliar.
         </p>
         <p>
           When you create a project, Tenor stores the name, brief and design in PostgreSQL on
@@ -94,16 +96,29 @@ export default function PrivacyPage() {
           page address, project text and raw error message. Downloaded diagnostics stay on your
           device unless you share the file yourself.
         </p>
-        <h2>How to request deletion</h2>
+        <h2>Download or delete your data</h2>
         <p>
-          To remove a local draft, clear Tenor’s site data and close all Tenor tabs. This also signs
-          you out. Clearing your browser does not remove a saved project or data already sent to
-          Google.
+          Open <Link to="/account">Account and privacy</Link> to download a JSON copy of your
+          profile, saved map, sign-in history, active device details, invitation dates and roles,
+          current projects and personal contributions. Keep the file private. It can include
+          sensitive project text.
         </p>
         <p>
-          For saved records, contact the administrator who provided your Tenor access privately from
-          your account email. Specify the account or project to delete. Never send your password or
-          paste the brief. For Google’s data practices and request options, see{' '}
+          Clear browser data separately to remove local preferences and this tab’s drafts. Other
+          tabs and downloaded copies may still contain data. Close other tabs on a shared device.
+        </p>
+        <p>
+          Deleting your account ends every session and removes your sign-in credentials, profile,
+          saved map, security history, memberships and invitations addressed to you. You must
+          transfer each shared project you own to a verified teammate. Solo projects are archived
+          without member access, and their invitations and guest preview links are revoked.
+        </p>
+        <p>
+          Project content, including personal details you put in text, and a disabled account ID
+          remain without automatic expiry to preserve project history. Deletion does not erase
+          provider logs, backups, downloaded files or information already sent to Google. Contact
+          your Tenor administrator privately for project-specific removal requests. Never send your
+          password. For Google’s data practices and request options, see{' '}
           <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.
         </p>
       </main>

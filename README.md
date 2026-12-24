@@ -34,6 +34,8 @@ Start with a [reproducible issue](https://github.com/saikrishnacoder/MINI-PROJEC
 - **Account security** includes email verification, password reset and change,
   optional authenticator codes, recovery code replacement, security alerts and a history
   of sign-ins and security changes under **Account**.
+- **Account privacy** lets you export your data, clear security history and device
+  data, and close your account with an explicit handoff for shared projects.
 - **Projects** provides project creation, membership-scoped reads, and role-checked edits.
 - **Requirements** assigns per-project IDs, appends versions, and records decisions by authorized reviewers.
 - **Audit** runs deterministic quality checks, audits one requirement version with
@@ -345,6 +347,20 @@ label. Two devices using the same browser and platform can share a label too.
 Tenor also sends an alert after a password change or reset, MFA enrollment or
 removal, recovery code use or replacement. Review unfamiliar activity in **Account**.
 Change your password to end every session if you suspect unauthorized access.
+
+Under **Account and privacy**, **Download account data** creates a private JSON file.
+It includes the account profile, saved map, recent activity, active device labels and
+dates, invitation metadata, current project details and your contributions. It omits
+sign-in secrets, browser drafts and device settings. Keep the file somewhere safe.
+**Clear security history** removes earlier events and records the clearance.
+**Clear data on this device** also removes saved preferences shared across accounts
+in the same browser. Close other tabs to remove their session drafts.
+
+**Review account deletion** shows which projects you will leave, transfer or archive.
+Select a verified teammate for each shared project you own. Solo projects are archived
+without member or guest access. Confirm with your password, a second factor if enabled
+and the word `DELETE`. This is irreversible. Project history and a disabled ID remain.
+See [the retention details](docs/production.md#account-privacy-and-retention).
 
 For account and invitation emails, set `INVITATION_SITE_URL` to the public app origin and configure
 `INVITATION_FROM`, `INVITATION_SMTP_HOST` and `INVITATION_SMTP_PORT` on the backend.

@@ -48,13 +48,23 @@ def get_current_user(
     except (jwt.InvalidTokenError, ValueError) as exc:
         raise CREDENTIALS_ERROR from exc
 
-    user = session.scalar(
+    statement = (
         select(User)
         .join(AuthSession)
         .where(
-            User.id == user_id, AuthSession.id == session_id, AuthSession.expires_at > func.now()
+            User.id == user_id,
+            User.hashed_password != User.DISABLED_PASSWORD,
+            AuthSession.id == session_id,
+            AuthSession.expires_at > func.now(),
         )
     )
+    # Let concurrent project edits proceed, but finish them before closing an account.
+    # Authentication endpoints take their own exclusive user lock.
+    if request.method not in {"GET", "HEAD", "OPTIONS"} and not request.url.path.startswith(
+        "/api/v1/auth/"
+    ):
+        statement = statement.with_for_update(read=True, key_share=True, of=User)
+    user = session.scalar(statement)
     if user is None:
         raise CREDENTIALS_ERROR
     request.state.session_id = session_id

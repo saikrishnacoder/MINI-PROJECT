@@ -116,6 +116,40 @@ Monitor logs for `Account security alert delivery failed` and check provider del
 reports. There is no automatic retry. Use a disposable account with Mailpit to
 confirm sign-in and MFA notifications. Never paste setup keys or codes into logs.
 
+## Account privacy and retention
+
+The privacy routes use the existing 0033 schema. The export combines a fresh
+account profile and paged records scoped to the authenticated account and its
+current memberships. It is a personal data export. It omits other members’
+submissions, credentials, capability links and browser-only data. Concurrent
+changes can appear between pages. Download again after editing has finished
+if you need a stable copy.
+
+Clearing history and closing the account require the current password and
+the configured second factor. Both use the shared authentication attempt limit.
+History clearance replaces prior events with one new event and schedules an
+email alert. The next sign-in will have an unfamiliar device label.
+
+Account closure rechecks memberships under project locks. A 409 requires a
+fresh review. Every shared project needs a verified member chosen by the
+owner. Members retain access to their existing project. Solo projects become
+inaccessible archives, with invitations removed and guest previews revoked.
+Open work is unassigned. Submitted and approved revisions stay intact.
+
+In the same transaction, Tenor removes sessions, email codes, personal maps,
+security events, incoming invitations, memberships and sign-in details. The
+users table retains a disabled ID with a non-email placeholder, a non-password
+marker and a fixed timestamp. PostgreSQL's append-only triggers prevent
+removing actor rows. Project records, including text, sealed evidence and
+prior release snapshots, have no automatic expiry. Treat them as sensitive.
+Never disable the triggers or reattach a previous ID to a new registration.
+Handle requests about embedded personal details, logs, backups or third-party
+copies separately under the applicable provider and project retention terms.
+
+Run `pytest tests/test_account_privacy.py` with a disposable database and
+`npm run browser:check` against the isolated HTTPS stack. Never run a deletion
+test on a production account.
+
 ## Diagnose an incident
 
 | Signal | First action |

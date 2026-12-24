@@ -58,6 +58,7 @@ class User(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     """A person who signs in to the workspace."""
 
     __tablename__ = "users"
+    DISABLED_PASSWORD = "!"
 
     email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)

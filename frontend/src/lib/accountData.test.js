@@ -20,7 +20,7 @@ describe('account data export', () => {
     window.sessionStorage.clear()
   })
 
-  it('collects only Tenor preferences and exports project data', () => {
+  it('keeps browser data out of account exports and collects every server page', async () => {
     window.localStorage.setItem('tenor.theme', 'dark')
     window.localStorage.setItem('other-app', 'keep')
     window.sessionStorage.setItem('tenor.error-log.v1', '[]')
@@ -28,14 +28,42 @@ describe('account data export', () => {
     expect(preferences.local).toEqual({ 'tenor.theme': 'dark' })
     expect(preferences.session).toEqual({ 'tenor.error-log.v1': '[]' })
 
-    const payload = buildAccountExport({
-      email: 'ada@example.com',
-      projects: [{ id: 'p1', title: 'Demo' }],
-      exportedAt: new Date('2026-12-22T10:00:00Z'),
-    })
-    expect(payload.exportedAt).toBe('2026-12-22T10:00:00.000Z')
-    expect(payload.account.email).toBe('ada@example.com')
-    expect(payload.summary).toEqual({ projectCount: 1, localPreferenceCount: 2 })
+    window.localStorage.setItem('tenor.integrations.p1', 'private token')
+    const email = 'ada@example.com'
+    const api = {
+      get: async () => ({ id: 'a', email }),
+      post: async (path, { account_id, after }) => {
+        expect(path).toBe('/auth/account/export/records')
+        expect(account_id).toBe('a')
+        return after === 'cursor'
+          ? { records: [{ kind: 'requirement', text: 'Book a seat' }], next_cursor: null }
+          : { records: [{ kind: 'project', title: 'Demo' }], next_cursor: 'cursor' }
+      },
+    }
+    const payload = await buildAccountExport(email, api)
+    expect(payload.account.email).toBe(email)
+    expect(payload.projects).toEqual([{ title: 'Demo' }])
+    expect(payload.contributions).toEqual([{ kind: 'requirement', text: 'Book a seat' }])
+    expect(payload.summary).toEqual({ projectCount: 1, contributionCount: 1 })
+    expect(JSON.stringify(payload)).not.toMatch(/private token|error-log|tenor.theme/)
+  })
+
+  it('rejects an account switch, incomplete page and repeated cursor', async () => {
+    const email = 'ada@example.com'
+    const api = {
+      get: async () => ({ id: 'a', email }),
+      post: async () => ({ records: [], next_cursor: 'repeat' }),
+    }
+    await expect(buildAccountExport('other@example.com', api)).rejects.toThrow(/account changed/)
+    await expect(buildAccountExport(email, api)).rejects.toThrow(/page repeated/)
+    await expect(
+      buildAccountExport(email, {
+        ...api,
+        post: async () => {
+          throw new Error('Offline')
+        },
+      }),
+    ).rejects.toThrow(/Offline/)
   })
 
   it('clears only Tenor keys', () => {
