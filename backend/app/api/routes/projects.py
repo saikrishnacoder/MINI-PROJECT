@@ -17,7 +17,7 @@ from app.schemas.projects import (
     ProjectResponse,
 )
 from app.services.project_workflow import project_workflow
-from app.services.requirements import lock_project
+from app.services.requirements import create_requirement, lock_project
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -46,6 +46,18 @@ def create_project(
 
     session.add(ProjectMember(project_id=project.id, user_id=current_user.id, role="owner"))
     session.flush()
+    for requirement in payload.initial_requirements:
+        if requirement.validation_status != "unvalidated":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Create a draft before recording a review.",
+            )
+        create_requirement(
+            session,
+            project_id=project.id,
+            actor=current_user,
+            **requirement.model_dump(exclude={"validation_status"}),
+        )
     return ProjectResponse.model_validate(project)
 
 

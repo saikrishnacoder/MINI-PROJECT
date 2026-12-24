@@ -30,6 +30,10 @@ def test_analytics_logs_only_enabled_allowlisted_events(monkeypatch):
         log_event.assert_not_called()
         assert client.post(path, json=event, headers=headers).status_code == 204
         log_event.assert_called_once_with("tenor_engagement event=%s", "trial_audit_run")
+        onboarding_event = {"event": "onboarding_tour_started"}
+        assert client.post(path, json=onboarding_event, headers=headers).status_code == 204
+        assert log_event.call_count == 2
+        log_event.assert_called_with("tenor_engagement event=%s", "onboarding_tour_started")
 
 
 def test_pilot_events_accept_only_a_named_milestone_and_random_run_code(monkeypatch):

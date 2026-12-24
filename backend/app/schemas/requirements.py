@@ -25,6 +25,7 @@ class RequirementCreateRequest(BaseModel):
     type: RequirementType
     priority: RequirementPriority = "medium"
     provenance: Provenance = "human"
+    source: str | None = Field(default=None, max_length=200)
     rationale: str | None = None
     quality_score: int | None = Field(default=None, ge=0, le=100)
     validation_status: ValidationStatus = "unvalidated"

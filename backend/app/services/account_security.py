@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import hmac
 import json
 import logging
 import secrets
@@ -45,6 +46,14 @@ def digest(value: str) -> str:
     return hashlib.sha256(value.strip().lower().encode()).hexdigest()
 
 
+def _code_digest(value: str, purpose: str) -> str:
+    if purpose == "verify":
+        return hmac.digest(
+            get_settings().jwt_secret.encode(), value.strip().encode(), "sha256"
+        ).hex()
+    return digest(value)
+
+
 def deliver_code(email: str, purpose: str, code: str) -> None:
     verifying = purpose == "verify"
     subject = "Verify your Tenor email" if verifying else "Reset your Tenor password"
@@ -79,8 +88,8 @@ def request_code(session: Session, tasks: BackgroundTasks, email: str, purpose: 
     if not record:
         record = AuthCode(user_id=user.id, purpose=purpose)
         session.add(record)
-    code = secrets.token_hex(10)
-    record.digest = digest(code)
+    code = f"{secrets.randbelow(1_000_000):06d}" if purpose == "verify" else secrets.token_hex(10)
+    record.digest = _code_digest(code, purpose)
     record.issued_at = now
     record.expires_at = now + timedelta(minutes=15)
     # FastAPI closes the function-scoped transaction before running background tasks.
@@ -95,7 +104,7 @@ def consume_code(session: Session, user: User | None, purpose: str, code: str) -
             .where(
                 AuthCode.user_id == user.id,
                 AuthCode.purpose == purpose,
-                AuthCode.digest == digest(code),
+                AuthCode.digest == _code_digest(code, purpose),
                 AuthCode.expires_at > func.now(),
             )
             .returning(AuthCode.user_id)

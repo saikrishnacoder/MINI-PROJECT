@@ -182,15 +182,26 @@ export default function ProjectsPage() {
             title="Projects"
             description="Each project holds its own requirements, baselines, trace links and change history."
             actions={
-              (formOpen || projects.length > 0) && (
-                <button
-                  type="button"
-                  className={formOpen ? 'button' : 'button button--primary'}
-                  onClick={() => setFormOpen((open) => !open)}
-                >
-                  {formOpen ? 'Cancel' : 'New project'}
-                </button>
-              )
+              <>
+                {projects.length > 0 && (
+                  <Link
+                    className="button"
+                    to="/start"
+                    onClick={() => trackEvent('guided_project_creation_started')}
+                  >
+                    Guided setup
+                  </Link>
+                )}
+                {(formOpen || projects.length > 0) && (
+                  <button
+                    type="button"
+                    className={formOpen ? 'button' : 'button button--primary'}
+                    onClick={() => setFormOpen((open) => !open)}
+                  >
+                    {formOpen ? 'Cancel' : 'New project'}
+                  </button>
+                )}
+              </>
             }
           />
           {createdTitle && (
@@ -309,17 +320,22 @@ export default function ProjectsPage() {
           ) : !projects.length && !cursor ? (
             <PageState
               title="No projects yet"
-              message="Create a project to start collecting requirements."
+              message="Start with a short guided brief and get help shaping your first project, or create a blank project and add details later."
             >
-              {!formOpen && (
-                <button
-                  type="button"
+              <div className="form-actions">
+                <Link
                   className="button button--primary"
-                  onClick={() => setFormOpen(true)}
+                  to="/start"
+                  onClick={() => trackEvent('guided_project_creation_started')}
                 >
-                  New project
-                </button>
-              )}
+                  Start guided setup
+                </Link>
+                {!formOpen && (
+                  <button type="button" className="button" onClick={() => setFormOpen(true)}>
+                    Create a blank project
+                  </button>
+                )}
+              </div>
             </PageState>
           ) : (
             <>

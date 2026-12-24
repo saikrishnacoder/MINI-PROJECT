@@ -163,8 +163,8 @@ function LibraryHero({ search, onSearch, input }) {
         Startup <em>ideas</em>
       </h1>
       <p>
-        Explore {startupIdeas.length} real-world problems and turn one into an editable project
-        brief.
+        Explore {startupIdeas.length} real-world problems, open an existing idea template, or start
+        with your own requirements.
       </p>
       <div className="ideas-search">
         <Search size={21} aria-hidden="true" />

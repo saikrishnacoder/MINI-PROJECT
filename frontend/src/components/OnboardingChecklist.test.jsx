@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import OnboardingChecklist from './OnboardingChecklist.jsx'
 import RecommendationsPanel from './RecommendationsPanel.jsx'
+import { trackEvent } from '../lib/analytics.js'
+
+vi.mock('../lib/analytics.js', () => ({ trackEvent: vi.fn() }))
 
 const project = {
   id: 'p1',
@@ -20,6 +23,7 @@ const project = {
 
 beforeEach(() => {
   window.localStorage.clear()
+  vi.clearAllMocks()
 })
 
 describe('OnboardingChecklist', () => {
@@ -40,10 +44,50 @@ describe('OnboardingChecklist', () => {
       'href',
       '/projects/p1/intake',
     )
+    expect(trackEvent).toHaveBeenCalledWith('onboarding_checklist_viewed')
 
     await user.click(screen.getByRole('button', { name: 'Hide checklist' }))
     expect(screen.queryByRole('heading', { name: 'Getting started' })).not.toBeInTheDocument()
     expect(window.localStorage.getItem('tenor.onboarding.dismissed.p1')).toBe('1')
+    expect(trackEvent).toHaveBeenCalledWith('onboarding_checklist_dismissed')
+  })
+
+  it('walks through the onboarding steps and records anonymous milestones', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <OnboardingChecklist project={project} />
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Take the quick tour' }))
+    const tour = screen.getByRole('group', { name: 'Guided project walkthrough' })
+    expect(within(tour).getByText('Step 1 of 4')).toBeInTheDocument()
+    expect(within(tour).getByRole('button', { name: 'Previous' })).toBeDisabled()
+    expect(trackEvent).toHaveBeenCalledWith('onboarding_tour_started')
+
+    await user.click(within(tour).getByRole('button', { name: 'Next' }))
+    expect(within(tour).getByText('Step 2 of 4')).toBeInTheDocument()
+    expect(
+      within(tour).getByRole('heading', { name: 'Write and review requirements' }),
+    ).toBeInTheDocument()
+    expect(within(tour).getByRole('link', { name: 'Open requirements' })).toHaveAttribute(
+      'href',
+      '/projects/p1/requirements',
+    )
+
+    await user.click(within(tour).getByRole('button', { name: 'Previous' }))
+    await user.click(within(tour).getByRole('link', { name: 'Open intake' }))
+    expect(trackEvent).toHaveBeenCalledWith('onboarding_step_opened')
+
+    await user.click(within(tour).getByRole('button', { name: 'Next' }))
+    await user.click(within(tour).getByRole('button', { name: 'Next' }))
+    await user.click(within(tour).getByRole('button', { name: 'Next' }))
+    await user.click(within(tour).getByRole('button', { name: 'Finish tour' }))
+    expect(
+      screen.queryByRole('group', { name: 'Guided project walkthrough' }),
+    ).not.toBeInTheDocument()
+    expect(trackEvent).toHaveBeenCalledWith('onboarding_tour_completed')
   })
 
   it('hides itself when every step is complete', () => {

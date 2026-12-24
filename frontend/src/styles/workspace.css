@@ -462,6 +462,13 @@
   gap: var(--space-3);
 }
 
+.onboarding-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .onboarding-head h2,
 .recommendations-head h2 {
   display: flex;
@@ -472,6 +479,36 @@
 
 .onboarding-dismiss {
   padding: var(--space-2);
+}
+
+.onboarding-tour {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.onboarding-tour h3,
+.onboarding-tour p {
+  margin: 0;
+}
+
+.onboarding-tour h3 {
+  color: var(--text);
+  font-size: var(--text-3);
+}
+
+.onboarding-tour > p:not(.onboarding-tour-count) {
+  color: var(--muted);
+  font-size: var(--text-2);
+}
+
+.onboarding-tour-count {
+  color: var(--accent-hover);
+  font-size: var(--text-1);
+  font-weight: 700;
 }
 
 .onboarding-progress {

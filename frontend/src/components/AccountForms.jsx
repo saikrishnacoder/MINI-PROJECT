@@ -47,20 +47,26 @@ export function NewPasswordFields() {
   )
 }
 
-function MailCode({ label }) {
+function MailCode({ label, numeric = false }) {
   return (
     <FormField
       id="mail-code"
       label={label}
-      hint="Copy the 20-character code from the email. It expires in 15 minutes."
+      hint={
+        numeric
+          ? 'Enter the 6-digit code from the email. It expires in 15 minutes.'
+          : 'Copy the 20-character code from the email. It expires in 15 minutes.'
+      }
     >
       <input
         className="field-control"
         name="code"
         autoComplete="one-time-code"
+        inputMode={numeric ? 'numeric' : undefined}
         autoCapitalize="none"
         spellCheck={false}
-        maxLength={64}
+        maxLength={numeric ? 6 : 20}
+        pattern={numeric ? '[0-9]{6}' : undefined}
         required
       />
     </FormField>
@@ -114,7 +120,7 @@ export function EmailVerification({ email, password, requested, onVerified, onCa
           {notice}
         </p>
       )}
-      {sent && <MailCode label="Verification code" />}
+      {sent && <MailCode label="Verification code" numeric />}
       <div className="form-actions">
         {sent && (
           <button className="button button--primary" type="submit" disabled={busy}>

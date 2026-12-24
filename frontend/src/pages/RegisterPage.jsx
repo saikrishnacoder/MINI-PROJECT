@@ -48,7 +48,7 @@ export default function RegisterPage() {
     navigate(
       invitation ??
         mapAfterAuth(search) ??
-        (projectStartQuery ? projectTrialPath : (workspace ?? '/projects')),
+        (projectStartQuery ? projectTrialPath : (workspace ?? '/ideas')),
       {
         replace: true,
       },
