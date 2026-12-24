@@ -64,7 +64,7 @@ describe('App', () => {
     expect(JSON.parse(sessionStorage.getItem('tenor.project-start.v1'))).toEqual(draft)
   })
 
-  it('carries the existing brief through sign-in to the manual requirements editor', async () => {
+  it('creates a manual project with its requirement drafts', async () => {
     const brief = 'Members need to reserve recording rooms from their phones.'
     const project = {
       id: 'recording-rooms',
@@ -75,7 +75,26 @@ describe('App', () => {
     const fetchApi = vi.fn(async (url, options) => {
       if (url.endsWith('/auth/session')) return Response.json({ email: 'planner@example.com' })
       if (url.endsWith('/projects') && options.method === 'POST') {
-        expect(JSON.parse(options.body)).toEqual({ title: project.title, description: brief })
+        expect(JSON.parse(options.body)).toEqual({
+          title: project.title,
+          description: brief,
+          initial_requirements: [
+            {
+              text: 'Members must reserve recording rooms from their phones.',
+              type: 'functional',
+              priority: 'medium',
+              provenance: 'human',
+              source: 'Manual requirement tree · Core workflow',
+            },
+            {
+              text: 'Only staff can change the room schedule.',
+              type: 'functional',
+              priority: 'medium',
+              provenance: 'human',
+              source: 'Manual requirement tree · Group 2',
+            },
+          ],
+        })
         return Response.json(project, { status: 201 })
       }
       if (url.endsWith('/projects/recording-rooms')) return Response.json(project)
@@ -92,6 +111,7 @@ describe('App', () => {
     })
     stubDesignFetch(fetchApi)
     saveProjectDraft({ title: 'Recording rooms', brief })
+    saveSession('planner@example.com')
     renderApp(['/start'])
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Write requirements manually' }))
@@ -101,11 +121,15 @@ describe('App', () => {
     expect(
       within(screen.getByRole('region', { name: 'Your brief' })).getByText(brief),
     ).toBeVisible()
-    expect(fetchApi).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Sign in to save project' }))
-    await user.type(await screen.findByLabelText('Email'), 'planner@example.com')
-    await user.type(screen.getByLabelText('Password'), 'test-password')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Requirement 1 in group 1' }),
+      'Members must reserve recording rooms from their phones.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Add group' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Requirement 1 in group 2' }),
+      'Only staff can change the room schedule.',
+    )
     await user.click(
       await screen.findByRole('button', { name: 'Create project and open requirements' }),
     )

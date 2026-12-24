@@ -46,7 +46,7 @@ class EmailRequest(BaseModel):
 
 class VerifyEmail(EmailRequest):
     password: str = Field(min_length=1, max_length=128)
-    code: str = Field(min_length=1, max_length=64)
+    code: str = Field(pattern=r"^[0-9]{6}$")
 
 
 class ConfirmPassword(BaseModel):

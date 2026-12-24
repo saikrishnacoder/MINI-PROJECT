@@ -16,6 +16,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.schemas.requirements import RequirementCreateRequest
+
 DesignText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
 DesignLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
 BudgetLimit = Annotated[Decimal, Field(ge=0)]
@@ -79,6 +81,9 @@ class ProjectCreateRequest(BaseModel):
     deadline: date | None = None
     ai_enabled: bool = True
     trial_design: ProjectTrialDesign | None = None
+    initial_requirements: list[RequirementCreateRequest] = Field(
+        default_factory=list, max_length=30
+    )
 
 
 class ProjectPatchRequest(BaseModel):

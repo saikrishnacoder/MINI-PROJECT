@@ -84,7 +84,7 @@ describe('projects screen', () => {
 
     expect(await screen.findByRole('heading', { name: 'No projects yet' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'New project' }))
+    await user.click(screen.getByRole('button', { name: 'Create a blank project' }))
     await user.type(screen.getByLabelText('Title'), 'Borealis audit')
     await user.click(screen.getByRole('button', { name: 'Create project' }))
 
@@ -101,13 +101,28 @@ describe('projects screen', () => {
     expect(listCalls).toBe(2)
   })
 
+  it('offers guided setup and blank creation when the workspace has no projects', async () => {
+    fetch.mockResolvedValueOnce(projectPage([]))
+    const user = userEvent.setup()
+    renderProjectsPage()
+
+    const setup = await screen.findByRole('link', { name: 'Start guided setup' })
+    expect(setup).toHaveAttribute('href', '/start')
+    expect(screen.getByRole('button', { name: 'Create a blank project' })).toBeInTheDocument()
+
+    await user.click(setup)
+    expect(
+      await screen.findByRole('heading', { name: 'Start with a clear brief.' }),
+    ).toBeInTheDocument()
+  })
+
   it.each([null, {}, { id: '' }])(
     'retains the form if creation returns an unconfirmed project %j',
     async (body) => {
       fetch.mockResolvedValueOnce(projectPage([])).mockResolvedValueOnce(jsonResponse(201, body))
       renderProjectsPage()
       const user = userEvent.setup()
-      await user.click(await screen.findByRole('button', { name: 'New project' }))
+      await user.click(await screen.findByRole('button', { name: 'Create a blank project' }))
       await user.type(screen.getByLabelText('Title'), 'Keep this project')
       await user.click(screen.getByRole('button', { name: 'Create project' }))
       expect(await screen.findByRole('alert')).toHaveTextContent('Check My projects')
@@ -148,7 +163,7 @@ describe('projects screen', () => {
     const user = userEvent.setup()
     renderProjectsPage()
 
-    await user.click(await screen.findByRole('button', { name: 'New project' }))
+    await user.click(await screen.findByRole('button', { name: 'Create a blank project' }))
     await user.click(screen.getByRole('button', { name: 'Create project' }))
 
     expect(screen.getByText('Give the project a title.')).toBeInTheDocument()
@@ -160,7 +175,7 @@ describe('projects screen', () => {
     const user = userEvent.setup()
     renderProjectsPage()
 
-    await user.click(await screen.findByRole('button', { name: 'New project' }))
+    await user.click(await screen.findByRole('button', { name: 'Create a blank project' }))
     await user.type(screen.getByLabelText('Title'), 'Borealis audit')
     fireEvent.change(screen.getByLabelText(/Budget limit/), { target: { value: '-5' } })
     await user.click(screen.getByRole('button', { name: 'Create project' }))

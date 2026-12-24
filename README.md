@@ -447,7 +447,9 @@ paths. Submit `/sitemap.xml` in Google Search Console after publishing the site.
 
 Analytics is off by default. To enable it, set `VITE_ANALYTICS_ENABLED=true` on
 the frontend build and `ANALYTICS_ENABLED=true` on the API. The API records
-homepage views and successful project creations in `tenor_engagement` log entries.
+homepage views, successful project creations, and anonymous onboarding milestones
+as named `tenor_engagement` log entries. These events do not include project IDs or
+project content and respect Global Privacy Control.
 
 ### Production reliability
 

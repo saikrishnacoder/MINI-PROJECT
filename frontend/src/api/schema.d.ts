@@ -2624,7 +2624,7 @@ export interface components {
              * Event
              * @enum {string}
              */
-            event: "home_viewed" | "trial_viewed" | "trial_audit_run" | "trial_impact_viewed" | "project_created" | "map_opened" | "map_local_save_succeeded" | "map_local_save_failed" | "map_account_save_started" | "map_account_save_succeeded" | "map_account_save_failed";
+            event: "home_viewed" | "trial_viewed" | "trial_audit_run" | "trial_impact_viewed" | "project_created" | "map_opened" | "map_local_save_succeeded" | "map_local_save_failed" | "map_account_save_started" | "map_account_save_succeeded" | "map_account_save_failed" | "guided_project_creation_started" | "onboarding_checklist_viewed" | "onboarding_checklist_dismissed" | "onboarding_tour_started" | "onboarding_tour_dismissed" | "onboarding_tour_completed" | "onboarding_step_opened";
         };
         /**
          * ExecutionResponse
@@ -3288,6 +3288,8 @@ export interface components {
              */
             ai_enabled: boolean;
             trial_design?: components["schemas"]["ProjectTrialDesign"] | null;
+            /** Initial Requirements */
+            initial_requirements?: components["schemas"]["RequirementCreateRequest"][];
         };
         /** ProjectDetail */
         ProjectDetail: {
@@ -3987,6 +3989,8 @@ export interface components {
              * @enum {string}
              */
             provenance: "human" | "ai" | "imported";
+            /** Source */
+            source?: string | null;
             /** Rationale */
             rationale?: string | null;
             /** Quality Score */

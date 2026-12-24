@@ -29,6 +29,13 @@ class Event(BaseModel):
         "map_account_save_started",
         "map_account_save_succeeded",
         "map_account_save_failed",
+        "guided_project_creation_started",
+        "onboarding_checklist_viewed",
+        "onboarding_checklist_dismissed",
+        "onboarding_tour_started",
+        "onboarding_tour_dismissed",
+        "onboarding_tour_completed",
+        "onboarding_step_opened",
     ]
 
 

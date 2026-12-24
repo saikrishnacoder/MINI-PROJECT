@@ -81,7 +81,7 @@ describe('registration journey', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
-  it('waits for mailbox proof before starting a session', async () => {
+  it('waits for mailbox proof before opening the idea library', async () => {
     const user = userEvent.setup()
     mockRegisterAndLogin()
     fetch
@@ -92,14 +92,18 @@ describe('registration journey', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }))
     expect(getSessionEmail()).toBeNull()
     expect(fetch).toHaveBeenCalledTimes(1)
-    await user.type(screen.getByLabelText('Verification code'), 'a'.repeat(20))
+    const verificationCode = screen.getByLabelText('Verification code')
+    expect(verificationCode).toHaveAttribute('maxlength', '6')
+    expect(verificationCode).toHaveAttribute('inputmode', 'numeric')
+    await user.type(verificationCode, '012345')
     await user.click(screen.getByRole('button', { name: 'Verify and sign in' }))
-    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Startup ideas' })).toBeInTheDocument()
     expect(fetch.mock.calls[1][0]).toBe('/api/v1/auth/verify-email')
+    expect(JSON.parse(fetch.mock.calls[1][1].body).code).toBe('012345')
     expect(fetch.mock.calls[2][0]).toBe('/api/v1/auth/session')
   })
 
-  it('registers, signs in automatically and lands on the empty project table', async () => {
+  it('registers, signs in automatically and opens the idea library', async () => {
     mockRegisterAndLogin()
     const user = userEvent.setup()
     await renderApp()
@@ -120,14 +124,17 @@ describe('registration journey', () => {
     expect(fetch).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'No projects yet' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Startup ideas' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Start a project' }),
+    ).toBeInTheDocument()
     expect(window.localStorage.getItem('tenor.access_token')).toBeNull()
     expect(getSessionEmail()).toBe('new@example.com')
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       '/api/v1/auth/register',
       '/api/v1/auth/session',
-      '/api/v1/projects/page',
     ])
   })
 

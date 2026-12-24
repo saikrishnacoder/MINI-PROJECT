@@ -169,6 +169,195 @@
   min-width: 0;
 }
 
+.manual-requirement-tree {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: clamp(0.9rem, 2vw, 1.25rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.manual-requirement-tree-heading,
+.manual-tree-group-heading,
+.manual-tree-leaf-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.manual-requirement-tree-heading h2 {
+  margin: 0 0 0.25rem;
+}
+
+.manual-requirement-tree-heading p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.manual-requirement-count,
+.manual-tree-root > span:last-child {
+  color: var(--muted);
+  font-size: var(--text-2);
+}
+
+.manual-tree-root,
+.manual-tree-group-heading,
+.manual-tree-leaf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.manual-tree-root {
+  width: fit-content;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-hover);
+}
+
+.manual-tree-marker {
+  flex: 0 0 0.7rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.manual-tree-root .manual-tree-marker {
+  background: var(--accent);
+}
+
+.manual-tree-groups,
+.manual-tree-leaves {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0 0 0 1.2rem;
+  list-style: none;
+}
+
+.manual-tree-groups {
+  margin-left: 0.3rem;
+  border-left: 1px solid var(--border);
+}
+
+.manual-tree-group {
+  display: grid;
+  gap: 0.65rem;
+  padding-left: 0.55rem;
+}
+
+.manual-tree-group-heading {
+  justify-content: flex-start;
+}
+
+.manual-tree-group-heading > .manual-tree-marker {
+  flex-basis: 0.55rem;
+  width: 0.55rem;
+  height: 0.55rem;
+}
+
+.manual-tree-group-label,
+.manual-tree-leaf-content,
+.manual-tree-leaf-options label,
+.manual-tree-acceptance-label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.manual-tree-group-label {
+  flex: 1;
+  max-width: 24rem;
+}
+
+.manual-tree-leaves {
+  margin-left: 0.2rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--border);
+}
+
+.manual-tree-leaf {
+  align-items: flex-start;
+  padding-left: 0.15rem;
+}
+
+.manual-tree-leaf .manual-tree-marker {
+  margin-top: 0.75rem;
+  border-color: var(--muted);
+}
+
+.manual-tree-leaf-content {
+  flex: 1;
+  gap: 0.45rem;
+}
+
+.manual-tree-requirement-label {
+  font-weight: 700;
+}
+
+.manual-tree-leaf-options {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.manual-tree-leaf-options > label {
+  width: min(100%, 12rem);
+  color: var(--muted);
+  font-size: var(--text-2);
+}
+
+.manual-tree-leaf-options details {
+  flex: 1 1 15rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-2);
+}
+
+.manual-tree-leaf-options summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.manual-tree-acceptance-label {
+  margin-top: 0.45rem;
+}
+
+.manual-tree-leaf-options > button {
+  margin-left: auto;
+}
+
+.project-trial--manual > .project-start-form {
+  grid-column: 1 / -1;
+  width: min(100%, 62rem);
+  margin-inline: auto;
+}
+
+.manual-tree-optional-context {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-hover);
+}
+
+.manual-tree-optional-context > summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.manual-tree-optional-context > .form {
+  margin-top: 0.8rem;
+}
+
 @media (max-width: 860px) {
   .project-start.project-trial,
   .project-trial > .project-start-intro {
@@ -179,5 +368,15 @@
 @media (max-width: 550px) {
   .trial-design-runner {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .manual-requirement-tree-heading,
+  .manual-tree-leaf-options {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .manual-tree-leaf-options > button {
+    margin-left: 0;
   }
 }

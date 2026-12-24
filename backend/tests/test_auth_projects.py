@@ -64,6 +64,46 @@ def test_register_and_login_round_trip(users: dict[str, dict[str, str]]) -> None
     assert me.status_code == 200
 
 
+def test_project_creation_saves_initial_requirement_drafts(users) -> None:
+    response = client.post(
+        "/api/v1/projects",
+        json={
+            "title": "Recording rooms",
+            "initial_requirements": [
+                {
+                    "text": "Members can reserve an available room.",
+                    "type": "functional",
+                    "source": "Manual requirement tree · Core workflow",
+                },
+                {
+                    "text": "Only staff can change room availability.",
+                    "type": "constraint",
+                    "source": "Manual requirement tree · Permissions",
+                    "acceptance_criterion": "A member cannot edit the room schedule.",
+                },
+            ],
+        },
+        headers=_auth(users["alice"]["token"]),
+    )
+    assert response.status_code == 201, response.text
+
+    requirements = client.get(
+        f"/api/v1/projects/{response.json()['id']}/requirements/page",
+        params={"limit": 30},
+        headers=_auth(users["alice"]["token"]),
+    )
+    assert requirements.status_code == 200, requirements.text
+    items = requirements.json()["items"]
+    assert [item["key"] for item in items] == ["REQ-001", "REQ-002"]
+    assert [item["current_version"]["source"] for item in items] == [
+        "Manual requirement tree · Core workflow",
+        "Manual requirement tree · Permissions",
+    ]
+    assert items[1]["current_version"]["acceptance_criterion"] == (
+        "A member cannot edit the room schedule."
+    )
+
+
 def test_register_rejects_duplicate_email(users: dict[str, dict[str, str]]) -> None:
     response = client.post(
         "/api/v1/auth/register",

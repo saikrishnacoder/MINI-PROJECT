@@ -48,7 +48,6 @@ def create_app() -> FastAPI:
                 "token",
                 "session",
                 "register",
-                "verify-email",
                 "password/reset",
                 "password/change",
                 "activity/clear",
@@ -59,6 +58,7 @@ def create_app() -> FastAPI:
                 "mfa/disable",
             )
         },
+        ("POST", "/api/v1/auth/verify-email"): RequestLimiter(settings, "verify_email", 5),
         **{
             ("POST", f"/api/v1/auth/{name}"): RequestLimiter(settings, "auth_mail", 5)
             for name in ("verification/request", "password/request")

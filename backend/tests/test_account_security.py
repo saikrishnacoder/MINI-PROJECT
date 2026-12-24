@@ -1,5 +1,6 @@
 """Exercise real migrations, mail challenges, MFA, and session revocation."""
 
+import re
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -58,6 +59,7 @@ def test_email_proof_and_code_lifetime(browser, inbox):
     identity = register(browser)
     email = identity["email"]
     code = inbox[email, "Verify your Tenor email"]
+    assert re.fullmatch(r"[0-9]{6}", code)
     for path in ("session", "login"):
         response = browser.post(f"{BASE}/{path}", json=identity)
         assert response.status_code == 403
@@ -78,6 +80,8 @@ def test_email_proof_and_code_lifetime(browser, inbox):
             f"{BASE}/verify-email", json={**identity, "password": password, "code": value}
         )
 
+    assert verify("12345").status_code == 422
+    assert verify("abcdef").status_code == 422
     assert verify(code).status_code == 400
     browser.post(f"{BASE}/verification/request", json={"email": email})
     valid = inbox[email, "Verify your Tenor email"]
@@ -111,6 +115,7 @@ def test_password_recovery_does_not_disclose_membership_and_revokes_sessions(bro
     assert known.status_code == unknown.status_code == 202
     assert known.content == unknown.content
     reset = inbox[email, "Reset your Tenor password"]
+    assert re.fullmatch(r"[a-f0-9]{20}", reset)
     start(email)
     assert inbox[email, "Reset your Tenor password"] == reset
 
