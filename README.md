@@ -300,6 +300,14 @@ The runner writes `summary.md`, `results.csv`, and `details.json` to the output
 directory. It scores intake source spans, labelled audit defects, architecture and
 test links, change impact, baseline integrity, Mermaid syntax, and repeatability.
 
+## Disaster recovery
+
+Run `python scripts/recovery.py drill` with the backend dependencies, PostgreSQL 17
+tools and age installed. The scheduled drill encrypts a synthetic snapshot, restores
+it into a fresh cluster and verifies project history. Production backup storage
+requires separate configuration. See the [recovery runbook](docs/recovery.md)
+for setup, restoration, incident roles and cutover checks.
+
 ## Environment variables
 
 See the [production runbook](docs/production.md) for readiness checks,

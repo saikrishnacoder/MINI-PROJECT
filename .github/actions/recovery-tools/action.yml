@@ -1,0 +1,19 @@
+name: Install recovery tools
+description: Match the hosted database major version and the application's Python dependencies.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: '3.12'
+    - name: Install PostgreSQL 17 and age
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        if ! apt-cache show postgresql-17 >/dev/null 2>&1; then
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+        fi
+        sudo apt-get install -y --no-install-recommends postgresql-17 postgresql-client-17 age
+        echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+        python -m pip install -r backend/requirements.txt

@@ -42,3 +42,12 @@ Thumbs.db
 /eval/briefs/
 /eval/gold/
 /eval/results/
+
+# Private recovery copies and local keys
+*.dump
+*.dump.sha256.json
+*.age
+*.agekey
+*.backup
+*.pgpass
+/tenor-backups/

@@ -170,6 +170,10 @@ alerts to the responsible operator and test delivery before onboarding users.
 
 ## Recover safely
 
+Use the [database recovery runbook](recovery.md) for encrypted backups, restore
+drills, incident response and data reconciliation. Confirm the last successful
+offsite backup separately from the scheduled synthetic drill.
+
 Pause further releases during an incident. Record the affected SHA and the
 last known working deployment. If its database contract still matches, use
 Vercel's rollback to restore that deployment. Recheck both probes and run the
