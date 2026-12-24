@@ -39,6 +39,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/error-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Error
+         * @description Log only fixed categories and validated release identifiers.
+         */
+        post: operations["report_error_api_v1_error_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -2052,6 +2072,21 @@ export interface components {
             /** Reasons */
             reasons?: string[];
         };
+        /** BrowserReport */
+        BrowserReport: {
+            /**
+             * Area
+             * @enum {string}
+             */
+            area: "public" | "sign-in" | "account" | "projects" | "shared" | "other";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "asset" | "render" | "network" | "route";
+            /** Release */
+            release: string;
+        };
         /** ChangePage */
         ChangePage: {
             /** Items */
@@ -3628,6 +3663,11 @@ export interface components {
             /** Description */
             description: string;
         };
+        /** ReportReceipt */
+        ReportReceipt: {
+            /** Support Id */
+            support_id: string;
+        };
         /** RequirementCoverage */
         RequirementCoverage: {
             /**
@@ -4501,6 +4541,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    report_error_api_v1_error_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrowserReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportReceipt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

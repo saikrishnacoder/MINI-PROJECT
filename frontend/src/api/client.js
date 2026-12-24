@@ -226,7 +226,7 @@ export const api = {
   /**
    * @param {string} path
    * @param {unknown} body
-   * @param {{auth?: boolean}} [options]
+   * @param {{auth?: boolean, signal?: AbortSignal}} [options]
    */
   post: (path, body, options) => apiRequest(path, { ...options, method: 'POST', body }),
   /**

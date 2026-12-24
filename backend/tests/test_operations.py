@@ -110,3 +110,65 @@ def test_vercel_enforces_secure_defaults_even_if_environment_is_unset():
     assert not settings.cors_origins
     with pytest.raises(ValidationError, match="HTTPS"):
         Settings(**config, jwt_secret="a" * 40, invitation_site_url="http://app.example")
+
+
+def test_release_is_validated_and_tied_to_error_diagnostics(monkeypatch, caplog):
+    release = "1234abcd" * 5
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", release)
+    monkeypatch.setenv("GITHUB_SHA", "a" * 40)
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    app = create_app()
+
+    @app.get("/api/v1/failed")
+    def fail():
+        raise ValueError("private text")
+
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health").headers["x-tenor-release"] == release
+        response = client.get("/api/v1/failed")
+        assert response.status_code == 500
+        assert response.headers["x-tenor-release"] == release
+        assert f"release={release}" in caplog.text
+        assert "private text" not in caplog.text
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "private text")
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/health").headers["x-tenor-release"] == "local"
+
+
+def test_report_receipt_matches_log_and_rejects_private_input(monkeypatch, caplog):
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "a" * 40)
+    payload = {"area": "projects", "category": "asset", "release": "b" * 40}
+    path = "/api/v1/error-reports"
+    with TestClient(create_app()) as client:
+        assert client.post(path, json=payload).status_code == 403
+        client.headers["X-Tenor-Request"] = "1"
+        for key in ("area", "category", "message", "stack", "url", "release"):
+            assert client.post(path, json={**payload, key: "private text"}).status_code == 422
+        assert "Browser report" not in caplog.text
+        response = client.post(
+            path, json=payload, headers={"X-Request-ID": "private text", "Cookie": "a=private"}
+        )
+        assert response.status_code == 202
+        reference = response.headers["x-request-id"]
+        assert response.json() == {"support_id": reference[:12]}
+        assert f"Browser report id={reference} area=projects category=asset" in caplog.text
+        assert "web_release=" + "b" * 40 in caplog.text
+        assert "api_release=" + "a" * 40 in caplog.text
+        assert "private" not in caplog.text
+        assert response.headers["cache-control"] == "no-store"
+
+
+def test_reports_stay_bounded_without_postgres(monkeypatch):
+    def offline(*args):
+        raise AssertionError("report must not depend on storage")
+
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    monkeypatch.setattr("app.rate_limit._postgres_wait", offline)
+    with TestClient(create_app(), headers={"X-Tenor-Request": "1"}) as client:
+        payload = {"area": "public", "category": "render", "release": "local"}
+        for _ in range(10):
+            assert client.post("/api/v1/error-reports", json=payload).status_code == 202
+        rejected = client.post("/api/v1/error-reports", json=payload)
+        assert rejected.status_code == 429
+        assert 0 < int(rejected.headers["retry-after"]) <= 60
+        assert client.get("/api/v1/health").status_code == 200

@@ -15,6 +15,8 @@ import {
 } from '../src/lib/seo.js'
 
 const directory = resolve('dist')
+const revision = env.VERCEL_GIT_COMMIT_SHA || env.GITHUB_SHA || ''
+const release = /^[a-f0-9]{40}$/.test(revision) ? revision : 'local'
 const origin = siteOrigin(loadEnv('production', cwd(), 'VITE_SITE_URL').VITE_SITE_URL)
 const template = await readFile(resolve(directory, 'index.html'), 'utf8')
 const metadataBlock = /<!-- tenor:metadata -->[\s\S]*?<!-- \/tenor:metadata -->/
@@ -49,6 +51,7 @@ function documentFor(path, content = '') {
   const description = escape(page.description)
   const metadata = [
     `<title>${title}</title>`,
+    `<meta name="tenor-release" content="${release}" />`,
     `<meta name="description" content="${description}" />`,
     `<meta name="robots" content="${page.robots}" />`,
   ]

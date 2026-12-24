@@ -21,12 +21,16 @@ jobs:
       (github.event.deployment_status.state == 'success' &&
       github.event.deployment.environment == 'Production')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
+    env:
+      RELEASE_SHA: ${{ github.event.deployment.sha || github.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: main
+          ref: ${{ env.RELEASE_SHA }}
           persist-credentials: false
+      - name: Verify production web and API revisions
+        run: python3 scripts/monitor.py https://tenor-mini-project.vercel.app --expect-sha "$RELEASE_SHA"
       - run: python3 scripts/smoke.py https://tenor-mini-project.vercel.app
 
   staging-workflow:
@@ -122,7 +126,8 @@ jobs:
       - name: Migrate staging database and start FastAPI
         working-directory: backend
         run: |
-          export JWT_SECRET="$(openssl rand -hex 32)"
+          JWT_SECRET="$(openssl rand -hex 32)"
+          export JWT_SECRET
           echo "::add-mask::$JWT_SECRET"
           python -m pip install -r requirements.txt
           python -m alembic upgrade head
@@ -145,6 +150,8 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
             "$SMOKE_MAILPIT_URL/api/v1/messages" > /dev/null
           echo "SSL_CERT_FILE=$certs/cert.pem" >> "$GITHUB_ENV"
+      - name: Verify staging availability and release identity
+        run: python3 scripts/monitor.py "$SMOKE_STAGING_URL" --expect-sha "$GITHUB_SHA"
       - name: Verify browser sessions, accessibility and mobile layout
         working-directory: frontend
         env:

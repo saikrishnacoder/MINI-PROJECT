@@ -88,6 +88,12 @@ export default function PrivacyPage() {
           account identifiers in those events. Log retention depends on the hosting and logging
           settings.
         </p>
+        <p>
+          If a page fails, you can choose to send an error report. Tenor logs the page category,
+          error type, app version and a random support ID. The report omits your session cookie,
+          page address, project text and raw error message. Downloaded diagnostics stay on your
+          device unless you share the file yourself.
+        </p>
         <h2>How to request deletion</h2>
         <p>
           To remove a local draft, clear Tenor’s site data and close all Tenor tabs. This also signs

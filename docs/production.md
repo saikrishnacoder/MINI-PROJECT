@@ -32,9 +32,10 @@ Passing CI does not establish which revision is serving users.
    check, follow [the SMTP instructions](../README.md#deployed-smoke-tests).
    Only use disposable accounts and synthetic data there.
 5. Match the production deployment commit in Vercel to `git rev-parse HEAD`.
-   Confirm the public-links job, or run the following read-only check.
+   Confirm the public-links job, or run these read-only checks from that revision.
 
 ```sh
+python3 scripts/monitor.py https://tenor-mini-project.vercel.app --expect-sha "$(git rev-parse HEAD)"
 python3 scripts/smoke.py https://tenor-mini-project.vercel.app
 ```
 
@@ -45,6 +46,47 @@ and `SMOKE_MAILPIT_URL` to the local inbox (for example `http://127.0.0.1:8025`)
 Then run `npm run browser:check` from `frontend`. Use a fresh database. The test
 creates a synthetic account and a project. It checks the deployed response
 headers against `vercel.json`. Keep the staging nginx rules in sync.
+
+## Monitoring and release verification
+
+**Production uptime** runs on GitHub Actions at minutes 17 and 47 UTC each hour.
+The job also accepts a manual run on `main`. It makes read-only HTTPS requests
+without credentials. It checks the homepage heading, the referenced same-origin
+JavaScript entry, API liveness, database readiness and HTTP 401 for unauthenticated
+account security. It verifies API request IDs and no-store headers. The run summary
+shows HTTP results, durations and the verified release. Each request has a
+12-second socket timeout and an 8-second latency threshold. A failure retries the
+whole check after 5 seconds and then 15 seconds. Three failed attempts fail the job.
+
+Use GitHub Actions failure notifications for this repository. Verify the duty
+operator's notification settings and escalation path. GitHub can delay scheduled
+runs, and may disable them after 60 days of inactivity in a public repository.
+Review the last successful run as well as failures. No paging service is configured
+by this workflow. Keep independent monitoring for stricter availability requirements.
+
+The build and API use `VERCEL_GIT_COMMIT_SHA` or the runner's `GITHUB_SHA`.
+Only full lowercase Git SHAs are published in the `tenor-release` HTML meta tag
+and the API's `X-Tenor-Release` header. Builds without a valid SHA use `local`
+and fail release verification. For a local rehearsal, export `GITHUB_SHA` before
+building the frontend and starting the API. Use the same commit for both.
+
+The staging run checks its exact SHA. **Deployed smoke tests** checks out the
+production deployment's SHA and verifies it against both live services before
+checking public links. The scheduled monitor expects the current `main` SHA, so an
+intentional rollback can trigger a revision warning. Compare the intended commit
+and deployment history before taking action. The checks do not promote a build
+or roll it back automatically.
+
+### Browser error reports
+
+When a user selects **Send error report**, search API logs for `Browser report`
+and the 12-character support ID prefix. The server assigns a new request ID.
+Compare `web_release` and `api_release` before investigating the area and category.
+Reports contain fixed categories, no free text, exception strings or URLs.
+Treat them as user-submitted signals. Report acceptance uses a separate in-memory
+limit of 10 submissions per client per API instance per minute and requires no
+database access. The report is in provider logs, subject to their retention.
+A support ID confirms acceptance. It does not open a ticket.
 
 ## Account security release
 
@@ -88,8 +130,8 @@ Failed server requests and slow requests log a server-generated request ID,
 route template, HTTP method, status and elapsed time. Search by the 12-character
 support ID prefix and timestamp, then match the full `X-Request-ID` when needed.
 Never request a user's password, invitation link, session cookie or project text.
-Configure external availability monitoring for both probes and alerts for
-sustained 5xx responses, latency, pool exhaustion and failed backups. Route
+Supplement the scheduled probes with provider alerts for sustained 5xx
+responses, latency, pool exhaustion and failed backups. Route
 alerts to the responsible operator and test delivery before onboarding users.
 
 ## Recover safely

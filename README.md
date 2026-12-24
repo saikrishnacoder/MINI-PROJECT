@@ -411,6 +411,22 @@ Analytics is off by default. To enable it, set `VITE_ANALYTICS_ENABLED=true` on
 the frontend build and `ANALYTICS_ENABLED=true` on the API. The API records
 homepage views and successful project creations in `tenor_engagement` log entries.
 
+### Production reliability
+
+[Production uptime](https://github.com/saikrishnacoder/MINI-PROJECT/actions/workflows/production-monitor.yml)
+checks the homepage, its JavaScript entry file, API liveness, database readiness and
+the signed-out account boundary every 30 minutes. It also compares the live web
+and API revisions with `main`. To check an intended deployment from its checkout, run
+
+```sh
+python3 scripts/monitor.py https://tenor-mini-project.vercel.app --expect-sha "$(git rev-parse HEAD)"
+```
+
+A failed page offers **Send error report**. This sends the page category, failure
+type and frontend release to Tenor and returns a support ID. **Download diagnostics**
+keeps a separate file on the device. See the [operations guide](docs/production.md)
+for alert delivery, thresholds and how to find a report.
+
 ### Deployed smoke tests
 
 A push to `main` runs isolated staging on a GitHub-hosted runner, as does a

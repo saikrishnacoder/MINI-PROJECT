@@ -1,6 +1,8 @@
 """FastAPI application factory and ASGI entry point."""
 
 import logging
+import os
+import re
 from pathlib import Path
 from time import perf_counter
 from traceback import extract_tb
@@ -24,6 +26,8 @@ def create_app() -> FastAPI:
     """Build the API application."""
     settings = get_settings()
     application = FastAPI(title=settings.app_name, version="0.1.0")
+    revision = os.getenv("VERCEL_GIT_COMMIT_SHA") or os.getenv("GITHUB_SHA", "")
+    release = revision if re.fullmatch("[0-9a-f]{40}", revision) else "local"
 
     auth = RequestLimiter(settings, "auth", settings.auth_attempts_per_minute)
     limits = {
@@ -47,6 +51,7 @@ def create_app() -> FastAPI:
             ("POST", f"/api/v1/auth/{name}"): RequestLimiter(settings, "auth_mail", 5)
             for name in ("verification/request", "password/request")
         },
+        ("POST", "/api/v1/error-reports"): RequestLimiter(settings, "error_reports", 10),
         ("POST", TRIAL_PATH): RequestLimiter(settings, "trial", 5),
         ("POST", "/api/v1/analytics/events"): RequestLimiter(settings, "analytics", 120),
         ("POST", "/api/v1/prototype-preview/feedback"): RequestLimiter(
@@ -86,6 +91,8 @@ def create_app() -> FastAPI:
         if not path.startswith("/api/v1/"):
             return await call_next(request)
         request_id = uuid4().hex
+        request.state.request_id = request_id
+        request.state.release = release
         started = perf_counter()
         failure = None
         try:
@@ -106,16 +113,20 @@ def create_app() -> FastAPI:
             route = getattr(request.scope.get("route"), "path", None)
             if not route:
                 route = path if (request.method, path) in limits else "<unmatched>"
-            logger.warning(
-                "API request id=%s method=%s route=%s status=%s duration_ms=%.1f failure=%s",
+            log = logger.error if response.status_code >= 500 else logger.warning
+            log(
+                "API request id=%s method=%s route=%s status=%s duration_ms=%.1f "
+                "failure=%s release=%s",
                 request_id,
                 request.method,
                 route,
                 response.status_code,
                 elapsed_ms,
                 failure,
+                release,
             )
         response.headers["X-Request-ID"] = request_id
+        response.headers["X-Tenor-Release"] = release
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Server-Timing"] = f"api;dur={elapsed_ms:.1f}"

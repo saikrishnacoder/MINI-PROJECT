@@ -12,6 +12,7 @@ from app.api.routes import (
     baselines,
     changes,
     clarifications,
+    error_reports,
     estimates,
     health,
     intake,
@@ -26,6 +27,7 @@ from app.api.routes import (
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
+api_router.include_router(error_reports.router)
 api_router.include_router(auth.router)
 api_router.include_router(account_map.router)
 api_router.include_router(analytics.router)

@@ -112,7 +112,7 @@ class RequestLimiter:
         peer = _peer(request, settings.vercel)
         url = settings.upstash_redis_rest_url.strip()
         token = settings.upstash_redis_rest_token.strip()
-        if self.bucket == "analytics":
+        if self.bucket in {"analytics", "error_reports"}:
             # Optional telemetry must not require a database write.
             return self._local_wait(peer)
         if self.bucket != "trial" or (not url and not token):
