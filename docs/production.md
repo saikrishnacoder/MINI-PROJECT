@@ -47,6 +47,48 @@ Then run `npm run browser:check` from `frontend`. Use a fresh database. The test
 creates a synthetic account and a project. It checks the deployed response
 headers against `vercel.json`. Keep the staging nginx rules in sync.
 
+## API limits and team access
+
+The API rejects oversized requests with HTTP 413. The default limit is 2 MiB,
+including account deletion with its list of project transfers. Other authentication
+requests, analytics events and error reports allow 16 KiB. The limits apply to
+declared and streamed bodies. Keep reverse proxy limits consistent with these values.
+The deployed app disables interactive API docs and the schema endpoint. Generate
+client types locally with `npm run api:types` from `frontend`.
+
+PostgreSQL shares per-account limits across deployed workers, using separate
+keyed identifiers for project AI and invitation sends. The default AI budget
+is 12 requests per rolling minute across all projects. Adjust
+`PROJECT_AI_PER_MINUTE` only after checking provider capacity and cost.
+Invitation sends allow 10 per account per minute and 20 per project per hour.
+Acceptance allows 20 attempts per IP per minute. On HTTP 429 follow the retry
+delay. If the shared quota store fails, charged actions return HTTP 503.
+Check database connectivity and quota table permissions before retrying.
+
+Only the project founder can see or cancel pending invitations and remove
+members. The founder keeps access. If the team page reports a save in progress,
+retry after it finishes. If an invitation changed, review the refreshed list
+before cancelling the replacement. Check shared prototype links independently
+when someone leaves a team. Previously downloaded material remains with its recipients.
+
+## Dependency monitoring
+
+The read-only **Dependency audit** workflow checks locked production and
+development packages daily at 04:23 UTC and on relevant pushes to main.
+Use **Run workflow** to repeat it. Monitor GitHub Actions failure notifications.
+Python fails on any known advisory. The npm job reports all severities and
+fails on high or critical findings. Neither job changes dependencies.
+
+For a finding, inspect the affected version and dependency chain, update the
+lockfile and regenerate both Python exports if relevant. Repeat the checks
+below from the repository root and run CI before release. For registry or
+network failures, retry the workflow and confirm both jobs completed.
+
+```sh
+uvx pip-audit==2.10.1 --disable-pip --no-deps --progress-spinner off -r backend/requirements-dev.txt
+(cd frontend && npm audit --audit-level=high)
+```
+
 ## Monitoring and release verification
 
 **Production uptime** runs on GitHub Actions at minutes 17 and 47 UTC each hour.

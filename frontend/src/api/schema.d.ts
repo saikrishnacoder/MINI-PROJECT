@@ -557,7 +557,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Remove Member */
+        delete: operations["remove_member_api_v1_projects__project_id__team__user_id__delete"];
         options?: never;
         head?: never;
         /** Change Role */
@@ -571,10 +572,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Pending Invitations */
+        get: operations["pending_invitations_api_v1_projects__project_id__invitations_get"];
         put?: never;
         /** Invite */
         post: operations["invite_api_v1_projects__project_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/invitations/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Invitation */
+        post: operations["cancel_invitation_api_v1_projects__project_id__invitations_cancel_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2209,6 +2228,19 @@ export interface components {
             /** Release */
             release: string;
         };
+        /** CancelInvitation */
+        CancelInvitation: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ChangePage */
         ChangePage: {
             /** Items */
@@ -3049,6 +3081,29 @@ export interface components {
             title: string;
             /** Teammates */
             teammates: components["schemas"]["Teammate"][];
+        };
+        /** PendingInvitation */
+        PendingInvitation: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "editor" | "developer" | "approver";
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** PilotEvent */
         PilotEvent: {
@@ -5748,6 +5803,36 @@ export interface operations {
             };
         };
     };
+    remove_member_api_v1_projects__project_id__team__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_role_api_v1_projects__project_id__team__user_id__patch: {
         parameters: {
             query?: never;
@@ -5770,6 +5855,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pending_invitations_api_v1_projects__project_id__invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingInvitation"][];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -5805,6 +5921,39 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_invitation_api_v1_projects__project_id__invitations_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelInvitation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

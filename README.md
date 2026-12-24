@@ -328,6 +328,12 @@ comments, seal reviewed scope, and decide and apply analyzed changes. Any projec
 can submit a change proposal and comment on changes. Existing editor accounts retain
 requirements access. Assign the developer role to teammates who own technical work.
 
+Founders can cancel pending invitations or remove a teammate from **Team**.
+Removing someone ends their membership and invalidates their invitation links
+for that project. Open assignments become available for reassignment. Submitted
+work keeps its review history. If a reviewer requests changes after the author
+leaves, the task becomes unassigned. Revoke any shared prototype links separately.
+
 ### Account security and email
 
 Staging and production require SMTP for registration, email verification and password
@@ -414,6 +420,14 @@ A quota store failure returns HTTP 503 with a retry delay. Optional analytics
 uses a separate per-worker limit. Keep PostgreSQL on a private network and
 provision a least-privilege runtime role, with a separate role for migrations. When real AI providers are enabled,
 project content used in a prompt is sent to the configured provider.
+
+Each signed-in account can start 12 project AI requests per minute by default
+(`PROJECT_AI_PER_MINUTE`, range 1–120). Intake, AI tasks and AI audits share
+this limit across projects. Invitations have separate limits of 10 sends per
+account per minute, 20 per project per hour and 20 acceptance attempts per
+client IP per minute. Cancelling an invitation preserves its hourly count.
+See the [production runbook](docs/production.md#api-limits-and-team-access) for
+request sizes, access changes and daily dependency audits.
 
 Configure the frontend host to serve the SPA on valid deep links and return
 `X-Robots-Tag: noindex` on private and authentication routes. Run the frontend lint,

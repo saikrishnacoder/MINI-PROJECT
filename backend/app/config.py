@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = Field(default=30, gt=0)
     auth_attempts_per_minute: int = Field(default=30, gt=0)
+    project_ai_per_minute: int = Field(default=12, ge=1, le=120)
     slow_request_ms: int = Field(default=500, gt=0)
     analytics_enabled: bool = False
     invitation_site_url: HttpUrl | None = None

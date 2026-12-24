@@ -20,7 +20,12 @@ from app.ai.runner import (
     run_task,
 )
 from app.api.ai_errors import provider_http_error
-from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
+from app.api.deps import (
+    REQUEST_TRANSACTION,
+    get_current_user,
+    limited_project_action,
+    require_project_role,
+)
 from app.api.routes.requirements import requirement_response
 from app.models.ai import AIExecution, AISuggestion
 from app.models.users import Project, ProjectMember, User
@@ -42,6 +47,7 @@ router = APIRouter(prefix="/projects/{project_id}", tags=["intake"])
 
 viewer_project = require_project_role(minimum_role="viewer")
 editor_project = require_project_role(roles=("editor", "owner"))
+ai_editor = limited_project_action(editor_project, "project_ai")
 
 INTAKE_TASK = "extract_requirements"
 STATUSES = ("pending", "accepted", "rejected")
@@ -62,7 +68,7 @@ def _project(session: Session, project_id: uuid.UUID) -> Project:
 def run_intake(
     project_id: uuid.UUID,
     payload: IntakeRequest,
-    membership: ProjectMember = Depends(editor_project),
+    membership: ProjectMember = Depends(ai_editor),
     session: Session = REQUEST_TRANSACTION,
 ) -> IntakeResponse:
     """Extract candidates from free text and store them as pending suggestions."""

@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 from app.ai.client import AIProviderError
 from app.ai.runner import AIDisabled, AIResponseError, PromptTooLarge
 from app.api.ai_errors import provider_http_error
-from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
+from app.api.deps import (
+    REQUEST_TRANSACTION,
+    get_current_user,
+    limited_project_action,
+    require_project_role,
+)
 from app.models.users import ProjectMember, User
 from app.schemas.audit import (
     AuditRunResponse,
@@ -28,6 +33,7 @@ from app.services.requirements import VersionConflict
 router = APIRouter(prefix="/projects/{project_id}", tags=["audit"])
 member = require_project_role(minimum_role="viewer")
 editor = require_project_role(roles=("editor", "owner"))
+ai_editor = limited_project_action(editor, "project_ai")
 
 
 @router.get("/audit/summary")
@@ -52,7 +58,7 @@ def run_rules(
 def run_ai(
     project_id: uuid.UUID,
     payload: RunAuditRequest,
-    _membership: ProjectMember = Depends(editor),
+    _membership: ProjectMember = Depends(ai_editor),
     session: Session = REQUEST_TRANSACTION,
 ) -> AuditRunResponse:
     try:

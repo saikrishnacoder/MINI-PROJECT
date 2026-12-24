@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models.baselines import Baseline
@@ -261,6 +261,19 @@ def _membership(
     )
 
 
+def release_assignments(
+    session: Session, user_id: uuid.UUID, *, project_id: uuid.UUID | None = None
+) -> None:
+    """Release active work without rewriting the revision pinned to a submission."""
+    statement = update(WorkTask).where(
+        WorkTask.assignee_id == user_id, WorkTask.status.not_in(("submitted", "approved"))
+    )
+    if project_id is not None:
+        plans = select(WorkPlan.id).where(WorkPlan.project_id == project_id)
+        statement = statement.where(WorkTask.plan_id.in_(plans))
+    session.execute(statement.values(assignee_id=None, revision=WorkTask.revision + 1))
+
+
 def add_member(session: Session, project_id: uuid.UUID, email: str) -> PlanMember:
     user = session.scalar(
         select(User).where(User.email == email.lower()).with_for_update(read=True, key_share=True)
@@ -382,6 +395,12 @@ def review_task(
     review.reviewed_at = datetime.now(UTC)
     review.checked_version_ids = sorted(str(version) for version in payload.checked_version_ids)
     review.verified_result = not required and payload.verified_result
+    if (
+        payload.decision == "changes_requested"
+        and task.assignee_id is not None
+        and _membership(session, member.project_id, task.assignee_id) is None
+    ):
+        task.assignee_id = None
     task.status = payload.decision
     task.revision += 1
     session.flush()

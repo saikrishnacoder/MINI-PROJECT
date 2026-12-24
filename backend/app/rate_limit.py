@@ -6,7 +6,7 @@ from collections import OrderedDict
 from ipaddress import ip_address
 from math import ceil
 from time import monotonic
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 from fastapi import Request
@@ -106,10 +106,10 @@ class RequestLimiter:
         self.settings = settings
         self.local: OrderedDict[str, list[float]] = OrderedDict()
 
-    async def retry_after(self, request: Request) -> int | None:
+    async def retry_after(self, request: Request, *, account_id: UUID | None = None) -> int | None:
         """Return 0 to admit, seconds to wait, or None if unavailable."""
         settings = self.settings
-        peer = _peer(request, settings.vercel)
+        peer = f"account:{account_id}" if account_id else _peer(request, settings.vercel)
         url = settings.upstash_redis_rest_url.strip()
         token = settings.upstash_redis_rest_token.strip()
         if self.bucket in {"analytics", "error_reports"}:

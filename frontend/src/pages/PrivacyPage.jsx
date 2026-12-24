@@ -74,11 +74,14 @@ export default function PrivacyPage() {
         </p>
         <h2>Request limits</h2>
         <p>
-          Tenor limits sign-in and registration attempts, design requests, prototype access and
-          feedback, and map updates. Each limit uses a separate coded identifier derived from your
-          IP address and request times from the last minute. The database removes expired records
-          during routine cleanup. If Upstash handles design limits, it receives a coded identifier
-          and expires it automatically. Quota records contain no names, passwords or project text.
+          Tenor limits sign-in and registration attempts, guest designs, invitation acceptance,
+          prototype access and feedback, and map updates using a coded identifier based on your IP
+          address. Project AI requests and outgoing invitations use separate coded identifiers based
+          on your account ID. These limits use request times from the last minute. Cancelled
+          invitations still count toward the hourly project limit. The database removes expired
+          quota records during routine cleanup. If Upstash handles design limits, it receives a
+          coded identifier and expires it automatically. Quota records contain no names, passwords
+          or project text.
         </p>
         <h2>Service logs</h2>
         <p>

@@ -209,3 +209,40 @@ def test_project_work_plan_pins_coverage_and_preserves_assignments_across_regene
         ).status_code
         == 404
     )
+
+
+def test_removal_releases_open_tasks_and_preserves_submissions_until_review():
+    _, owner = register()
+    user_id, teammate = register()
+    email = client.get("/api/v1/auth/session", headers=teammate).json()["email"]
+    project_id, baseline, _ = create_scope(owner, "Work handover")
+    path = f"/api/v1/projects/{project_id}"
+    work = f"{path}/work-plan"
+    create_model(path, owner, baseline)
+    source = client.get(work, headers=owner).json()["latest_source"]
+    tasks = client.post(work, headers=owner, json=source).json()["selected"]["tasks"]
+    client.post(f"{work}/members", headers=owner, json={"email": email}).raise_for_status()
+    for task in tasks[:2]:
+        client.patch(
+            f"{work}/tasks/{task['id']}",
+            headers=owner,
+            json={"expected_revision": 1, "assignee_id": user_id},
+        ).raise_for_status()
+    submitted = f"{work}/tasks/{tasks[0]['id']}"
+    client.post(
+        f"{submitted}/submit",
+        headers=teammate,
+        json={"expected_revision": 2, "evidence": "Verified checkout on mobile."},
+    ).raise_for_status()
+    assert client.delete(f"{path}/team/{user_id}", headers=owner).status_code == 204
+    assert client.get(work, headers=teammate).status_code == 404
+    first, second = client.get(work, headers=owner).json()["selected"]["tasks"][:2]
+    assert first["assignee_id"] == user_id and first["revision"] == 3
+    assert second["assignee_id"] is None and second["revision"] == 3
+    returned = client.post(
+        f"{submitted}/review",
+        headers=owner,
+        json={"expected_revision": 3, "decision": "changes_requested", "note": "Recheck checkout."},
+    )
+    assert returned.json()["assignee_id"] is None
+    assert returned.json()["latest_review"]["submitted_by_id"] == user_id

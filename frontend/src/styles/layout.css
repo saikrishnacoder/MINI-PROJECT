@@ -79,7 +79,7 @@
 .nav-link[aria-current='page'] {
   background: var(--accent-soft);
   border-left-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-hover);
   font-weight: 600;
 }
 
@@ -679,4 +679,52 @@
 .auth-shell .field-control,
 .auth-shell .button {
   min-height: 42px;
+}
+
+.team-page {
+  overflow-wrap: anywhere;
+}
+
+.team-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.team-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.team-person {
+  flex: 1 1 14rem;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.team-person span {
+  color: var(--muted);
+  font-size: var(--text-2);
+}
+
+.team-list .form-actions {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.team-list .field-control {
+  width: auto;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .team-list .form-actions,
+  .team-list .field-control {
+    width: 100%;
+  }
 }

@@ -14,11 +14,11 @@ from app.models import (
     ProjectMember,
     PrototypeShare,
     User,
-    WorkTask,
 )
 from app.models.users import AuthActivity
 from app.schemas.privacy import DeletionReview, OwnedProject, Teammate
 from app.services import account_security
+from app.services.work_plan import release_assignments
 
 REVIEW_CHANGED = "Project ownership or team membership changed. Review deletion again."
 
@@ -102,12 +102,7 @@ def close_account(session: Session, user: User, successors: dict[UUID, UUID | No
             (ProjectInvitation.email == user.email) | ProjectInvitation.project_id.in_(archived)
         )
     )
-    # Release active work without rewriting the revision pinned to a submission.
-    session.execute(
-        update(WorkTask)
-        .where(WorkTask.assignee_id == user.id, WorkTask.status.not_in(("submitted", "approved")))
-        .values(assignee_id=None, revision=WorkTask.revision + 1)
-    )
+    release_assignments(session, user.id)
     session.execute(delete(ProjectMember).where(ProjectMember.user_id == user.id))
     account_security.invalidate(session, user)
     session.execute(delete(AuthActivity).where(AuthActivity.user_id == user.id))

@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.request_size import RequestSizeLimit
 from app.api.router import api_router
 from app.config import get_settings
 from app.rate_limit import RequestLimiter
@@ -25,7 +26,16 @@ TRIAL_PATH = "/api/v1/trial/design"
 def create_app() -> FastAPI:
     """Build the API application."""
     settings = get_settings()
-    application = FastAPI(title=settings.app_name, version="0.1.0")
+    application = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        openapi_url=None if settings.deployed else "/openapi.json",
+    )
+    application.add_middleware(RequestSizeLimit)
+    application.state.account_limits = {
+        "project_ai": RequestLimiter(settings, "project_ai", settings.project_ai_per_minute),
+        "invitation_send": RequestLimiter(settings, "invitation_send", 10),
+    }
     revision = os.getenv("VERCEL_GIT_COMMIT_SHA") or os.getenv("GITHUB_SHA", "")
     release = revision if re.fullmatch("[0-9a-f]{40}", revision) else "local"
 
@@ -53,6 +63,7 @@ def create_app() -> FastAPI:
             ("POST", f"/api/v1/auth/{name}"): RequestLimiter(settings, "auth_mail", 5)
             for name in ("verification/request", "password/request")
         },
+        ("POST", "/api/v1/invitations/accept"): RequestLimiter(settings, "invitation_accept", 20),
         ("POST", "/api/v1/error-reports"): RequestLimiter(settings, "error_reports", 10),
         ("POST", TRIAL_PATH): RequestLimiter(settings, "trial", 5),
         ("POST", "/api/v1/analytics/events"): RequestLimiter(settings, "analytics", 120),
@@ -149,8 +160,8 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Tenor-Request"],
         expose_headers=["X-Request-ID", "Retry-After"],
     )
 

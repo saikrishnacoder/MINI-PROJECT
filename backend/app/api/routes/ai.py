@@ -15,7 +15,7 @@ from app.ai.client import AIProviderError
 from app.ai.intake import UnsupportedCandidate
 from app.ai.runner import AIDisabled, AIOutputRejected, AIResponseError, PromptTooLarge, run_task
 from app.api.ai_errors import provider_http_error
-from app.api.deps import REQUEST_TRANSACTION, require_project_role
+from app.api.deps import REQUEST_TRANSACTION, limited_project_action, require_project_role
 from app.models.ai import AIExecution, AISuggestion
 from app.models.users import Project
 from app.schemas.ai import (
@@ -34,6 +34,7 @@ router = APIRouter(prefix="/projects/{project_id}/ai", tags=["ai"])
 
 viewer_project = require_project_role(minimum_role="viewer")
 editor_project = require_project_role(minimum_role="editor")
+ai_editor = limited_project_action(editor_project, "project_ai")
 IDEA_TASK = "project_ideas"
 
 
@@ -48,7 +49,7 @@ def _project(session: Session, project_id: uuid.UUID) -> Project:
 def run_ai_task(
     project_id: uuid.UUID,
     payload: RunTaskRequest,
-    membership: object = Depends(editor_project),
+    membership: object = Depends(ai_editor),
     session: Session = REQUEST_TRANSACTION,
 ) -> RunTaskResponse:
     """Run a registered AI task and store its execution and pending suggestions."""

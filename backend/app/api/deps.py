@@ -80,15 +80,19 @@ def require_project_role(*, minimum_role: str = "viewer", roles: tuple[str, ...]
 
     def dependency(
         project_id: uuid.UUID,
+        request: Request,
         current_user: User = Depends(get_current_user),
         session: Session = REQUEST_TRANSACTION,
     ) -> ProjectMember:
-        membership = session.execute(
-            select(ProjectMember).where(
-                ProjectMember.project_id == project_id,
-                ProjectMember.user_id == current_user.id,
-            )
-        ).scalar_one_or_none()
+        statement = select(ProjectMember).where(
+            ProjectMember.project_id == project_id,
+            ProjectMember.user_id == current_user.id,
+        )
+        # Keep write authorization stable through commit. A concurrent revocation
+        # either happens first or reports a conflict while the operation finishes.
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            statement = statement.with_for_update(read=True, key_share=True)
+        membership = session.scalar(statement)
 
         if membership is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -104,5 +108,22 @@ def require_project_role(*, minimum_role: str = "viewer", roles: tuple[str, ...]
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient role")
 
         return membership
+
+    return dependency
+
+
+def limited_project_action(authorize, bucket: str):
+    """Only charge authorized project actions. Share the account budget across projects."""
+
+    async def dependency(request: Request, member: ProjectMember = Depends(authorize)):
+        limiter = request.app.state.account_limits[bucket]
+        wait = await limiter.retry_after(request, account_id=member.user_id)
+        if wait is None:
+            raise HTTPException(
+                503, "Service temporarily unavailable.", headers={"Retry-After": "60"}
+            )
+        if wait:
+            raise HTTPException(429, "Too many requests.", headers={"Retry-After": str(wait)})
+        return member
 
     return dependency

@@ -172,3 +172,76 @@ def test_reports_stay_bounded_without_postgres(monkeypatch):
         assert rejected.status_code == 429
         assert 0 < int(rejected.headers["retry-after"]) <= 60
         assert client.get("/api/v1/health").status_code == 200
+
+
+@pytest.mark.parametrize("streamed", [False, True])
+@pytest.mark.parametrize(
+    ("path", "limit"),
+    [("/auth/register", 16384), ("/projects", 2097152), ("/analytics/events", 16384)],
+)
+def test_api_limits_declared_and_streamed_bodies(streamed, path, limit):
+    with TestClient(create_app()) as client:
+        body = b"private-" + b"0" * (limit - 8)
+        headers = {"content-type": "application/json"}
+        assert client.post("/api/v1" + path, content=body, headers=headers).status_code == 422
+        response = client.post(
+            "/api/v1" + path,
+            content=iter([body, b"1"]) if streamed else body + b"1",
+            headers=headers,
+        )
+        assert response.status_code == 413
+        assert response.headers["cache-control"] == "no-store"
+        assert response.headers["x-request-id"]
+        assert "private-" not in response.text
+
+
+def test_deployment_has_no_public_api_docs_and_limits_cors(monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "vercel", True)
+    monkeypatch.setattr(settings, "cors_origins", ["https://frontend.example"])
+    with TestClient(create_app()) as client:
+        for path in ("/docs", "/redoc", "/openapi.json"):
+            assert client.get(path).status_code == 404
+        headers = {
+            "origin": settings.cors_origins[0],
+            "access-control-request-method": "DELETE",
+            "access-control-request-headers": "X-Tenor-Request,Authorization,Content-Type",
+        }
+        assert client.options("/api/v1/projects", headers=headers).status_code == 200
+        headers["access-control-request-headers"] = "X-Unsupported"
+        assert client.options("/api/v1/projects", headers=headers).status_code == 400
+
+
+def test_project_limits_follow_authorized_accounts_across_workers(monkeypatch):
+    from test_baselines import register
+    from test_project_invitations import project_path
+
+    _, owner = register()
+    _, other = register()
+    a, b, c = project_path(owner), project_path(owner), project_path(other)
+    settings = get_settings()
+    monkeypatch.setattr(settings, "project_ai_per_minute", 1)
+    monkeypatch.setattr(settings, "vercel", True)
+    payload = {"task": "smoke_test", "context": {}}
+    with TestClient(create_app()) as first, TestClient(create_app()) as second:
+        assert first.post(f"{a}/ai/run", headers=other, json=payload).status_code == 404
+        assert first.post(f"{a}/ai/run", headers=owner, json=payload).status_code == 200
+        for url, body in [("intake", {"text": "Test"}), ("audit/ai", {}), ("ai/run", payload)]:
+            result = second.post(f"{b}/{url}", headers=owner, json=body)
+            assert result.status_code == 429
+            assert 0 < int(result.headers["retry-after"]) <= 60
+        assert first.post(f"{c}/ai/run", headers=other, json=payload).status_code == 200
+        invite = {"email": "person@example.com", "role": "viewer"}
+        for instance in (first, second):
+            instance.app.state.account_limits["invitation_send"].limit = 1
+        assert first.post(f"{a}/invitations", headers=owner, json=invite).status_code == 201
+        assert second.post(f"{b}/invitations", headers=owner, json=invite).status_code == 429
+
+        def offline(*args):
+            raise OperationalError("private-query", {}, RuntimeError("private-store"))
+
+        monkeypatch.setattr("app.rate_limit._postgres_wait", offline)
+        failure = second.post(f"{b}/ai/run", headers=owner, json=payload)
+        assert failure.status_code == 503
+        assert failure.headers["retry-after"] == "60"
+        assert "private-" not in failure.text

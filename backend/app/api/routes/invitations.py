@@ -8,21 +8,28 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AwareDatetime, BaseModel, EmailStr, Field
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.api.deps import REQUEST_TRANSACTION, get_current_user, require_project_role
+from app.api.deps import (
+    REQUEST_TRANSACTION,
+    get_current_user,
+    limited_project_action,
+    require_project_role,
+)
 from app.config import Settings, get_settings
 from app.models.users import ProjectInvitation, ProjectMember, User
 from app.schemas.work_plan import PlanMember
 from app.services.mail import send_email
 from app.services.requirements import lock_project
-from app.services.work_plan import list_members
+from app.services.work_plan import list_members, release_assignments
 
 router = APIRouter(tags=["project team"])
 member = require_project_role(minimum_role="viewer")
 owner = require_project_role(minimum_role="owner")
+inviting_owner = limited_project_action(owner, "invitation_send")
 
 
 class TeamRole(BaseModel):
@@ -31,6 +38,16 @@ class TeamRole(BaseModel):
 
 class InviteRequest(TeamRole):
     email: EmailStr
+
+
+class PendingInvitation(InviteRequest):
+    created_at: datetime
+    expires_at: datetime
+
+
+class CancelInvitation(BaseModel):
+    email: EmailStr
+    created_at: AwareDatetime
 
 
 class AcceptInvitation(BaseModel):
@@ -60,6 +77,32 @@ def read_team(
     return list_members(session, project_id)
 
 
+def _editable_member(session: Session, project_id: uuid.UUID, user_id: uuid.UUID) -> ProjectMember:
+    project = lock_project(session, project_id)
+    if project.owner_id == user_id:
+        raise HTTPException(409, "The founder must keep project access.")
+    # A writer may hold a membership lock while waiting for the project lock.
+    # Avoid waiting in the opposite order. The owner can retry after it finishes.
+    try:
+        membership = session.scalar(
+            select(ProjectMember)
+            .where(
+                ProjectMember.project_id == project_id,
+                ProjectMember.user_id == user_id,
+            )
+            .with_for_update(nowait=True)
+        )
+    except OperationalError as exc:
+        if getattr(exc.orig, "sqlstate", None) != "55P03":
+            raise
+        raise HTTPException(409, "This member is saving changes. Try again shortly.") from None
+    if membership is None:
+        raise HTTPException(404, "Project member not found.")
+    if membership.role == "owner":
+        raise HTTPException(409, "The founder must keep project access.")
+    return membership
+
+
 @router.patch("/projects/{project_id}/team/{user_id}", status_code=204)
 def change_role(
     project_id: uuid.UUID,
@@ -68,25 +111,86 @@ def change_role(
     _owner: ProjectMember = Depends(owner),
     session: Session = REQUEST_TRANSACTION,
 ) -> None:
-    lock_project(session, project_id)
-    membership = session.scalar(
-        select(ProjectMember).where(
-            ProjectMember.project_id == project_id,
-            ProjectMember.user_id == user_id,
-        )
-    )
-    if membership is None:
-        raise HTTPException(404, "Project member not found.")
-    if membership.role == "owner":
-        raise HTTPException(409, "The founder role cannot be changed.")
+    membership = _editable_member(session, project_id, user_id)
     membership.role = payload.role
+
+
+@router.delete("/projects/{project_id}/team/{user_id}", status_code=204)
+def remove_member(
+    project_id: uuid.UUID,
+    user_id: uuid.UUID,
+    _owner: ProjectMember = Depends(owner),
+    session: Session = REQUEST_TRANSACTION,
+) -> None:
+    membership = _editable_member(session, project_id, user_id)
+    email = session.get(User, user_id).email
+    now = datetime.now(UTC)
+    session.execute(
+        update(ProjectInvitation)
+        .where(
+            ProjectInvitation.project_id == project_id,
+            ProjectInvitation.email == email,
+            ProjectInvitation.expires_at > now,
+        )
+        .values(expires_at=now)
+    )
+    release_assignments(session, user_id, project_id=project_id)
+    session.delete(membership)
+
+
+@router.get("/projects/{project_id}/invitations")
+def pending_invitations(
+    project_id: uuid.UUID,
+    _owner: ProjectMember = Depends(owner),
+    session: Session = REQUEST_TRANSACTION,
+) -> list[PendingInvitation]:
+    return [
+        PendingInvitation(
+            email=row.email, role=row.role, created_at=row.created_at, expires_at=row.expires_at
+        )
+        for row in session.scalars(
+            select(ProjectInvitation)
+            .where(
+                ProjectInvitation.project_id == project_id,
+                ProjectInvitation.accepted_at.is_(None),
+                ProjectInvitation.expires_at > func.now(),
+            )
+            .order_by(ProjectInvitation.created_at.desc())
+        )
+    ]
+
+
+@router.post("/projects/{project_id}/invitations/cancel", status_code=204)
+def cancel_invitation(
+    project_id: uuid.UUID,
+    payload: CancelInvitation,
+    _owner: ProjectMember = Depends(owner),
+    session: Session = REQUEST_TRANSACTION,
+) -> None:
+    lock_project(session, project_id)
+    now = datetime.now(UTC)
+    # Expire the exact issuance shown to the owner. Keep its hourly quota cost.
+    cancelled = session.scalar(
+        update(ProjectInvitation)
+        .where(
+            ProjectInvitation.project_id == project_id,
+            ProjectInvitation.email == payload.email.lower(),
+            ProjectInvitation.created_at == payload.created_at,
+            ProjectInvitation.accepted_at.is_(None),
+            ProjectInvitation.expires_at > now,
+        )
+        .values(expires_at=now)
+        .returning(ProjectInvitation.created_at)
+    )
+    if cancelled is None:
+        raise HTTPException(409, "This invitation changed or expired. Check the invitation list.")
 
 
 @router.post("/projects/{project_id}/invitations", status_code=201)
 def invite(
     project_id: uuid.UUID,
     payload: InviteRequest,
-    _owner: ProjectMember = Depends(owner),
+    _owner: ProjectMember = Depends(inviting_owner),
     session: Session = REQUEST_TRANSACTION,
     settings: Settings = Depends(get_settings),
 ):
