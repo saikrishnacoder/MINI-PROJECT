@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 
 import { ideaPageMetadata } from './src/lib/ideaPageMetadata.js'
+import { projectRoutePattern } from './src/lib/projectSections.js'
 import { privateTitles, publicPages, siteOrigin } from './src/lib/seo.js'
 
 function previewPages() {
@@ -27,7 +28,7 @@ function previewPages() {
           Object.hasOwn(publicPages, path) ||
           Object.hasOwn(ideaPageMetadata, path) ||
           Object.hasOwn(privateTitles, path)
-        const workspace = path.startsWith('/projects/')
+        const workspace = projectRoutePattern.test(url.pathname)
         const file = staticPage ? `.${path}/index.html` : workspace ? 'app.html' : '404.html'
         try {
           const html = await readFile(resolve(server.config.root, server.config.build.outDir, file))

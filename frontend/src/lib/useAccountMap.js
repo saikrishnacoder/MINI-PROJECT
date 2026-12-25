@@ -29,7 +29,7 @@ function fromSnapshot({ layout, ...model }) {
 
 export function useAccountMap({ draft, pending, restore, notify, onAccountStatus }) {
   const navigate = useNavigate()
-  const { hash, search } = useLocation()
+  const { search } = useLocation()
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [account, setAccount] = useState(null)
@@ -39,13 +39,6 @@ export function useAccountMap({ draft, pending, restore, notify, onAccountStatus
   const editing = useRef(0)
   const opening = useRef(null)
   const inFlight = useRef(false)
-
-  useEffect(() => {
-    if (hash === '#homepage-map') {
-      document.getElementById('homepage-map')?.scrollIntoView?.()
-      document.getElementById('homepage-map-heading')?.focus({ preventScroll: true })
-    }
-  }, [hash])
 
   useEffect(() => {
     let active = true

@@ -396,9 +396,9 @@ export function HomeFooter() {
           <p>Requirements, components, and tests in one trace.</p>
         </div>
         <nav className="home-footer-links" aria-label="Footer">
-          <a href="#walkthrough">Product</a>
-          <a href="#use-cases">Solutions</a>
-          <a href="#resources">Resources</a>
+          <Link to="#walkthrough">Product</Link>
+          <Link to="#use-cases">Solutions</Link>
+          <Link to="#resources">Resources</Link>
           <Link to="/login">Login</Link>
           <Link to="/privacy">Privacy</Link>
           <a href="https://github.com/saikrishnacoder/MINI-PROJECT">

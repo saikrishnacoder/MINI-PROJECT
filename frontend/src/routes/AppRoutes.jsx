@@ -9,7 +9,7 @@ import { sessionQuery, useSessionEmail } from '../hooks/useSession.js'
 import ErrorScreen from '../components/ErrorScreen.jsx'
 import PageTransition from '../components/PageTransition.jsx'
 import { demoProjectPath } from '../lib/demoProject.js'
-import { PROJECT_SECTIONS } from '../lib/projectSections.js'
+import { PROJECT_SECTIONS, projectRoutePattern } from '../lib/projectSections.js'
 import { homeRedirect, projectStartPath } from '../lib/projectStart.js'
 import HomePage from '../pages/HomePage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
@@ -132,10 +132,12 @@ function HomeEntry() {
   return <HomePage />
 }
 
-function ProjectWorkspaceEntry() {
+function ProjectRedirect({ legacy = false }) {
+  const { search, hash } = useLocation()
   const project = useProject()
   const landing = { editor: 'requirements', approver: 'baselines' }
-  return <Navigate to={landing[project.role] ?? 'overview'} replace />
+  const pathname = legacy ? '../intake' : (landing[project.role] ?? 'overview')
+  return <Navigate to={{ pathname, search, hash }} replace />
 }
 
 /**
@@ -144,11 +146,17 @@ function ProjectWorkspaceEntry() {
  * @returns {import('react').ReactElement}
  */
 export default function AppRoutes() {
+  const { pathname } = useLocation()
+  // Reject unknown sections and malformed IDs before starting a session or project fetch.
+  if (/^\/projects\/.+/i.test(pathname) && !projectRoutePattern.test(pathname)) {
+    return <NotFoundPage />
+  }
   return (
     <PageTransition>
       <Routes>
-        <Route path="/" element={<HomeEntry />} />
+        <Route caseSensitive path="/" element={<HomeEntry />} />
         <Route
+          caseSensitive
           path={demoProjectPath}
           element={
             <Suspense fallback={<PendingPage label="Loading the sample…" />}>
@@ -157,6 +165,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/product"
           element={
             <Suspense fallback={<PendingPage label="Loading the sample…" />}>
@@ -165,6 +174,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/ideas"
           element={
             <Suspense fallback={<PendingPage label="Loading ideas…" />}>
@@ -173,6 +183,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/ideas/:slug"
           element={
             <Suspense fallback={<PendingPage label="Loading idea…" />}>
@@ -181,6 +192,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/funding"
           element={
             <Suspense fallback={<PendingPage label="Loading the funding guide…" />}>
@@ -188,8 +200,9 @@ export default function AppRoutes() {
             </Suspense>
           }
         />
-        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route caseSensitive path="/privacy" element={<PrivacyPage />} />
         <Route
+          caseSensitive
           path={projectStartPath}
           element={
             <Suspense fallback={<PendingPage label="Loading your brief…" />}>
@@ -198,6 +211,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/trial"
           element={
             <Suspense fallback={<PendingPage label="Loading your brief…" />}>
@@ -206,6 +220,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/shared-prototype"
           element={
             <Suspense fallback={<PendingPage />}>
@@ -214,6 +229,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/login"
           element={
             <Suspense fallback={<PendingPage />}>
@@ -222,6 +238,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/register"
           element={
             <Suspense fallback={<PendingPage />}>
@@ -230,6 +247,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/join"
           element={
             <RequireAuth>
@@ -240,6 +258,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/projects"
           element={
             <RequireAuth>
@@ -250,6 +269,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/account"
           element={
             <RequireAuth>
@@ -260,6 +280,7 @@ export default function AppRoutes() {
           }
         />
         <Route
+          caseSensitive
           path="/projects/:projectId"
           element={
             <RequireAuth>
@@ -269,8 +290,8 @@ export default function AppRoutes() {
             </RequireAuth>
           }
         >
-          <Route index element={<ProjectWorkspaceEntry />} />
-          <Route path="ai-suggestions" element={<Navigate to="../intake" replace />} />
+          <Route index element={<ProjectRedirect />} />
+          <Route caseSensitive path="ai-suggestions" element={<ProjectRedirect legacy />} />
           {PROJECT_SECTIONS.map((section) => {
             const Page = WORKSPACE_PAGES[section.slug]
             return (
@@ -286,7 +307,7 @@ export default function AppRoutes() {
             )
           })}
         </Route>
-        <Route path="*" element={<NotFoundPage />} />
+        <Route caseSensitive path="*" element={<NotFoundPage />} />
       </Routes>
     </PageTransition>
   )

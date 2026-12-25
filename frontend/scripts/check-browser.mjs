@@ -7,6 +7,7 @@ import { createRequire } from 'node:module'
 import { env, stdout } from 'node:process'
 import { URL } from 'node:url'
 import { chromium } from 'playwright-core'
+import { PROJECT_SECTIONS } from '../src/lib/projectSections.js'
 
 const baseURL = env.SMOKE_STAGING_URL
 assert.match(baseURL ?? '', /^https:\/\/127\.0\.0\.1:\d+$/, 'Use the disposable HTTPS test stack.')
@@ -55,6 +56,12 @@ try {
     const findings = await page.evaluate(async () => {
       const { document, innerWidth, axe } = globalThis
       await document.fonts.ready
+      const dialog = document.querySelector('dialog[open]')
+      if (dialog && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (globalThis.getComputedStyle(dialog).animationName !== 'none') {
+          throw new Error('Dialog animation should respect reduced motion')
+        }
+      }
       const { violations } = await axe.run({
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
       })
@@ -91,6 +98,19 @@ try {
   await page.keyboard.press('Escape')
   assert.equal(await button('Requirement').getAttribute('aria-expanded'), 'false')
   await checkPage('Mobile homepage')
+  await button('Open menu').click()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Escape')
+  assert.ok(await button('Open menu').evaluate((el) => el === el.ownerDocument.activeElement))
+  await button('Open menu').click()
+  await page
+    .getByRole('navigation', { name: 'Mobile' })
+    .getByRole('link', { name: 'Resources' })
+    .click()
+  await page.locator('#trust-title:focus').waitFor()
+  await page.goBack()
+  await page.waitForURL(origin + '/')
+
   await page.getByRole('radio', { name: '15 minutes Proposed' }).check()
   await page.locator('a[href="/demo?hold=15"]').first().waitFor()
   const time = page.getByRole('slider', { name: 'Time since the offer' })
@@ -161,6 +181,64 @@ try {
   await page.reload()
   await link.waitFor()
   await checkPage('Saved project after reload')
+
+  const projectPath = await link.getAttribute('href')
+  assert.match(projectPath, /^\/projects\/[a-z0-9-]+$/i)
+  await link.click()
+  await page.waitForURL(origin + projectPath + '/overview')
+  await page.locator('main h1:focus').waitFor()
+  const sections = page.getByRole('navigation', { name: 'Project sections' })
+  assert.equal(await sections.getByRole('link').count(), PROJECT_SECTIONS.length)
+  await checkPage('Desktop project overview')
+  await sections.getByRole('link', { name: 'Team', exact: true }).click()
+  await page.locator('main h1:focus').waitFor()
+  assert.equal(await page.title(), 'Project team | Tenor')
+  await page.goBack()
+  await page.locator('main h1:focus').waitFor()
+  assert.equal(await page.title(), 'Overview | Tenor')
+  await page.goForward()
+  await page.waitForURL(origin + projectPath + '/team')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const chooseSection = button('Project sections, Team')
+  await chooseSection.click()
+  const picker = page.getByRole('dialog', { name: 'Project sections' })
+  await picker.waitFor()
+  await checkPage('Mobile project navigation')
+  await page.keyboard.press('Escape')
+  assert.ok(await chooseSection.evaluate((el) => el === el.ownerDocument.activeElement))
+  await chooseSection.click()
+  await picker.getByRole('link', { name: 'Insights', exact: true }).click()
+  await page.waitForURL(origin + projectPath + '/insights')
+  await page.locator('main h1:focus').waitFor()
+  await page.keyboard.press('Control+k')
+  const searchCommands = page.getByRole('combobox', { name: 'Search commands' })
+  await searchCommands.waitFor()
+  await page.keyboard.press('ArrowUp')
+  await page.waitForFunction(() => {
+    const { document } = globalThis
+    const input = document.querySelector('.palette-input')
+    const option = document
+      .getElementById(input.getAttribute('aria-activedescendant'))
+      ?.getBoundingClientRect()
+    const list = document.querySelector('.palette-body').getBoundingClientRect()
+    return option && option.top >= list.top - 1 && option.bottom <= list.bottom + 1
+  })
+  await checkPage('Keyboard command palette')
+  await searchCommands.fill('Go to Team')
+  await searchCommands.press('Enter')
+  await page.waitForURL(origin + projectPath + '/team')
+  await page.locator('main h1:focus').waitFor()
+  await button('Open Copilot').click()
+  await page.locator('#copilot-question:focus').waitFor()
+  await checkPage('Mobile Copilot')
+  await page.keyboard.press('Escape')
+  assert.ok(await button('Open Copilot').evaluate((el) => el === el.ownerDocument.activeElement))
+  const unknown = await page.goto(projectPath + '/missing-page')
+  assert.equal(unknown.status(), 404)
+  await page.getByRole('link', { name: 'Back to projects' }).click()
+  await link.waitFor()
+  await page.setViewportSize({ width: 1280, height: 800 })
+
   const other = await context.newPage()
   await other.goto('/projects')
   await other.getByRole('link', { name: project, exact: true }).waitFor()
@@ -252,7 +330,7 @@ try {
   assert.ok(!(await context.cookies()).some((c) => c.name === 'tenor_session'))
   assert.deepEqual(errors, [])
   stdout.write(
-    'Browser checks passed for mobile layout, keyboard, accessibility, connectivity, project persistence, email verification, password recovery, password change, activity history, session revocation, private export, retention controls and account deletion.\n',
+    'Browser checks passed for mobile layout, keyboard, project routes, history, dialogs, accessibility, connectivity, project persistence, email verification, password recovery, password change, activity history, session revocation, private export, retention controls and account deletion.\n',
   )
 } finally {
   await browser.close()

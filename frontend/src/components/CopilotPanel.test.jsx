@@ -76,7 +76,7 @@ describe('CopilotPanel', () => {
     const user = userEvent.setup()
     renderCopilot()
 
-    expect(screen.getByRole('complementary', { name: 'Copilot' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Copilot' })).toBeInTheDocument()
     const suggestion = await screen.findByRole('button', {
       name: 'Which clarifications are blocking?',
     })

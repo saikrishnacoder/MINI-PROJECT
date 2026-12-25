@@ -60,6 +60,18 @@ Start with a [reproducible issue](https://github.com/saikrishnacoder/MINI-PROJEC
 - **Changes and impact** save add, edit, and remove proposals against a sealed baseline and its reviewed architecture revision. Impact reports preserve trace paths, coverage gaps, and optional estimate assumptions. Approval covers one frozen report. Applying it creates a new sealed baseline.
 - **Frontend** provides workspace screens for these modules.
 
+## Keyboard navigation and deep links
+
+Press Tab to reach **Skip to content**. In a project, use the grouped sidebar or
+open the current section button on narrow screens. Press Ctrl+K (⌘K on Mac) to
+search commands and projects. Use the arrow keys to select a result and Enter to
+open it. Escape closes the section picker, command search or Copilot and returns
+focus to the control you used.
+
+Bookmark an account or project page to return to it after sign-in. Links keep
+their query and fragment, including links to a specific revision. Only project
+owners see Settings in the sidebar, section picker and command search.
+
 ## Stack
 
 | Layer | Choice |
@@ -441,9 +453,16 @@ Run `npm run seo:check` from `frontend` after the build with the same origin set
 to check the generated page metadata, favicon, structured data, and sitemap.
 The brief form is available at `/start`. Idea links keep their
 `/start?idea=…` URLs so a chosen brief survives a reload and can be shared.
-Serve the generated page directories first. Route nested `/projects/*` URLs to
-`app.html`, route `/api/*` to FastAPI, and serve `404.html` with HTTP 404 for unknown
-paths. Submit `/sitemap.xml` in Google Search Console after publishing the site.
+Serve the generated page directories first. Route project IDs and recognized
+project sections to `app.html`, route `/api/*` to FastAPI, and serve `404.html`
+with HTTP 404 for unknown paths. Submit `/sitemap.xml` in Google Search Console
+after publishing the site.
+
+When adding a section, update [the section list](frontend/src/lib/projectSections.js)
+and [the page mapping](frontend/src/routes/AppRoutes.jsx). Match the project
+route in `vercel.json` and `.github/staging/nginx.conf`. Run
+`npm run test:run -- src/lib/projectSections.test.js src/routes/Navigation.test.jsx`
+from `frontend` to check the routing rules and sign-in flow.
 
 Analytics is off by default. To enable it, set `VITE_ANALYTICS_ENABLED=true` on
 the frontend build and `ANALYTICS_ENABLED=true` on the API. The API records

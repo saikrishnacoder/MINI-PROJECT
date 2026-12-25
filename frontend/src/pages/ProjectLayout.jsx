@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, NavLink, Outlet, useMatch, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Outlet, useMatch, useParams, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
@@ -8,8 +8,7 @@ import CopilotPanel from '../components/CopilotPanel.jsx'
 import PageState from '../components/PageState.jsx'
 import PrototypeSetupSteps from '../components/PrototypeSetupSteps.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
-import { TenorBrand } from '../components/TenorBrand.jsx'
-import { PROJECT_SECTIONS } from '../lib/projectSections.js'
+import ProjectNavigation from '../components/ProjectNavigation.jsx'
 import { inPrototypeSetup } from '../lib/prototypeSetup.js'
 
 const amountFormat = new Intl.NumberFormat('en-IN', {
@@ -25,7 +24,6 @@ const amountFormat = new Intl.NumberFormat('en-IN', {
 export default function ProjectLayout() {
   const section = useMatch('/projects/:projectId/:section')?.params.section
   const hasInspector = section === 'requirements'
-  const nav = useRef(null)
   const { projectId } = useParams()
   const [search] = useSearchParams()
   const [copilotOpen, setCopilotOpen] = useState(false)
@@ -36,42 +34,9 @@ export default function ProjectLayout() {
   })
 
   const project = projectQuery.data
-  useEffect(() => {
-    const group = nav.current
-    const active = group?.querySelector('[aria-current="page"]')
-    if (!active || group.scrollWidth <= group.clientWidth) return
-    const item = active.getBoundingClientRect()
-    const bounds = group.getBoundingClientRect()
-    if (item.left < bounds.left || item.right > bounds.right) {
-      group.scrollLeft += item.left - bounds.left - (bounds.width - item.width) / 2
-    }
-  }, [section, project?.role])
-
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <TenorBrand className="sidebar-brand" to="/projects" label="Tenor projects" />
-        <nav aria-label="Project sections">
-          <p className="nav-label">Project sections</p>
-          <div className="nav-group" ref={nav}>
-            {PROJECT_SECTIONS.filter(
-              ({ slug }) => slug !== 'settings' || project?.role === 'owner',
-            ).map((section) => (
-              <NavLink
-                key={section.slug}
-                className="nav-link"
-                to={`/projects/${projectId}/${section.slug}`}
-              >
-                {section.label}
-              </NavLink>
-            ))}
-          </div>
-        </nav>
-        <div className="sidebar-footer">
-          <Link to="/projects">All projects</Link>
-        </div>
-      </aside>
-
+      <ProjectNavigation projectId={projectId} role={project?.role} />
       <div className="app-main">
         <AppHeader
           context={project?.title ?? 'Project'}
@@ -121,7 +86,7 @@ export default function ProjectLayout() {
                   revision={search.get('revision')}
                 />
               )}
-              <Outlet key={project.id} context={project} />
+              <Outlet key={section} context={project} />
             </main>
 
             {!hasInspector && (

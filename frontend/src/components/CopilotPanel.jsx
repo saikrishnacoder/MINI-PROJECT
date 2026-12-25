@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { RotateCcw, Send, Sparkles, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import NavigationDialog from './NavigationDialog.jsx'
 import { api } from '../api/client.js'
 import useArchitecture from '../hooks/useArchitecture.js'
 import { answerQuestion, suggestQuestions } from '../lib/copilot.js'
@@ -50,18 +51,6 @@ export default function CopilotPanel({ project, onClose }) {
   })
 
   useEffect(() => {
-    inputRef.current?.focus()
-  }, [])
-
-  useEffect(() => {
-    function onKeyDown(event) {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
-
-  useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' })
   }, [messages])
 
@@ -90,7 +79,7 @@ export default function CopilotPanel({ project, onClose }) {
   }
 
   return (
-    <aside className="copilot-drawer" aria-label="Copilot">
+    <NavigationDialog className="copilot-drawer" label="Copilot" onClose={onClose}>
       <header className="copilot-head">
         <div className="copilot-heading">
           <h2 className="copilot-title">
@@ -154,7 +143,9 @@ export default function CopilotPanel({ project, onClose }) {
                 <ul className="copilot-sources" aria-label="Sources">
                   {message.sources.map((source) => (
                     <li key={`${source.to}-${source.label}`}>
-                      <Link to={source.to}>{source.label}</Link>
+                      <Link to={source.to} onClick={onClose}>
+                        {source.label}
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -177,6 +168,7 @@ export default function CopilotPanel({ project, onClose }) {
         </label>
         <input
           ref={inputRef}
+          data-initial-focus
           id="copilot-question"
           className="field-control copilot-input"
           type="text"
@@ -197,6 +189,6 @@ export default function CopilotPanel({ project, onClose }) {
       <p className="copilot-note">
         Read-only: Copilot answers from saved project data and links to its sources.
       </p>
-    </aside>
+    </NavigationDialog>
   )
 }

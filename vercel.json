@@ -20,7 +20,10 @@
           "dest": "/$1/index.html"
         },
         { "src": "^/ideas/([^/]+)/?$", "dest": "/ideas/$1/index.html", "check": true },
-        { "src": "^/projects/.+", "dest": "/app.html" },
+        {
+          "src": "^/projects/[A-Za-z0-9-]+(/(overview|insights|team|intake|requirements|clarifications|audit|ideas|baselines|architecture|prototype|work-plan|trace-links|tests|releases|changes|impact|estimates|settings|ai-suggestions))?/?$",
+          "dest": "/app.html"
+        },
         { "src": "^/.*$", "status": 404, "dest": "/404.html" }
       ]
     },

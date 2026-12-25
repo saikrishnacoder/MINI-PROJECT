@@ -279,17 +279,16 @@
   color: var(--muted);
 }
 
-.palette-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 12vh var(--space-4) var(--space-4);
-  background: rgb(0 0 0 / 0.55);
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.palette-dialog::backdrop {
   backdrop-filter: blur(4px);
-  animation: palette-fade-in 120ms ease-out;
 }
 
 @keyframes palette-fade-in {
@@ -302,10 +301,15 @@
 }
 
 .palette-dialog {
+  margin: min(12vh, 5rem) auto auto;
+  padding: 0;
+}
+
+.palette-dialog[open] {
   display: flex;
   flex-direction: column;
-  width: min(580px, 100%);
-  max-height: 70vh;
+  width: min(580px, calc(100% - 2rem));
+  max-height: 76dvh;
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -355,7 +359,9 @@
 }
 
 .palette-body {
-  min-height: 120px;
+  min-height: 0;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   padding: var(--space-2);
   overflow-y: auto;
 }
@@ -651,7 +657,12 @@
   outline-offset: 2px;
 }
 
-.copilot-drawer {
+.copilot-drawer[open] {
+  margin: 0 0 0 auto;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
   position: fixed;
   top: 0;
   right: 0;
@@ -666,7 +677,6 @@
   background: var(--surface);
   box-shadow: var(--shadow-1);
   color: var(--text);
-  animation: copilot-slide-in 160ms ease-out;
 }
 
 @keyframes copilot-slide-in {
@@ -885,10 +895,6 @@
     padding-inline: 0.55rem;
   }
 
-  .palette-backdrop {
-    padding-top: 8vh;
-  }
-
   .onboarding-step {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -900,10 +906,13 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .palette-backdrop,
-  .copilot-drawer {
-    animation: none;
+@media (prefers-reduced-motion: no-preference) {
+  .palette-dialog[open] {
+    animation: palette-fade-in 120ms ease-out;
+  }
+
+  .copilot-drawer[open] {
+    animation: copilot-slide-in 160ms ease-out;
   }
 }
 
@@ -1167,4 +1176,8 @@
   background: var(--surface-muted, var(--surface));
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+}
+
+.palette-body:focus-visible {
+  outline-offset: -3px;
 }

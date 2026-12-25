@@ -230,11 +230,14 @@ def public_links(browser):
         assert f'href="/start?idea={slug}"' in page, f"Missing editable brief on {path}"
         assert "First workflow" in page, f"Missing prerendered workflow on {path}"
 
-    missing = browser.request("/missing-smoke-page", status=404, step="branded 404")
-    assert "Tenor" in missing and "Page not found" in missing
+    workspace = browser.request("/projects/example/team", step="project deep link")
+    assert "Projects | Tenor" in workspace and 'name="robots" content="noindex' in workspace
+    for path in ("/missing-smoke-page", "/projects/example/missing-page"):
+        missing = browser.request(path, status=404, step=path)
+        assert "Tenor" in missing and "Page not found" in missing
     print(
         f"Public smoke passed: {len(sections) + 1} routes, 5 funding links, "
-        f"{len(paths)} idea links, branded HTTP 404"
+        f"{len(paths)} idea links, project deep link and branded HTTP 404s"
     )
 
 

@@ -50,6 +50,9 @@ export default function ProductExperience({
         <TenorBrand />
         <nav
           aria-label="Main navigation"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false)
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Escape' && menuOpen) {
               setMenuOpen(false)
@@ -73,9 +76,9 @@ export default function ProductExperience({
                 Product
               </Link>
             )}
-            <a href="#workflow" onClick={() => setMenuOpen(false)}>
+            <Link to="#workflow" onClick={() => setMenuOpen(false)}>
               How it works
-            </a>
+            </Link>
             <Link to="/ideas" onClick={() => setMenuOpen(false)}>
               Startup ideas
             </Link>

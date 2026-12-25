@@ -116,7 +116,7 @@ export default function CollaborationPanel({ project, health, notifications }) {
         <p>
           <strong>Subject:</strong> {update.subject}
         </p>
-        <pre className="collaboration-body" aria-label="Update preview">
+        <pre role="region" tabIndex={0} className="collaboration-body" aria-label="Update preview">
           {update.body}
         </pre>
       </div>

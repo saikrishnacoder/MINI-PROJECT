@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { api, clearSession, getSessionEmail } from '../api/client.js'
 import { homeMap } from '../lib/accountMap.js'
@@ -22,6 +22,7 @@ import ThemeSwitcher from './ThemeSwitcher.jsx'
  */
 export default function AppHeader({ context, onOpenCopilot, projectRole }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -50,7 +51,7 @@ export default function AppHeader({ context, onOpenCopilot, projectRole }) {
   return (
     <header className="app-bar">
       <div className="app-bar-title">{context}</div>
-      <div className="app-bar-user">
+      <div className="app-bar-tools">
         <CommandPalette onOpenCopilot={onOpenCopilot} projectRole={projectRole} />
         {onOpenCopilot && (
           <button
@@ -64,11 +65,17 @@ export default function AppHeader({ context, onOpenCopilot, projectRole }) {
           </button>
         )}
         <ThemeSwitcher />
+      </div>
+      <nav className="app-bar-user" aria-label="Account navigation">
         {email ? (
           <>
             <Link to="/">Home</Link>
             <Link to={homeMap}>My map</Link>
-            <Link to="/account">Account</Link>
+            {pathname === '/account' || pathname === '/account/' ? (
+              <Link to="/projects">My projects</Link>
+            ) : (
+              <Link to="/account">Account</Link>
+            )}
             <span className="app-bar-email" title={email}>
               {email}
             </span>
@@ -83,7 +90,7 @@ export default function AppHeader({ context, onOpenCopilot, projectRole }) {
         ) : (
           <Link to="/login">Sign in</Link>
         )}
-      </div>
+      </nav>
 
       <ConfirmDialog
         open={confirming}

@@ -16,7 +16,8 @@ import {
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { api } from '../api/client.js'
-import { PROJECT_SECTIONS } from '../lib/projectSections.js'
+import NavigationDialog from './NavigationDialog.jsx'
+import { visibleSections } from '../lib/projectSections.js'
 import { useTheme } from '../lib/useTheme.js'
 
 const THEME_COMMANDS = [
@@ -32,9 +33,7 @@ export default function CommandPalette({ onOpenCopilot, projectRole }) {
   const navigate = useNavigate()
   const { projectId } = useParams()
   const { preference, setPreference } = useTheme()
-  const inputRef = useRef(null)
-  const triggerRef = useRef(null)
-  const wasOpenRef = useRef(false)
+  const keyboardMove = useRef(false)
 
   const projectsQuery = useQuery({
     queryKey: ['projects', 'palette'],
@@ -44,11 +43,15 @@ export default function CommandPalette({ onOpenCopilot, projectRole }) {
 
   useEffect(() => {
     function onKeyDown(event) {
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        (!open && document.querySelector('dialog[open]'))
+      )
+        return
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setOpen((value) => !value)
-      } else if (event.key === 'Escape' && open) {
-        setOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -56,14 +59,9 @@ export default function CommandPalette({ onOpenCopilot, projectRole }) {
   }, [open])
 
   useEffect(() => {
-    if (open) {
-      wasOpenRef.current = true
+    if (!open) {
       setQuery('')
       setActiveIndex(0)
-      inputRef.current?.focus()
-    } else if (wasOpenRef.current) {
-      wasOpenRef.current = false
-      triggerRef.current?.focus()
     }
   }, [open])
 
@@ -76,9 +74,7 @@ export default function CommandPalette({ onOpenCopilot, projectRole }) {
         .includes(normalizedQuery)
 
     const sections = projectId
-      ? PROJECT_SECTIONS.filter(
-          (section) => section.slug !== 'settings' || projectRole === 'owner',
-        ).map((section) => ({
+      ? visibleSections(projectRole).map((section) => ({
           id: `section-${section.slug}`,
           label: `Go to ${section.label}`,
           detail: section.description,
@@ -104,6 +100,14 @@ export default function CommandPalette({ onOpenCopilot, projectRole }) {
         keywords: 'projects workspace dashboard',
         Icon: FolderKanban,
         run: () => navigate('/projects'),
+      },
+      {
+        id: 'nav-account',
+        label: 'Account and privacy',
+        detail: 'Manage sign-in, security and data',
+        keywords: 'password sessions settings',
+        Icon: Layers,
+        run: () => navigate('/account'),
       },
       {
         id: 'nav-ideas',
@@ -182,12 +186,20 @@ export default function CommandPalette({ onOpenCopilot, projectRole }) {
   const safeIndex = flat.length > 0 ? Math.min(activeIndex, flat.length - 1) : -1
   const activeItem = flat[safeIndex]
 
+  useEffect(() => {
+    if (!open || !keyboardMove.current || safeIndex < 0) return
+    document.getElementById(`palette-option-${safeIndex}`)?.scrollIntoView?.({ block: 'nearest' })
+    keyboardMove.current = false
+  }, [open, safeIndex])
+
   function runCommand(item) {
     setOpen(false)
     item.run()
   }
 
   function onInputKeyDown(event) {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') keyboardMove.current = true
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       setActiveIndex(flat.length > 0 ? (safeIndex + 1) % flat.length : 0)
@@ -203,7 +215,6 @@ export default function CommandPalette({ onOpenCopilot, projectRole }) {
   return (
     <>
       <button
-        ref={triggerRef}
         type="button"
         className="button button--quiet palette-trigger"
         aria-keyshortcuts="Control+k Meta+k"
@@ -216,122 +227,106 @@ export default function CommandPalette({ onOpenCopilot, projectRole }) {
         <kbd className="palette-kbd">Ctrl K</kbd>
       </button>
       {open && (
-        <div
-          className="palette-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setOpen(false)
-          }}
+        <NavigationDialog
+          className="palette-dialog"
+          label="Command palette"
+          onClose={() => setOpen(false)}
         >
-          <div
-            className="palette-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Command palette"
-          >
-            <div className="palette-search">
-              <Search size={18} aria-hidden="true" className="palette-search-icon" />
-              <input
-                ref={inputRef}
-                className="palette-input"
-                type="text"
-                role="combobox"
-                aria-label="Search commands"
-                aria-expanded="true"
-                aria-autocomplete="list"
-                aria-controls={flat.length > 0 ? 'palette-list' : undefined}
-                aria-activedescendant={
-                  activeItem ? `palette-option-${activeItem.index}` : undefined
-                }
-                autoComplete="off"
-                spellCheck="false"
-                placeholder="Search commands and projects…"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value)
-                  setActiveIndex(0)
-                }}
-                onKeyDown={onInputKeyDown}
-              />
-              <button
-                type="button"
-                className="button button--quiet palette-close"
-                aria-label="Close command palette"
-                onClick={() => setOpen(false)}
-              >
-                <X size={15} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="palette-body">
-              {projectsQuery.isLoading && (
-                <p className="palette-status" role="status">
-                  Loading projects…
-                </p>
-              )}
-              {projectsQuery.isError && (
-                <p className="palette-error" role="alert">
-                  Projects could not be loaded: {projectsQuery.error.message}
-                </p>
-              )}
-              {flat.length > 0 ? (
-                <div
-                  className="palette-list"
-                  id="palette-list"
-                  role="listbox"
-                  aria-label="Commands"
-                >
-                  {groups.map((group) => (
-                    <div
-                      key={group.id}
-                      role="group"
-                      aria-label={group.label}
-                      className="palette-group"
-                    >
-                      <p className="palette-group-label" aria-hidden="true">
-                        {group.label}
-                      </p>
-                      {group.items.map((item) => (
-                        <div
-                          key={item.id}
-                          id={`palette-option-${item.index}`}
-                          role="option"
-                          aria-selected={item.index === safeIndex}
-                          className={`palette-option${item.index === safeIndex ? ' is-active' : ''}`}
-                          onMouseEnter={() => setActiveIndex(item.index)}
-                          onClick={() => runCommand(item)}
-                        >
-                          <item.Icon size={15} aria-hidden="true" className="palette-option-icon" />
-                          <span className="palette-option-copy">
-                            <span className="palette-option-label">{item.label}</span>
-                            {item.detail && (
-                              <span className="palette-option-detail">{item.detail}</span>
-                            )}
-                          </span>
-                          {item.hint && <span className="palette-option-hint">{item.hint}</span>}
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="palette-empty" role="status">
-                  No commands match “{query.trim()}”.
-                </p>
-              )}
-            </div>
-            <div className="palette-footer">
-              <span>
-                <kbd>↑</kbd> <kbd>↓</kbd> to navigate
-              </span>
-              <span>
-                <kbd>Enter</kbd> to run
-              </span>
-              <span>
-                <kbd>Esc</kbd> to close
-              </span>
-            </div>
+          <div className="palette-search">
+            <Search size={18} aria-hidden="true" className="palette-search-icon" />
+            <input
+              data-initial-focus
+              className="palette-input"
+              type="text"
+              role="combobox"
+              aria-label="Search commands"
+              aria-expanded={flat.length > 0}
+              aria-autocomplete="list"
+              aria-controls={flat.length > 0 ? 'palette-list' : undefined}
+              aria-activedescendant={activeItem ? `palette-option-${activeItem.index}` : undefined}
+              autoComplete="off"
+              spellCheck="false"
+              placeholder="Search commands and projects…"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setActiveIndex(0)
+              }}
+              onKeyDown={onInputKeyDown}
+            />
+            <button
+              type="button"
+              className="button button--quiet palette-close"
+              aria-label="Close command palette"
+              onClick={() => setOpen(false)}
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
           </div>
-        </div>
+          <div className="palette-body" role="region" aria-label="Command results" tabIndex={0}>
+            {projectsQuery.isLoading && (
+              <p className="palette-status" role="status">
+                Loading projects…
+              </p>
+            )}
+            {projectsQuery.isError && (
+              <p className="palette-error" role="alert">
+                Projects could not be loaded: {projectsQuery.error.message}
+              </p>
+            )}
+            {flat.length > 0 ? (
+              <div className="palette-list" id="palette-list" role="listbox" aria-label="Commands">
+                {groups.map((group) => (
+                  <div
+                    key={group.id}
+                    role="group"
+                    aria-label={group.label}
+                    className="palette-group"
+                  >
+                    <p className="palette-group-label" aria-hidden="true">
+                      {group.label}
+                    </p>
+                    {group.items.map((item) => (
+                      <div
+                        key={item.id}
+                        id={`palette-option-${item.index}`}
+                        role="option"
+                        aria-selected={item.index === safeIndex}
+                        className={`palette-option${item.index === safeIndex ? ' is-active' : ''}`}
+                        onMouseMove={() => setActiveIndex(item.index)}
+                        onClick={() => runCommand(item)}
+                      >
+                        <item.Icon size={15} aria-hidden="true" className="palette-option-icon" />
+                        <span className="palette-option-copy">
+                          <span className="palette-option-label">{item.label}</span>
+                          {item.detail && (
+                            <span className="palette-option-detail">{item.detail}</span>
+                          )}
+                        </span>
+                        {item.hint && <span className="palette-option-hint">{item.hint}</span>}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="palette-empty" role="status">
+                No commands match “{query.trim()}”.
+              </p>
+            )}
+          </div>
+          <div className="palette-footer">
+            <span>
+              <kbd>↑</kbd> <kbd>↓</kbd> to navigate
+            </span>
+            <span>
+              <kbd>Enter</kbd> to run
+            </span>
+            <span>
+              <kbd>Esc</kbd> to close
+            </span>
+          </div>
+        </NavigationDialog>
       )}
     </>
   )
