@@ -197,7 +197,7 @@ def page_requirements(
         items_after = [
             item
             for item in items
-            if (item.requirement.created_at, item.requirement.id) > (anchor.created_at, anchor.id)
+            if (item.requirement.created_at, item.requirement.key) > (anchor.created_at, anchor.key)
         ]
     else:
         items_after = items

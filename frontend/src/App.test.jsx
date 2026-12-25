@@ -305,6 +305,8 @@ describe('App', () => {
     const approved = panel.getByRole('radio', { name: /30 minutes/ })
     const proposed = panel.getByRole('radio', { name: /15 minutes/ })
     expect(approved).toBeChecked()
+    expect(panel.getByText('Choose 15 minutes to see the impact.')).toBeVisible()
+    expect(panel.queryByText('0 components, 0 tests')).not.toBeInTheDocument()
     expect(panel.queryByRole('button', { name: 'Release expired offer' })).not.toBeInTheDocument()
 
     await user.click(proposed)
@@ -364,7 +366,10 @@ describe('App', () => {
     await user.click(screen.getByRole('link', { name: 'Review and approve the sample change' }))
     expect(await screen.findByRole('radio', { name: /15 minutes/ })).toBeChecked()
     expect(screen.getByRole('region', { name: 'Cancellation and waitlist manager' })).toBeVisible()
-    expect(screen.getByRole('region', { name: 'Requirements' })).toHaveTextContent('REQ-03 · v1')
+    const requirements = screen.getByRole('region', { name: 'Requirements' })
+    expect(requirements).toHaveTextContent('REQ-001 · v1')
+    expect(requirements).toHaveTextContent('REQ-002 · v1')
+    expect(requirements).toHaveTextContent('REQ-003 · v1')
     expect(screen.getByRole('region', { name: 'Baseline' })).toHaveTextContent('Sealed')
     const impact = within(screen.getByRole('region', { name: 'Change impact' }))
     expect(impact.getByText(/30 minutes/)).toBeVisible()
@@ -380,7 +385,7 @@ describe('App', () => {
     expect(impact.getByRole('button', { name: 'Approve sample change' })).toHaveFocus()
     await user.click(impact.getByRole('button', { name: 'Approve sample change' }))
     expect(impact.getByText(/Sample change approved/)).toHaveFocus()
-    expect(impact.getByRole('status')).toHaveTextContent('BL-02 seals REQ-03 v2')
+    expect(impact.getByRole('status')).toHaveTextContent('BL-02 seals REQ-003 v2')
     expect(impact.getByRole('link', { name: 'Start your project brief' })).toHaveAttribute(
       'href',
       '/start',
@@ -1086,7 +1091,7 @@ describe('App', () => {
     const map = within(await screen.findByRole('region', { name: 'Architecture map' }))
     await user.click(map.getByRole('button', { name: 'Connect' }))
     await user.click(map.getByRole('button', { name: 'Start from selected' }))
-    await user.selectOptions(map.getByLabelText('Selected component'), 'REQ-02')
+    await user.selectOptions(map.getByLabelText('Selected component'), 'REQ-002')
     const name = map.getByRole('textbox', { name: 'Component name' })
     await user.clear(name)
     await user.type(name, 'Portable search')
@@ -1097,7 +1102,7 @@ describe('App', () => {
     await user.tab()
     await user.click(map.getByRole('button', { name: 'Save to account' }))
     expect(await screen.findByText('Map saved to your account.')).toBeInTheDocument()
-    expect(account.map.layout['REQ-01'].x).toBe(4.25)
+    expect(account.map.layout['REQ-001'].x).toBe(4.25)
     expect(window.sessionStorage.length).toBe(0)
     expect(window.localStorage.getItem('tenor.trial.architecture.v1')).toBeNull()
 

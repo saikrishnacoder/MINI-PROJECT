@@ -149,12 +149,13 @@ function WorkflowPanel({
   const rehearse = Boolean(rehearsal)
   const hold = waitlistRehearsal.requirementId
   const shortened = rehearsal?.shortened ?? false
+  const awaitingRehearsal = rehearse && !shortened && trace.id === hold
   const impact = useMemo(
     () =>
-      rehearse && !shortened && trace.id === hold
+      awaitingRehearsal
         ? demoProject.approvedImpact
         : traceSampleImpact(workflow.nodes, workflow.links, trace.id),
-    [rehearse, shortened, hold, trace, workflow],
+    [awaitingRehearsal, trace, workflow],
   )
   const activeProposal = shortened ? hold : proposed
   const baseline = useSampleBaseline(workflow, activeProposal)
@@ -354,8 +355,9 @@ function WorkflowPanel({
           >
             <p>
               <strong>
-                {impact.components} {impact.components === 1 ? 'component' : 'components'},{' '}
-                {impact.tests} {impact.tests === 1 ? 'test' : 'tests'}
+                {awaitingRehearsal
+                  ? `Choose ${waitlistRehearsal.proposedMinutes} minutes to see the impact.`
+                  : `${impact.components} ${impact.components === 1 ? 'component' : 'components'}, ${impact.tests} ${impact.tests === 1 ? 'test' : 'tests'}`}
               </strong>
             </p>
             <p>Trace from {selected.title}.</p>

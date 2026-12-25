@@ -19,15 +19,19 @@ def sha256_file(path: Path) -> str:
 
 def write_manifest(path: Path, payload: dict) -> None:
     # A reader sees either the old manifest or a complete new one.
-    with NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8") as tmp:
-        try:
+    temporary_path = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf-8") as tmp:
+            temporary_path = Path(tmp.name)
             json.dump(payload, tmp, indent=2, allow_nan=False)
             tmp.write("\n")
             tmp.flush()
             os.fsync(tmp.fileno())
-            os.replace(tmp.name, path)
-        finally:
-            Path(tmp.name).unlink(missing_ok=True)
+        os.replace(temporary_path, path)
+        temporary_path = None
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 def make_manifest(backup: Path, manifest: Path) -> dict:

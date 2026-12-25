@@ -18,10 +18,17 @@ Passing CI does not establish which revision is serving users.
    provisioning that role after migrations.
 3. Set `ENVIRONMENT=production` and supply a unique random `JWT_SECRET` with
    at least 32 bytes of entropy from a secret manager. Vercel deployments
-   enforce secure cookies even if the environment name is missing. Same-origin
-   hosting needs no CORS entries. If the frontend runs separately, configure
-   exact trusted HTTPS origins and verify the same-site cookie flow. Set the
+   enforce secure cookies even if the environment name is missing; other hosts
+   default to production if the environment is omitted. Production startup rejects
+   the fake rules provider, so configure a live `LLM_PROVIDER` and its matching key.
+   Isolated non-production deployments must select their provider explicitly.
+   Same-origin hosting needs no CORS entries. If the frontend runs separately,
+   configure exact HTTPS origins (scheme and host only; no paths or credentials)
+   and verify the same-site cookie flow. JWT signing uses fixed HS256. Configure
+   custom `LLM_BASE_URL` values with HTTPS and no embedded credentials. Set the
    public `VITE_SITE_URL` for the build. Keep credentials out of `VITE_*`.
+   Production API responses add HSTS, `nosniff`, frame denial, a no-referrer
+   policy and a restrictive Permissions Policy; API responses are never cached.
    Configure [account email](../README.md#account-security-and-email) and verify
    delivery before enabling registration. Keep the signing secret stable and
    backed up. Tenor derives separate encryption keys for authenticator secrets
@@ -105,6 +112,26 @@ operator's notification settings and escalation path. GitHub can delay scheduled
 runs, and may disable them after 60 days of inactivity in a public repository.
 Review the last successful run as well as failures. No paging service is configured
 by this workflow. Keep independent monitoring for stricter availability requirements.
+
+### Proposed platform-readiness targets
+
+These are proposed operating goals, not verified current performance or commitments.
+Get service-owner approval before adopting them. The checks below do not establish SLOs.
+
+| Measure | Proposed goal | How to measure |
+| --- | --- | --- |
+| Synthetic availability | At least 99.5% of scheduled monitor runs pass over a rolling 30 days. | Count scheduled `Production uptime` runs only; exclude manual runs. A run passes when all probes pass within the script's three attempts. Expect about 1,440 runs in 30 days. Treat a scheduled run missing for over 60 minutes as a miss. This is sampled availability, not continuous uptime. |
+| Probe latency | p95 at or below 2 seconds for expected-status responses over a rolling 30 days; no accepted response above 8 seconds. | Roll up elapsed times for expected-status probes in GitHub Actions summaries. Responses above 8 seconds fail a probe; count unexpected statuses and timeouts under availability, not p95. |
+| Release integrity | Every production deployment passes post-deploy smoke checks against the intended full commit SHA. | Check the `Deployed smoke tests` result for each production deployment; it compares the live web and API revisions and exercises public routes. |
+| Backup freshness (RPO) | The newest verified offsite copy is no more than 24 hours old. | Compare its UTC capture timestamp with the current time at least hourly; warn at 18 hours and escalate at 24. Offsite capture is opt-in, and this workflow does not currently alert on backup age. |
+| Restore time (RTO) | Restore and validate service within 4 hours of incident declaration. | Record incident declaration and completion times for a production-scale isolated restore, ending only after readiness and authenticated data checks pass. Rehearse at least quarterly and after material database or storage changes. The synthetic drill does not prove production RTO. |
+
+The uptime and latency goals require a monthly roll-up of workflow summaries; no
+dashboard or paging integration is configured. GitHub can delay or stop scheduled
+runs, so assign an owner to check for missing runs and use independent alerting
+before treating these goals as operational commitments. No AI-provider availability
+target is proposed yet: provider-call latency and failure rates are not retained as
+a service-level metric.
 
 The build and API use `VERCEL_GIT_COMMIT_SHA` or the runner's `GITHUB_SHA`.
 Only full lowercase Git SHAs are published in the `tenor-release` HTML meta tag

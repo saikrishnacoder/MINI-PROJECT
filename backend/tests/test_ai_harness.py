@@ -59,6 +59,7 @@ def get_settings_with(*, provider: str, key: str, model: str) -> Settings:
     return Settings(
         database_url="postgresql+psycopg://unused:unused@127.0.0.1:5432/unused",
         jwt_secret="test-secret-for-settings-only",
+        environment="test",
         llm_provider=provider,
         llm_api_key=key,
         llm_model=model,

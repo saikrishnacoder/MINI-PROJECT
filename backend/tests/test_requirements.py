@@ -3,6 +3,7 @@
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from threading import Barrier
 
 import pytest
@@ -11,6 +12,7 @@ from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.main import app
+from app.models.requirements import Requirement
 from app.models.users import Project, ProjectMember, User
 
 client = TestClient(app)
@@ -108,6 +110,35 @@ def test_requirement_pages_keep_filters_and_project_scope(owner: dict[str, str])
     assert [item["id"] for item in next_page.json()["items"]] == [last["id"]]
     assert next_page.json()["next_cursor"] is None
     assert client.get(url, params={"after": foreign["id"]}, headers=headers).status_code == 404
+
+
+def test_requirement_pages_order_equal_timestamps_by_key(owner: dict[str, str]) -> None:
+    project_id = _create_project(owner["token"])
+    first = _create_requirement(owner["token"], project_id, "First requirement")
+    second = _create_requirement(owner["token"], project_id, "Second requirement")
+    tied_time = datetime(2026, 12, 25, tzinfo=UTC)
+
+    with SessionLocal.begin() as session:
+        rows = session.scalars(
+            select(Requirement).where(
+                Requirement.id.in_([uuid.UUID(first["id"]), uuid.UUID(second["id"])])
+            )
+        ).all()
+        lower_id, higher_id = sorted(rows, key=lambda requirement: requirement.id.int)
+        lower_id.key, higher_id.key = "TEMP-001", "TEMP-002"
+        session.flush()
+        lower_id.key, higher_id.key = "REQ-002", "REQ-001"
+        lower_id.created_at = higher_id.created_at = tied_time
+
+    url = f"/api/v1/projects/{project_id}/requirements/page"
+    headers = _auth(owner["token"])
+    first_page = client.get(url, params={"limit": 1}, headers=headers).json()
+    assert [item["key"] for item in first_page["items"]] == ["REQ-001"]
+    second_page = client.get(
+        url, params={"limit": 1, "after": first_page["next_cursor"]}, headers=headers
+    ).json()
+    assert [item["key"] for item in second_page["items"]] == ["REQ-002"]
+    assert second_page["next_cursor"] is None
 
 
 def test_concurrent_creation_gets_unique_sequential_keys(owner: dict[str, str]) -> None:

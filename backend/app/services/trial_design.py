@@ -46,7 +46,7 @@ def _origins(session: Session, project_id: uuid.UUID, count: int) -> dict[str, u
             RequirementVersion.provenance == "imported",
             RequirementVersion.source.in_([_source(index) for index in range(count)]),
         )
-        .order_by(Requirement.created_at, Requirement.id)
+        .order_by(Requirement.created_at, Requirement.key)
     )
     origins = {}
     for source, requirement_id in rows:
