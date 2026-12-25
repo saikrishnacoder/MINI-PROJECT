@@ -397,8 +397,10 @@ to accept using the invited email address. With SMTP configured, task assignment
 analyzed changes that affect a developer’s assigned work send links to the relevant item.
 
 For a production deployment, set `ENVIRONMENT=production`, use HTTPS, and
-generate a unique JWT signing secret. Serve `/api/v1` through the web origin
-or configure the exact trusted frontend origins in `CORS_ORIGINS`. The
+generate a unique JWT signing secret. The backend defaults to production mode
+and requires a configured live AI provider; `fake` is for local development
+and explicitly configured isolated non-production environments only. Serve the API through the web
+origin, or configure the exact trusted frontend origins in `CORS_ORIGINS`. The
 browser session uses an HttpOnly, SameSite=Strict cookie with a 30-minute
 default lifetime. Production sets the Secure flag. Keep provider credentials
 in backend secret storage. The frontend build exposes the public

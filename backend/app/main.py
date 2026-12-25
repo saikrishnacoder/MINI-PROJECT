@@ -142,6 +142,13 @@ def create_app() -> FastAPI:
         response.headers["X-Tenor-Release"] = release
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = (
+            "camera=(), microphone=(), geolocation=(), payment=()"
+        )
+        if settings.deployed:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
         response.headers["Server-Timing"] = f"api;dur={elapsed_ms:.1f}"
         return response
 

@@ -216,7 +216,9 @@ export default function HomeStory() {
           <div className="story-visual-enter" key={active}>
             <StoryVisual stage={active} />
           </div>
-          <p className="story-visual-caption">Waitlist sample project · requirement REQ-03</p>
+          <p className="story-visual-caption">
+            Waitlist sample project · requirement {requirement.key}
+          </p>
         </div>
       </div>
     </section>

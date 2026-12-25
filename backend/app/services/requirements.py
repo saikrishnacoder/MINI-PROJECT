@@ -225,7 +225,7 @@ def list_current(session: Session, project_id: uuid.UUID) -> list[CurrentRequire
         select(Requirement, version)
         .join(latest, true())
         .where(Requirement.project_id == project_id)
-        .order_by(Requirement.created_at, Requirement.id)
+        .order_by(Requirement.created_at, Requirement.key)
     ).all()
     return [CurrentRequirement(requirement=row[0], version=row[1]) for row in rows]
 
