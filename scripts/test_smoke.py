@@ -1,8 +1,15 @@
 import unittest
-from unittest.mock import Mock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 from urllib.parse import parse_qs, urlsplit
 
-from smoke import INVITATION_SUBJECT, InvitationInbox, check_api, check_homepage, invite_member
+from smoke import (
+    INVITATION_SUBJECT,
+    Browser,
+    InvitationInbox,
+    check_api,
+    check_homepage,
+    invite_member,
+)
 
 ORIGIN = "https://staging.example.com"
 PROJECT = "/projects/synthetic"
@@ -13,6 +20,27 @@ def message(message_id, email, subject=INVITATION_SUBJECT):
 
 
 class ApiSmokeTests(unittest.TestCase):
+    def test_bookmark_redirect_must_preserve_origin_path_and_query(self):
+        browser = Browser(ORIGIN)
+        path = PROJECT + "/team/?from=bookmark"
+        canonical = PROJECT + "/team?from=bookmark"
+        redirect = MagicMock(status=308, headers={"Location": canonical})
+        page = MagicMock(status=200)
+        page.read.return_value = b"Projects | Tenor"
+        with patch.object(browser.opener, "open", side_effect=[redirect, page]) as fetch:
+            self.assertEqual(
+                browser.request(path, step="bookmark", canonical=canonical), "Projects | Tenor"
+            )
+            self.assertEqual(fetch.call_args.args[0].full_url, ORIGIN + canonical)
+        for location in (PROJECT + "/team", "https://other.example" + canonical):
+            redirect.headers["Location"] = location
+            with (
+                patch.object(browser.opener, "open", return_value=redirect) as fetch,
+                self.assertRaisesRegex(AssertionError, "unexpected redirect"),
+            ):
+                browser.request(path, step="bookmark", canonical=canonical)
+            fetch.assert_called_once()
+
     def test_homepage_checks_actual_hero_with_reordered_classes(self):
         heading = '<h1 id="experience-title">Know what changes.</h1>'
         for classes in ("trace-hero", "trace-hero home-hero", "home-hero trace-hero"):

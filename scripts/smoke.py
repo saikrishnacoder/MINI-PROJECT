@@ -52,7 +52,7 @@ class Browser:
         self.headers = {"Accept": "application/json, text/html", **(headers or {})}
         self.opener = build_opener(NoRedirects(), HTTPCookieProcessor(CookieJar()))
 
-    def request(self, path, *, data=None, method=None, status=200, step):
+    def request(self, path, *, data=None, method=None, status=200, step, canonical=None):
         body = None if data is None else json.dumps(data).encode()
         headers = self.headers.copy()
         if body is not None:
@@ -63,6 +63,13 @@ class Browser:
         except HTTPError as exc:
             response = exc
         with response:
+            # Staging can serve a bookmark directly. Vercel removes the trailing slash
+            # before selecting a service. Only accept the exact expected Location.
+            if canonical is not None and response.status == 308:
+                assert response.headers.get("Location") in (canonical, self.origin + canonical), (
+                    f"{step}: unexpected redirect"
+                )
+                return self.request(canonical, step=step)
             assert response.status == status, (
                 f"{step}: expected HTTP {status}, got {response.status}"
             )
@@ -232,6 +239,12 @@ def public_links(browser):
 
     workspace = browser.request("/projects/example/team", step="project deep link")
     assert "Projects | Tenor" in workspace and 'name="robots" content="noindex' in workspace
+    bookmark = browser.request(
+        "/projects/example/team/?from=bookmark",
+        canonical="/projects/example/team?from=bookmark",
+        step="project bookmark with trailing slash",
+    )
+    assert "Projects | Tenor" in bookmark
     for path in ("/missing-smoke-page", "/projects/example/missing-page"):
         missing = browser.request(path, status=404, step=path)
         assert "Tenor" in missing and "Page not found" in missing

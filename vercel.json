@@ -49,8 +49,18 @@
       "permanent": true
     },
     {
-      "source": "/:page(demo|product|ideas|funding|privacy|start)/",
+      "source": "/:page(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/",
       "destination": "/:page",
+      "permanent": true
+    },
+    {
+      "source": "/:area(ideas|projects)/:slug/",
+      "destination": "/:area/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/projects/:projectId/:section/",
+      "destination": "/projects/:projectId/:section",
       "permanent": true
     }
   ],
