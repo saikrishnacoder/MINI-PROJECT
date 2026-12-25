@@ -99,13 +99,18 @@ class InvitationInbox:
 
     def account_code(self, email, subject="Verify your Tenor email", *, timeout=15):
         """Only for fresh, randomly named accounts in the disposable test inbox."""
+        patterns = {
+            "Verify your Tenor email": r"^([0-9]{6})\r?$",
+            "Reset your Tenor password": r"^([a-f0-9]{20})\r?$",
+        }
+        pattern = patterns[subject]
         deadline = monotonic() + timeout
         while monotonic() < deadline:
             ids = self.invitation_ids(email, subject)
             if len(ids) == 1:
                 message_id = quote(ids.pop(), safe="")
                 message = self.browser.api(f"/message/{message_id}")
-                match = re.search(r"^([a-f0-9]{20})\r?$", message["Text"], re.MULTILINE)
+                match = re.search(pattern, message["Text"], re.MULTILINE)
                 if match:
                     return match[1]
             sleep(0.25)

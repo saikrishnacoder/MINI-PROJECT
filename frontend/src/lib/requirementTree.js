@@ -40,12 +40,13 @@ export function requirementTreeForDraft(draft) {
               typeof requirement?.text === 'string'
                 ? requirement.text.slice(0, requirementTreeLimits.text)
                 : '',
-            type: requirementTypes.includes(requirement?.type)
-              ? requirement.type
-              : 'functional',
+            type: requirementTypes.includes(requirement?.type) ? requirement.type : 'functional',
             acceptanceCriterion:
               typeof requirement?.acceptanceCriterion === 'string'
-                ? requirement.acceptanceCriterion.slice(0, requirementTreeLimits.acceptanceCriterion)
+                ? requirement.acceptanceCriterion.slice(
+                    0,
+                    requirementTreeLimits.acceptanceCriterion,
+                  )
                 : '',
           }))
         : [],
@@ -64,7 +65,8 @@ export function requirementTreeForDraft(draft) {
 }
 
 export function validateRequirementTree(groups) {
-  if (groups.length === 0) return 'Add a group and at least one requirement before creating the project.'
+  if (groups.length === 0)
+    return 'Add a group and at least one requirement before creating the project.'
   if (groups.length > requirementTreeLimits.groups)
     return `Use no more than ${requirementTreeLimits.groups} groups.`
 

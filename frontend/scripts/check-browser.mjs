@@ -141,15 +141,18 @@ try {
   await checkPage('Verify email')
   await page.getByLabel('Verification code').fill(accountCode(email, 'Verify your Tenor email'))
   await button('Verify and sign in').click()
-  await page.waitForURL(origin + '/projects')
+  await page.waitForURL(origin + '/ideas')
   const cookie = (await context.cookies()).find((c) => c.name === 'tenor_session')
   assert.ok(
     cookie?.secure && cookie.httpOnly && cookie.sameSite === 'Strict' && cookie.path === '/api/v1',
   )
-  await button('New project').waitFor()
+  await button('Menu').click()
+  await page.getByRole('link', { name: 'My projects', exact: true }).click()
+  await page.waitForURL(origin + '/projects')
+  await button('Create a blank project').waitFor()
   await checkPage('Mobile projects')
   await page.setViewportSize({ width: 1280, height: 800 })
-  await button('New project').click()
+  await button('Create a blank project').click()
   const project = 'Browser verification'
   await page.locator('#project-title').fill(project)
   await button('Create project').click()

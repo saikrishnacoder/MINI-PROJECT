@@ -13,9 +13,9 @@ describe('requirement tree', () => {
     const groups = requirementTreeForDraft({ ideaSlug: idea.slug })
 
     expect(groups[0].requirements.map(({ text }) => text)).toEqual(idea.workflow)
-    expect(initialRequirementPayload(groups).map(({ source, provenance }) => [source, provenance])).toEqual(
-      idea.workflow.map(() => ['Manual requirement tree · Core workflow', 'human']),
-    )
+    expect(
+      initialRequirementPayload(groups).map(({ source, provenance }) => [source, provenance]),
+    ).toEqual(idea.workflow.map(() => ['Manual requirement tree · Core workflow', 'human']))
   })
 
   it('rejects empty groups and requirements before project creation', () => {

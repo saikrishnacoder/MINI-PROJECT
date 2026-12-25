@@ -55,6 +55,13 @@ def bearer(client, identity):
     return {"Authorization": "Bearer " + result.json()["access_token"]}
 
 
+def test_email_verification_requires_six_digits(browser, inbox):
+    identity = register(browser)
+    for value in ("12345", "abcdef"):
+        response = browser.post(f"{BASE}/verify-email", json={**identity, "code": value})
+        assert response.status_code == 422
+
+
 def test_email_proof_and_code_lifetime(browser, inbox):
     identity = register(browser)
     email = identity["email"]
@@ -80,8 +87,6 @@ def test_email_proof_and_code_lifetime(browser, inbox):
             f"{BASE}/verify-email", json={**identity, "password": password, "code": value}
         )
 
-    assert verify("12345").status_code == 422
-    assert verify("abcdef").status_code == 422
     assert verify(code).status_code == 400
     browser.post(f"{BASE}/verification/request", json={"email": email})
     valid = inbox[email, "Verify your Tenor email"]

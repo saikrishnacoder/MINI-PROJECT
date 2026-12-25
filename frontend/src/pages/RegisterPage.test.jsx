@@ -127,9 +127,7 @@ describe('registration journey', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Startup ideas' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'Start a project' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Start a project' })).toBeInTheDocument()
     expect(window.localStorage.getItem('tenor.access_token')).toBeNull()
     expect(getSessionEmail()).toBe('new@example.com')
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([

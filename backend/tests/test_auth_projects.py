@@ -64,7 +64,8 @@ def test_register_and_login_round_trip(users: dict[str, dict[str, str]]) -> None
     assert me.status_code == 200
 
 
-def test_project_creation_saves_initial_requirement_drafts(users) -> None:
+def test_project_creation_saves_initial_requirement_drafts() -> None:
+    _, owner = register()
     response = client.post(
         "/api/v1/projects",
         json={
@@ -83,14 +84,14 @@ def test_project_creation_saves_initial_requirement_drafts(users) -> None:
                 },
             ],
         },
-        headers=_auth(users["alice"]["token"]),
+        headers=owner,
     )
     assert response.status_code == 201, response.text
 
     requirements = client.get(
         f"/api/v1/projects/{response.json()['id']}/requirements/page",
         params={"limit": 30},
-        headers=_auth(users["alice"]["token"]),
+        headers=owner,
     )
     assert requirements.status_code == 200, requirements.text
     items = requirements.json()["items"]

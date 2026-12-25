@@ -37,6 +37,17 @@ class ApiSmokeTests(unittest.TestCase):
 
 
 class InvitationSmokeTests(unittest.TestCase):
+    def test_account_code_matches_the_expected_email_and_preserves_leading_zeros(self):
+        inbox = InvitationInbox("https://mail.example.com")
+        email = "owner@example.com"
+        reset = "a" * 20
+        with (
+            patch.object(inbox, "invitation_ids", side_effect=[{"verify"}, {"reset"}]),
+            patch.object(inbox.browser, "api", return_value={"Text": f"{reset}\r\n001234\r\n"}),
+        ):
+            self.assertEqual(inbox.account_code(email), "001234")
+            self.assertEqual(inbox.account_code(email, "Reset your Tenor password"), reset)
+
     def test_workflow_accepts_inline_invitations_without_an_inbox(self):
         code = "i" * 43
         owner = Mock(origin=ORIGIN)

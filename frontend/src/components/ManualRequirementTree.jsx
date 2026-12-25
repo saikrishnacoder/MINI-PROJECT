@@ -56,7 +56,9 @@ export default function ManualRequirementTree({
       <header className="manual-requirement-tree-heading">
         <div>
           <h2 id="requirement-tree-heading">Build your requirement tree</h2>
-          <p>Use groups as branches and individual requirements as leaves. AI help can come later.</p>
+          <p>
+            Use groups as branches and individual requirements as leaves. AI help can come later.
+          </p>
         </div>
         <span className="manual-requirement-count" aria-live="polite">
           {requirementCount} {requirementCount === 1 ? 'requirement' : 'requirements'}
