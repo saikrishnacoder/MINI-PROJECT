@@ -317,7 +317,30 @@ def test_report_receipt_matches_log_and_rejects_private_input(monkeypatch, caplo
         assert response.headers["permissions-policy"] == (
             "camera=(), microphone=(), geolocation=(), payment=()"
         )
-        assert response.headers["strict-transport-security"] == "max-age=31536000"
+
+
+@pytest.mark.parametrize(
+    ("environment", "vercel", "expected_hsts"),
+    [
+        ("development", False, None),
+        ("test", False, None),
+        ("test", True, "max-age=31536000"),
+        ("staging", False, "max-age=31536000"),
+        ("production", False, "max-age=31536000"),
+    ],
+)
+def test_api_hsts_follows_deployment_mode(monkeypatch, environment, vercel, expected_hsts):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "environment", environment)
+    monkeypatch.setattr(settings, "vercel", vercel)
+    with TestClient(create_app(), base_url="https://testserver") as client:
+        response = client.post(
+            "/api/v1/error-reports",
+            headers={"X-Tenor-Request": "1"},
+            json={"area": "projects", "category": "asset", "release": "local"},
+        )
+        assert response.status_code == 202
+        assert response.headers.get("strict-transport-security") == expected_hsts
 
 
 def test_reports_stay_bounded_without_postgres(monkeypatch):

@@ -46,9 +46,7 @@ def _aggregate(results: list[dict]) -> list[str]:
         recall = _ratio(tp, tp + fn)
         f1 = _ratio(2 * tp, 2 * tp + fp + fn)
         fpr = _ratio(fp, counts["negatives"])
-        lines.append(
-            f"| {label} | {tp} | {fp} | {fn} | {precision} | {recall} | {f1} | {fpr} |"
-        )
+        lines.append(f"| {label} | {tp} | {fp} | {fn} | {precision} | {recall} | {f1} | {fpr} |")
     return lines
 
 
@@ -58,9 +56,7 @@ def _agreement(results: list[dict], stage: str) -> tuple[int, int]:
         signature = row[stage].get("signature")
         if signature is not None:
             by_case[row["case"]].append(signature)
-    pairs = [
-        pair for signatures in by_case.values() for pair in combinations(signatures, 2)
-    ]
+    pairs = [pair for signatures in by_case.values() for pair in combinations(signatures, 2)]
     return sum(left == right for left, right in pairs), len(pairs)
 
 
@@ -85,7 +81,8 @@ def _common_misses(results: list[dict]) -> list[str]:
                 for item in items
             )
             lines.append(
-                f"- {METRICS[metric]} missed labels in {len(missed)} briefs. Example from `{name}`: {example}"
+                f"- {METRICS[metric]} missed labels in {len(missed)} briefs. "
+                f"Example from `{name}`: {example}"
             )
     return lines
 
@@ -137,14 +134,13 @@ def summarize(data: dict) -> str:
         if metadata["provider"] == "fake":
             timing.append("The offline provider incurs no API charges.")
         else:
-            timing.append(
-                "Use the provider invoice for cost. A task may include retries."
-            )
+            timing.append("Use the provider invoice for cost. A task may include retries.")
     lines = [
         "# Tenor benchmark results",
         "",
         (
-            f"{metadata['briefs']} synthetic briefs × {metadata['repeats']} runs = {runs} case runs. "
+            f"{metadata['briefs']} synthetic briefs × {metadata['repeats']} runs "
+            f"= {runs} case runs. "
             f"Provider: **{metadata['provider']}**. Model setting: **{metadata['model']}**."
         ),
         f"Dataset SHA-256: `{metadata['dataset_sha256']}`.",
@@ -163,23 +159,39 @@ def summarize(data: dict) -> str:
             f"- Baselines verified after applying changes: **{verified}/{runs * 2}**. "
             f"Prior baseline hash and frozen manifest preserved: **{preserved}/{runs}**."
         ),
-        f"- Component justification: **{justification}/{components}** generated components link to an approved requirement.",
-        f"- Mermaid syntax accepted: **{parse}/{len(diagrams)}**. Diagrams with content: **{nonempty}/{len(diagrams)}**.",
         (
-            f"- Intake cases staged without writing requirements: **{staged}/{len(intake)}**. "
-            f"Matching candidates successfully promoted with a stable key: **{promoted}/{len(intake)}**."
+            f"- Component justification: **{justification}/{components}** generated "
+            "components link to an approved requirement."
         ),
         (
-            f"- Unsupported explicit source quotes in accepted outputs: **{unsupported}/{explicit}** "
+            f"- Mermaid syntax accepted: **{parse}/{len(diagrams)}**. "
+            f"Diagrams with content: **{nonempty}/{len(diagrams)}**."
+        ),
+        (
+            f"- Intake cases staged without writing requirements: **{staged}/{len(intake)}**. "
+            "Matching candidates successfully promoted with a stable key: "
+            f"**{promoted}/{len(intake)}**."
+        ),
+        (
+            "- Unsupported explicit source quotes in accepted outputs: "
+            f"**{unsupported}/{explicit}** "
             "(the existing intake guard rejects invalid quotes before they reach these results)."
         ),
         f"- Intake candidates with a source reference: **{sourced}/{candidates}**.",
-        f"- Project NFR suggestions: **{sum(successful_nfr)}** across {len(successful_nfr)} successful calls.",
         (
-            f"- Exact repeat-pair agreement on successful output: **{agreement['intake'][0]}/{agreement['intake'][1]}** "
-            f"for intake and **{agreement['audit'][0]}/{agreement['audit'][1]}** for semantic audit and NFR suggestions."
+            f"- Project NFR suggestions: **{sum(successful_nfr)}** across "
+            f"{len(successful_nfr)} successful calls."
         ),
-        f"- Provider or output failures: **{intake_errors}** intake runs and **{audit_errors}** audit calls.",
+        (
+            "- Exact repeat-pair agreement on successful output: "
+            f"**{agreement['intake'][0]}/{agreement['intake'][1]}** for intake and "
+            f"**{agreement['audit'][0]}/{agreement['audit'][1]}** for semantic audit "
+            "and NFR suggestions."
+        ),
+        (
+            f"- Provider or output failures: **{intake_errors}** intake runs "
+            f"and **{audit_errors}** audit calls."
+        ),
         "",
         "## Observed gaps",
         "",
@@ -192,18 +204,21 @@ def summarize(data: dict) -> str:
             "Semantic entailment requires separate review."
         ),
         (
-            "- Audit scores each draft and category once. The false-positive denominator is all unlabelled "
-            "draft/category pairs in this synthetic corpus. NFR suggestions are run and logged without a gold score."
+            "- Audit scores each draft and category once. The false-positive denominator is "
+            "all unlabelled draft/category pairs in this synthetic corpus. NFR suggestions "
+            "are run and logged without a gold score."
         ),
         (
-            "- Architecture and impact start from separately supplied reviewed trial fixtures so extraction or "
-            "audit mistakes cannot shield downstream checks. Component and planned-test links are matched by exact names."
+            "- Architecture and impact start from separately supplied reviewed trial fixtures "
+            "so extraction or audit mistakes cannot shield downstream checks. Component and "
+            "planned-test links are matched by exact names."
         ),
         "- Mermaid scoring checks syntax and reports empty views separately.",
         (
-            "- These synthetic labels are provisional and have no independent reviewer agreement. A fake-provider "
-            "run measures deterministic behavior and known gaps. "
-            "Live model quality, usability, review time and estimate calibration require separate measurements."
+            "- These synthetic labels are provisional and have no independent reviewer "
+            "agreement. A fake-provider run measures deterministic behavior and known gaps. "
+            "Live model quality, usability, review time and estimate calibration require "
+            "separate measurements."
         ),
     ]
     return "\n".join(lines) + "\n"
@@ -211,9 +226,7 @@ def summarize(data: dict) -> str:
 
 def write_results(data: dict, output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
-    (output / "details.json").write_text(
-        json.dumps(data, indent=2) + "\n", encoding="utf-8"
-    )
+    (output / "details.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (output / "summary.md").write_text(summarize(data), encoding="utf-8")
     fields = (
         "case",
@@ -239,10 +252,7 @@ def write_results(data: dict, output: Path) -> None:
                             **base,
                             "stage": stage,
                             "metric": metric,
-                            **{
-                                key: counts[key]
-                                for key in ("tp", "fp", "fn", "negatives")
-                            },
+                            **{key: counts[key] for key in ("tp", "fp", "fn", "negatives")},
                             "expected_count": counts["tp"] + counts["fn"],
                             "observed_count": counts["tp"] + counts["fp"],
                         }
@@ -285,8 +295,6 @@ def write_results(data: dict, output: Path) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "details", type=Path, nargs="?", default=ROOT / "results" / "details.json"
-    )
+    parser.add_argument("details", type=Path, nargs="?", default=ROOT / "results" / "details.json")
     args = parser.parse_args()
     print(summarize(json.loads(args.details.read_text(encoding="utf-8"))), end="")
