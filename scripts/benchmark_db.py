@@ -107,7 +107,8 @@ def measure(connection):
     constraints = connection.execute(
         text("""
         SELECT contype, count(*) FROM pg_constraint
-        WHERE convalidated AND connamespace = 'public'::regnamespace GROUP BY contype ORDER BY contype
+        WHERE convalidated AND connamespace = 'public'::regnamespace
+        GROUP BY contype ORDER BY contype
     """)
     ).all()
     return {

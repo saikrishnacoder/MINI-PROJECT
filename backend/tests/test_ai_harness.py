@@ -274,10 +274,10 @@ def test_4xx_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_timeout_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[int] = []
+    calls: list[float] = []
 
-    def slow_then_ok(*args: object, **kwargs: object) -> httpx.Response:
-        calls.append(1)
+    def slow_then_ok(*args: object, timeout: float, **kwargs: object) -> httpx.Response:
+        calls.append(timeout)
         if len(calls) == 1:
             raise httpx.ReadTimeout("too slow")
         request = httpx.Request("POST", "https://example.invalid/v1/chat/completions")
@@ -288,7 +288,23 @@ def test_timeout_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(provider_client.httpx, "post", slow_then_ok)
     settings = get_settings_with(provider="openai", key="placeholder", model="m")
     assert provider_client._call_openai(settings, "s", "u", 0.0, 1.0) == "ok"
-    assert len(calls) == 2
+    first, retry = calls
+    assert first == 1.0
+    assert 0 < retry < first
+
+
+def test_retry_wait_cannot_exhaust_provider_timeout_budget(monkeypatch):
+    calls = []
+
+    def time_out(*args, timeout, **kwargs):
+        calls.append(timeout)
+        raise httpx.ReadTimeout("Synthetic timeout")
+
+    monkeypatch.setattr(provider_client.httpx, "post", time_out)
+    settings = get_settings_with(provider="openai", key="synthetic", model="m")
+    with pytest.raises(provider_client.AIProviderTimeout):
+        provider_client._call_openai(settings, "s", "u", 0.0, 0.1)
+    assert calls == [0.1]
 
 
 @pytest.mark.parametrize("provider", ["openai", "anthropic", "gemini", "groq"])

@@ -27,11 +27,16 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/recovery-tools
       - name: Exercise the encrypted recovery path on synthetic data
+        id: restore
         shell: bash
         run: |
           pg_dump --version
           python -m unittest discover -s scripts -p 'test_recovery.py'
           python scripts/recovery.py drill | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record synthetic restore status
+        if: always()
+        shell: bash
+        run: echo "Synthetic restore status — ${{ steps.restore.outcome }}" >> "$GITHUB_STEP_SUMMARY"
       - name: Report production coverage
         if: vars.TENOR_BACKUP_ENABLED != 'true'
         run: |
@@ -55,6 +60,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/recovery-tools
       - name: Capture, test restore and encrypt
+        id: capture
         shell: bash
         env:
           TENOR_BACKUP_DATABASE_URL: ${{ secrets.TENOR_BACKUP_DATABASE_URL }}
@@ -62,6 +68,7 @@ jobs:
         run: |
           python scripts/recovery.py capture "$RUNNER_TEMP/tenor.age" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Store ciphertext and verify the downloaded copy
+        id: verify_copy
         shell: bash
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -78,3 +85,9 @@ jobs:
           aws s3 cp "$RUNNER_TEMP/tenor.age" "$target" --only-show-errors
           aws s3 cp "$target" - --only-show-errors | cmp -s - "$RUNNER_TEMP/tenor.age"
           echo "Offsite encrypted copy verified. Object \`$object\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record production backup status
+        if: always()
+        shell: bash
+        run: |
+          echo "Capture and restore status — ${{ steps.capture.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Offsite copy verification — ${{ steps.verify_copy.outcome }}" >> "$GITHUB_STEP_SUMMARY"

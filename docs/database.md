@@ -30,6 +30,8 @@ establish production recovery time.
 
 ## Schema changes and runtime roles
 
+See the [schema diagram and migration handbook](schema.md) for the release compatibility matrix. In Supabase, select the private `tenor` schema in the Table Editor.
+
 From `backend`, select the intended environment and schema, then run
 `alembic upgrade head` and `alembic current --check-heads`. Use a separate
 migration role; never give DDL credentials to the web runtime. Use additive
@@ -45,8 +47,7 @@ release so project listing uses the expected indexes. Revision
 `auth_codes` with row-level security and invalidates earlier tokens. Existing
 users verify their address on their next sign-in; leave project data intact.
 Revision `0033_account_activity` adds private `auth_activity`; grant the runtime
-role only SELECT, INSERT and DELETE. Row-level security scopes history to the
-signed-in account and existing sessions remain valid. The prior API can run
+role only SELECT, INSERT and DELETE. A role-level RLS policy allows access through the backend. The API scopes account history to the signed-in user. Existing sessions remain valid. The prior API can run
 against this schema during rollback, but will not record account activity.
 After users enroll in MFA, do not roll back to a pre-MFA sign-in handler; it
 would bypass the second factor.

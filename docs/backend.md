@@ -88,6 +88,8 @@ shareable invitation link or verify accounts automatically.
 
 ## API limits and team access
 
+Provider calls share `LLM_TIMEOUT_SECONDS` with at most one transport retry. The retry uses the remaining timeout after backoff. A provider response with `Retry-After` is surfaced to the caller when applicable. HTTPX applies timeouts to network phases, and a separate output correction may make another provider call.
+
 The API rejects oversized requests with HTTP 413. The default limit is 2 MiB,
 including account deletion with its list of project transfers. Other authentication
 requests, analytics events and error reports allow 16 KiB. The limits apply to
