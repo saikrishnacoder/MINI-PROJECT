@@ -1,4 +1,9 @@
-# Tenor upgrade review
+# Historical upgrade review
+
+This dated review and benchmark snapshot is retained for provenance; its findings
+are not current operating instructions. Use the maintained [backend](../backend.md),
+[frontend](../frontend.md) and [database](../database.md) guides for current
+procedures.
 
 ## Release verification · 22 December 2026
 

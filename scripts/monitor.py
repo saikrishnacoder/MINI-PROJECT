@@ -167,7 +167,7 @@ def main(argv=None):
         else:
             print(f"Tenor uptime and release checks passed for {release}.")
             return 0
-    print("Persistent failure. See docs/production.md for recovery steps.")
+    print("Persistent failure. See docs/backend.md for recovery steps.")
     return 1
 
 

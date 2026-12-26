@@ -36,7 +36,7 @@ jobs:
         if: vars.TENOR_BACKUP_ENABLED != 'true'
         run: |
           echo "::warning::Production backup storage is not configured for this workflow."
-          echo "Production capture is disabled. See docs/recovery.md." >> "$GITHUB_STEP_SUMMARY"
+          echo "Production capture is disabled. See docs/database.md." >> "$GITHUB_STEP_SUMMARY"
 
   offsite-backup:
     needs: restore-drill

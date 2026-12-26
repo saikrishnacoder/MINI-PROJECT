@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise a Tenor logical backup in a fresh PostgreSQL instance. See docs/recovery.md."""
+"""Exercise a Tenor logical backup in a fresh PostgreSQL instance. See docs/database.md."""
 
 import argparse
 import os
@@ -489,7 +489,7 @@ def main(argv=None):
     except Exception as exc:
         # PostgreSQL exceptions can contain passwords, project text and other user data.
         print(
-            f"Recovery check failed ({type(exc).__name__}). See docs/recovery.md.",
+            f"Recovery check failed ({type(exc).__name__}). See docs/database.md.",
             file=sys.stderr,
         )
         return 1

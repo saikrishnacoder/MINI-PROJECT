@@ -87,7 +87,12 @@ backend/    FastAPI application, migrations and tests
 frontend/   Vite React single-page application
 eval/       Benchmark runner and reference-label schema
 .github/    Continuous integration workflows
+docs/       Backend, frontend and database guides; archived review snapshots
 ```
+
+The maintained [backend](docs/backend.md), [frontend](docs/frontend.md) and
+[database](docs/database.md) guides hold operational detail. The dated
+[upgrade review](docs/archive/upgrade-review.md) is retained as historical evidence.
 
 ## Prerequisites
 
@@ -317,21 +322,16 @@ test links, change impact, baseline integrity, Mermaid syntax, and repeatability
 Run `python scripts/recovery.py drill` with the backend dependencies, PostgreSQL 17
 tools and age installed. The scheduled drill encrypts a synthetic snapshot, restores
 it into a fresh cluster and verifies project history. Production backup storage
-requires separate configuration. See the [recovery runbook](docs/recovery.md)
-for setup, restoration, incident roles and cutover checks.
+requires separate configuration. See the [database guide](docs/database.md) for
+backup setup, restoration, incident roles and cutover checks.
 
 ## Environment variables
 
-See the [production runbook](docs/production.md) for readiness checks,
-release verification, incidents and rollback.
-
-`backend/.env.example` lists the variables the application reads. Copy it to
-`backend/.env`; never commit the real file.
-
-Set `LLM_PROVIDER=groq` and `GROQ_API_KEY` in the backend environment to use GPT-OSS 20B.
-Set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` to use Gemini 3.1 Flash-Lite.
-Use `LLM_MODEL` to select a different Gemini model.
-Restart the API after changing its environment. Keep the key on the backend and in hosting secrets.
+`backend/.env.example` lists backend settings. Copy it to `backend/.env` for
+local development; never commit the real file. See the [backend guide](docs/backend.md)
+for server secrets, providers, SMTP, limits and release operations; the
+[frontend guide](docs/frontend.md) for public `VITE_*` settings and static hosting;
+and the [database guide](docs/database.md) for migrations and storage recovery.
 
 Project founders can invite teammates and assign roles from **Team**. Founders edit the
 brief. Requirements analysts and founders refine requirements. Developers own architecture,
@@ -353,11 +353,10 @@ recovery. Development and tests without SMTP verify new accounts automatically.
 Use a local inbox such as Mailpit to exercise email flows. Verification and reset
 codes expire in 15 minutes and can be requested once a minute per purpose.
 
-Run `alembic upgrade head` before deploying. Upgrading from a version before
-`0032_account_security` ends old sessions. Existing users sign in with their usual
-password and select **Send verification code** to confirm their address once.
-Revision `0033_account_activity` preserves existing sessions. Password resets and
-changes end all sessions. **Account** lists active sessions and lets users revoke them.
+Apply database migrations before deploying; the [database guide](docs/database.md)
+covers version-specific effects. Existing users follow the sign-in verification
+prompt after account-security upgrades. Password resets and changes end all
+sessions. **Account** lists active sessions and lets users revoke them.
 
 With two-step verification enabled, sign-in and password changes or resets also
 require an authenticator code or one of eight single-use recovery codes. Save the
@@ -386,153 +385,50 @@ in the same browser. Close other tabs to remove their session drafts.
 Select a verified teammate for each shared project you own. Solo projects are archived
 without member or guest access. Confirm with your password, a second factor if enabled
 and the word `DELETE`. This is irreversible. Project history and a disabled ID remain.
-See [the retention details](docs/production.md#account-privacy-and-retention).
+See [the retention details](docs/database.md#account-retention-and-privacy).
 
-For account and invitation emails, set `INVITATION_SITE_URL` to the public app origin and configure
-`INVITATION_FROM`, `INVITATION_SMTP_HOST` and `INVITATION_SMTP_PORT` on the backend.
-STARTTLS is enabled by default. Put `INVITATION_SMTP_USER` and
-`INVITATION_SMTP_PASSWORD` in backend secrets if the mail server requires authentication.
-In local development without SMTP, the owner receives a link to share privately. Recipients have seven days
-to accept using the invited email address. With SMTP configured, task assignments and
-analyzed changes that affect a developer’s assigned work send links to the relevant item.
+In local development without SMTP, the owner receives a private invitation
+link to share. Recipients have seven days to accept using the invited email
+address. With SMTP configured, task assignments and analyzed changes that
+affect a developer's assigned work send links to the relevant item. See the
+[backend guide](docs/backend.md#runtime-and-email-configuration) for mail setup.
 
-For a production deployment, set `ENVIRONMENT=production`, use HTTPS, and
-generate a unique JWT signing secret. The backend defaults to production mode
-and requires a configured live AI provider; `fake` is for local development
-and explicitly configured isolated non-production environments only. Serve the API through the web
-origin, or configure the exact trusted frontend origins in `CORS_ORIGINS`. The
-browser session uses an HttpOnly, SameSite=Strict cookie with a 30-minute
-default lifetime. Production sets the Secure flag. Keep provider credentials
-in backend secret storage. The frontend build exposes the public
-`VITE_API_BASE_URL`, `VITE_ANALYTICS_ENABLED`, and `VITE_SITE_URL` settings.
+The backend guide documents production HTTPS, JWT, CORS and provider settings.
+The frontend build exposes only public `VITE_API_BASE_URL`,
+`VITE_ANALYTICS_ENABLED` and `VITE_SITE_URL` values; see the
+[frontend guide](docs/frontend.md#configuration-and-publishing).
 
 The guest design form and `POST /api/v1/trial/design` use the same rules in
 `backend/app/schemas/brief.json`. Keep that file available to both builds.
 After trimming, the project name must contain 3–80 characters and the brief
 40–5,000 characters. Invalid input returns HTTP 400 before any Gemini call.
 
-Apply the database migrations before deploying. The guest design quota uses
-Postgres by default in production. To use Upstash instead, set both
-`UPSTASH_REDIS_REST_URL` (HTTPS) and `UPSTASH_REDIS_REST_TOKEN` (write access)
-in the API environment. Keep the token out of Vite variables.
-The limit is five requests per client IP in a rolling 60-second window,
-including invalid submissions. HTTP 429 includes a `Retry-After` delay.
-Vercel uses its platform forwarding header. Other hosts use the ASGI client
-address, so configure the server to trust only your reverse proxy.
-
-A partial Upstash configuration or an unavailable quota store returns HTTP 503
-before calling Gemini. Local development and tests outside Vercel use an
-in-memory window when both Upstash settings are absent. **Write requirements
-manually** preserves the brief and opens the Requirements editor after you save
-the project, without calling Gemini.
-
-Authentication endpoints share a rolling per-client limit across workers.
-The default is 30 attempts per minute. Deployed instances use PostgreSQL for
-authentication, prototype and map limits even when Upstash handles guest
-designs. Each limit has its own key in the existing `trial_quotas` table.
-A quota store failure returns HTTP 503 with a retry delay. Optional analytics
-uses a separate per-worker limit. Keep PostgreSQL on a private network and
-provision a least-privilege runtime role, with a separate role for migrations. When real AI providers are enabled,
-project content used in a prompt is sent to the configured provider.
-
-Each signed-in account can start 12 project AI requests per minute by default
-(`PROJECT_AI_PER_MINUTE`, range 1–120). Intake, AI tasks and AI audits share
-this limit across projects. Invitations have separate limits of 10 sends per
-account per minute, 20 per project per hour and 20 acceptance attempts per
-client IP per minute. Cancelling an invitation preserves its hourly count.
-See the [production runbook](docs/production.md#api-limits-and-team-access) for
-request sizes, access changes and daily dependency audits.
-
-Configure the frontend host to serve the SPA on valid deep links and return
-`X-Robots-Tag: noindex` on private and authentication routes. Run the frontend lint,
-tests and production build. Check keyboard navigation, narrow screens, reduced motion,
-and loading, empty, and error states.
-
-Set `VITE_SITE_URL` to Tenor's public HTTPS origin before running `npm run build`.
-The build renders the public pages into HTML and generates `robots.txt` and `sitemap.xml`.
-Builds without a public origin use `noindex` for every page and omit the sitemap.
-Run `npm run seo:check` from `frontend` after the build with the same origin setting
-to check the generated page metadata, favicon, structured data, and sitemap.
-The brief form is available at `/start`. Idea links keep their
-`/start?idea=…` URLs so a chosen brief survives a reload and can be shared.
-Serve the generated page directories first. Route project IDs and recognized
-project sections to `app.html`, route `/api/*` to FastAPI, and serve `404.html`
-with HTTP 404 for unknown paths. Submit `/sitemap.xml` in Google Search Console
-after publishing the site.
-
-When adding a section, update [the section list](frontend/src/lib/projectSections.js)
-and [the page mapping](frontend/src/routes/AppRoutes.jsx). Match the project
-route in `vercel.json` and `.github/staging/nginx.conf`. Run
-`npm run test:run -- src/lib/projectSections.test.js src/routes/Navigation.test.jsx`
-from `frontend` to check the routing rules and sign-in flow.
-
-Analytics is off by default. To enable it, set `VITE_ANALYTICS_ENABLED=true` on
-the frontend build and `ANALYTICS_ENABLED=true` on the API. The API records
-homepage views, successful project creations, and anonymous onboarding milestones
-as named `tenor_engagement` log entries. These events do not include project IDs or
-project content and respect Global Privacy Control.
+Guest design quota behavior, API limits and provider-data handling are documented
+in the [backend guide](docs/backend.md#api-limits-and-team-access). **Write
+requirements manually** preserves the brief and opens Requirements after saving,
+without a model call. Static hosting, route configuration, SEO, frontend tests
+and performance budgets are in the [frontend guide](docs/frontend.md).
 
 ### Production reliability
 
 [Production uptime](https://github.com/saikrishnacoder/MINI-PROJECT/actions/workflows/production-monitor.yml)
-checks the homepage, its JavaScript entry file, API liveness, database readiness and
-the signed-out account boundary every 30 minutes. It also compares the live web
-and API revisions with `main`. To check an intended deployment from its checkout, run
-
-```sh
-python3 scripts/monitor.py https://tenor-mini-project.vercel.app --expect-sha "$(git rev-parse HEAD)"
-```
-
-A failed page offers **Send error report**. This sends the page category, failure
-type and frontend release to Tenor and returns a support ID. **Download diagnostics**
-keeps a separate file on the device. See the [operations guide](docs/production.md)
-for alert delivery, thresholds and how to find a report.
+checks the live web/API release and core public availability every 30 minutes.
+The [backend guide](docs/backend.md) documents release verification, monitoring,
+incidents and support-report lookup. The [frontend guide](docs/frontend.md)
+covers diagnostics and browser behavior.
 
 ### Deployed smoke tests
 
-A push to `main` runs isolated staging on a GitHub-hosted runner, as does a
-manual run of **Deployed smoke tests** on `main`. The job builds the frontend,
-migrates a fresh PostgreSQL database, serves the site over loopback HTTPS,
-and uses Chrome to test accessibility, secure sessions, project creation,
-persistence and sign-out across tabs. It also runs three synthetic roles
-through the approval workflow with a disposable Mailpit inbox. It uses no
-live AI, user accounts or production credentials. The runner discards the
-test data when the job finishes.
-
-`python scripts/smoke.py https://tenor-mini-project.vercel.app` checks
-API liveness and readiness, public pages, every idea deep link in prerendered
-HTML, and the branded HTTP 404. GitHub Actions runs it when a production
-deployment reports success.
-
-For the signed-in workflow, configure the GitHub `staging` environment with an
-HTTPS `SMOKE_STAGING_URL` and three pre-verified accounts without MFA. Set `SMOKE_OWNER_EMAIL`,
-`SMOKE_DEVELOPER_EMAIL`, `SMOKE_APPROVER_EMAIL`, and a matching `*_PASSWORD` secret
-for each role. Dispatch **Deployed smoke tests** from `main` with the staging
-workflow enabled. Use a disposable database and dedicated smoke accounts. Route
-staging SMTP mail to a dedicated Mailpit instance and set
-`SMOKE_MAILPIT_URL` to its HTTPS API origin. If the inbox uses Basic authentication,
-set `SMOKE_MAILPIT_USERNAME` and `SMOKE_MAILPIT_PASSWORD` as staging secrets.
-Set `INVITATION_SITE_URL` on the staging API to the same origin as `SMOKE_STAGING_URL`.
-The smoke accepts fresh messages addressed to the developer and approver and
-leaves messages in the inbox for inspection. The GitHub staging workflow requires
-SMTP delivery. For a local development server without SMTP, run the script with
-`--workflow` alone to use invitation codes returned directly by the API.
-
-An external signed-in staging run retains a synthetic project for inspection. The checks exercise cookie
-sign-in, invitations, approval role checks, B1, impact review, B2, prototype
-revision, and a recorded retest. The public check uses read-only requests and
-requires no accounts.
+Pushes to `main` run isolated browser and signed-in workflow checks with
+synthetic data; production deployments run read-only public smoke tests.
+See the [backend guide](docs/backend.md#release-checks) for deployment and
+staging setup and the [frontend guide](docs/frontend.md#checks-and-accessibility)
+for browser/build checks.
 
 ### Idea-to-brief tracking
 
-With analytics enabled, filter the API log for `tenor_idea` and group the
-`idea_viewed`, `idea_editable_brief_opened`, and `idea_brief_started` events by
-public slug. The middle event requires an editable template after opening it from
-its idea page. The last also includes drafts that originated in the `/start`
-picker and reached the brief review. Compare counts over the same date range,
-then prioritize ideas with repeated starts for deeper first-pilot instructions,
-acceptance checks, and failure cases. Counts are events and can include repeat
-visits. Brief contents and identifiable visitor data are absent from these events.
+The [backend guide](docs/backend.md#idea-to-brief-tracking) describes event names,
+log analysis and privacy constraints for measuring the idea funnel.
 
 ## Observed client-change pilot
 
@@ -601,25 +497,10 @@ coaching, and willingness to share in the observation notes.
 
 ## Performance
 
-The browser loads workspace screens on demand. The architecture map shows a
-lightweight preview until the visitor opens the 3D view. Homepage and brief
-scenes load Three.js near the viewport when the device supports it and
-data saving is off. After `npm run build` in `frontend`, run `npm run bundle:check`.
-CI limits entry scripts and preloads to 135 kB combined gzip and individual JS
-files to 500 kB uncompressed. These are build budgets, not user timing metrics.
-
-The project workspace requests 25 projects per page from
-`GET /api/v1/projects/page` and only fetches the next page when requested.
-The existing `GET /api/v1/projects` response remains available to API clients.
-Apply migration `0015_list_indexes` as part of the normal release workflow.
-
-API responses expose application response time through `Server-Timing`.
-Server logs record slow requests and 5xx responses by route template.
-`SLOW_REQUEST_MS` sets the slow-request threshold and defaults to 500 ms.
-Use these timings alongside database and connection-pool metrics during
-a load test. AI runs still wait for providers in the request. Moving those
-runs to a durable worker queue requires a job status API and retry semantics
-that preserve the existing review and execution history.
+Frontend bundle budgets and lazy-loading behavior are documented in the
+[frontend guide](docs/frontend.md#performance-budgets). Backend response timing
+and request-path AI behavior are in the [backend guide](docs/backend.md#diagnose-an-incident);
+database indexes and migrations are in the [database guide](docs/database.md#schema-changes-and-runtime-roles).
 
 ## Code map
 
