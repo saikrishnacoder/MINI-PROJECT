@@ -193,10 +193,15 @@ building the frontend and starting the API. Use the same commit for both.
 
 The staging run checks its exact SHA. **Deployed smoke tests** checks out the
 production deployment's SHA and verifies it against both live services before
-checking public links. The scheduled monitor expects the current `main` SHA, so an
-intentional rollback can trigger a revision warning. Compare the intended commit
-and deployment history before taking action. The checks do not promote a build
-or roll it back automatically.
+checking public links. The scheduled monitor verifies that the live web and API
+agree on a valid release SHA, including while a new build awaits promotion or
+after a rollback.
+
+To require CI before promotion, use Vercel **Settings → Build and Deployment →
+Deployment Checks**. Select the GitHub jobs **backend** and **frontend** from
+**CI**, and **isolated-staging** from **Deployed smoke tests**. These jobs run on
+each push to `main`. The **public-links** job verifies the live site after
+promotion and must stay out of the required pre-promotion checks.
 
 ### Browser error reports
 
