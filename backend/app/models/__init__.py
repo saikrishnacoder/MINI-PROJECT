@@ -8,6 +8,7 @@ from app.models.base import Base
 from app.models.baselines import Approval, Baseline, BaselineFeedback, BaselineRequirement
 from app.models.changes import ChangeDecision, ChangeImpactRun, ChangeRequest
 from app.models.clarifications import Clarification
+from app.models.estimates import BaselineEstimate
 from app.models.prototypes import ProjectPrototype, PrototypeIssue, PrototypeRetest, PrototypeShare
 from app.models.releases import ProjectRelease
 from app.models.requirements import Requirement, RequirementVersion
@@ -26,6 +27,7 @@ __all__ = [
     "AuditFinding",
     "Base",
     "Baseline",
+    "BaselineEstimate",
     "BaselineFeedback",
     "BaselineRequirement",
     "ChangeImpactRun",
