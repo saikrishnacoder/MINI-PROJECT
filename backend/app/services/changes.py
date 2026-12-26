@@ -404,7 +404,12 @@ def review_change(
     change = get_change(session, project_id, change_id)
     run = _reviewed_run(session, change, payload.expected_hash)
     recorded = _decision(session, run)
-    if recorded and recorded.decision == payload.decision:
+    if (
+        recorded
+        and recorded.reviewer_id == reviewer_id
+        and recorded.decision == payload.decision
+        and recorded.note == payload.note
+    ):
         return change
     if change.status != "analyzed" or recorded is not None:
         raise ChangeConflict("This proposal already has a decision or needs analysis.")

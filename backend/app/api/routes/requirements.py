@@ -174,6 +174,11 @@ class RequirementPage(BaseModel):
     next_pending_ids: list[uuid.UUID]
 
 
+def _page_order(requirement: Requirement):
+    # The numeric key is padded to a minimum of three digits.
+    return requirement.created_at, len(requirement.key), requirement.key
+
+
 @router.get("/page")
 def page_requirements(
     project_id: uuid.UUID,
@@ -195,9 +200,7 @@ def page_requirements(
     if after is not None:
         anchor = _load_requirement(session, project_id, after)
         items_after = [
-            item
-            for item in items
-            if (item.requirement.created_at, item.requirement.key) > (anchor.created_at, anchor.key)
+            item for item in items if _page_order(item.requirement) > _page_order(anchor)
         ]
     else:
         items_after = items

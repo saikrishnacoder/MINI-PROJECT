@@ -24,6 +24,8 @@ class Settings(BaseSettings):
 
     database_url: str = Field(min_length=1, repr=False)
     database_schema: str | None = Field(default=None, pattern=r"^[a-z_][a-z0-9_]{0,62}$")
+    database_pool_size: int = Field(default=5, ge=1)
+    database_pool_overflow: int = Field(default=10, ge=0)
     test_database_url: str | None = Field(default=None, repr=False)
 
     jwt_secret: str = Field(min_length=1, repr=False)
@@ -53,7 +55,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(default="", repr=False)
     llm_model: str = ""
     llm_base_url: str = ""
-    #: Wall-clock limit for one provider call, in seconds.
+    #: HTTP timeout budget in seconds, shared with any transport retry.
     llm_timeout_seconds: float = Field(default=30.0, gt=0, allow_inf_nan=False)
     #: Upper bound on the rendered prompt; longer input is rejected, not truncated.
     llm_max_prompt_chars: int = Field(default=20_000, gt=0)

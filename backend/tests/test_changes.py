@@ -18,7 +18,7 @@ def create_model(path, _headers, baseline, *, previous=None):
         model_data = previous["model"]
         model_data["nodes"][0]["responsibility"] = "An updated reviewed responsibility."
     else:
-        booking, deposit = baseline["manifest"]["requirements"]
+        booking, deposit, *remaining = baseline["manifest"]["requirements"]
         service, ui, test = (str(uuid.uuid4()) for _ in range(3))
         model_data = {
             "nodes": [
@@ -34,7 +34,10 @@ def create_model(path, _headers, baseline, *, previous=None):
                     "name": "Checkout page",
                     "kind": "ui",
                     "responsibility": "Collect the deposit.",
-                    "requirement_version_ids": [deposit["version_id"]],
+                    "requirement_version_ids": [
+                        deposit["version_id"],
+                        *(r["version_id"] for r in remaining),
+                    ],
                 },
             ],
             "connections": [{"source_id": ui, "target_id": service, "label": "Reads bookings"}],

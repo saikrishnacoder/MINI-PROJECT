@@ -47,7 +47,14 @@ if url.port == 6543 and (url.host or "").endswith((".supabase.com", ".supabase.c
         url, poolclass=NullPool, connect_args={**connect_args, "prepare_threshold": None}
     )
 else:
-    engine = create_engine(url, pool_pre_ping=True, pool_timeout=5, connect_args=connect_args)
+    engine = create_engine(
+        url,
+        pool_pre_ping=True,
+        pool_timeout=5,
+        pool_size=settings.database_pool_size,
+        max_overflow=settings.database_pool_overflow,
+        connect_args=connect_args,
+    )
 
 if settings.database_schema:
     schema = settings.database_schema

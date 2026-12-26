@@ -5,13 +5,21 @@ timeouts and 5xx responses once unless the provider supplies Retry-After.
 """
 
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from math import ceil
 from typing import Any
 
 import httpx
-from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_exponential
+from tenacity import (
+    RetryCallState,
+    Retrying,
+    retry_if_exception,
+    stop_after_attempt,
+    stop_before_delay,
+    wait_exponential,
+)
 
 from app.ai import fake_client
 from app.config import Settings, get_settings
@@ -71,14 +79,21 @@ def _retryable(exc: BaseException) -> bool:
     )
 
 
-def _with_retry(call: Any) -> httpx.Response:
+def _with_retry(call: Callable[[float], httpx.Response], timeout: float) -> httpx.Response:
+    remaining = timeout
+
+    def cap_retry_timeout(state: RetryCallState) -> None:
+        nonlocal remaining
+        remaining = timeout - (state.seconds_since_start or 0) - state.upcoming_sleep
+
     retrying = Retrying(
-        stop=stop_after_attempt(2),
+        stop=stop_after_attempt(2) | stop_before_delay(timeout),
         wait=wait_exponential(multiplier=0.5, max=4),
         retry=retry_if_exception(_retryable),
+        before_sleep=cap_retry_timeout,
         reraise=True,
     )
-    return retrying(call)
+    return retrying(lambda: call(remaining))
 
 
 def _require_key(settings: Settings) -> str:
@@ -99,13 +114,13 @@ def _require_model(settings: Settings) -> str:
 def _post(
     url: str, *, provider: str, headers: dict[str, str], payload: dict[str, Any], timeout: float
 ) -> dict:
-    def call() -> httpx.Response:
-        response = httpx.post(url, headers=headers, json=payload, timeout=timeout)
+    def call(attempt_timeout: float) -> httpx.Response:
+        response = httpx.post(url, headers=headers, json=payload, timeout=attempt_timeout)
         response.raise_for_status()
         return response
 
     try:
-        data = _with_retry(call).json()
+        data = _with_retry(call, timeout).json()
     except httpx.TimeoutException:
         raise AIProviderTimeout(f"{provider} timed out. Try again shortly.") from None
     except httpx.RequestError:

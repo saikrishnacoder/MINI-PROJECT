@@ -9,7 +9,7 @@ never editing an old one.
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import select, true
+from sqlalchemy import func, select, true
 from sqlalchemy.orm import Session, aliased
 
 from app.models.requirements import Requirement, RequirementVersion
@@ -225,7 +225,7 @@ def list_current(session: Session, project_id: uuid.UUID) -> list[CurrentRequire
         select(Requirement, version)
         .join(latest, true())
         .where(Requirement.project_id == project_id)
-        .order_by(Requirement.created_at, Requirement.key)
+        .order_by(Requirement.created_at, func.length(Requirement.key), Requirement.key)
     ).all()
     return [CurrentRequirement(requirement=row[0], version=row[1]) for row in rows]
 

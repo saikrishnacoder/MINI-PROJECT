@@ -127,17 +127,17 @@ def test_requirement_pages_order_equal_timestamps_by_key(owner: dict[str, str]) 
         lower_id, higher_id = sorted(rows, key=lambda requirement: requirement.id.int)
         lower_id.key, higher_id.key = "TEMP-001", "TEMP-002"
         session.flush()
-        lower_id.key, higher_id.key = "REQ-002", "REQ-001"
+        lower_id.key, higher_id.key = "REQ-1000", "REQ-999"
         lower_id.created_at = higher_id.created_at = tied_time
 
     url = f"/api/v1/projects/{project_id}/requirements/page"
     headers = _auth(owner["token"])
     first_page = client.get(url, params={"limit": 1}, headers=headers).json()
-    assert [item["key"] for item in first_page["items"]] == ["REQ-001"]
+    assert [item["key"] for item in first_page["items"]] == ["REQ-999"]
     second_page = client.get(
         url, params={"limit": 1, "after": first_page["next_cursor"]}, headers=headers
     ).json()
-    assert [item["key"] for item in second_page["items"]] == ["REQ-002"]
+    assert [item["key"] for item in second_page["items"]] == ["REQ-1000"]
     assert second_page["next_cursor"] is None
 
 
