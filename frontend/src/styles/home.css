@@ -232,7 +232,7 @@
 .home-header-inner {
   display: flex;
   width: min(100% - 48px, var(--home-max));
-  min-height: 74px;
+  min-height: var(--experience-header-height);
   margin: 0 auto;
   align-items: center;
   gap: 28px;
@@ -2369,6 +2369,10 @@
   }
 }
 @media (max-width: 960px) {
+  .story-steps button {
+    opacity: 1;
+  }
+
   .home-nav {
     display: none;
   }
@@ -2492,8 +2496,11 @@
     width: calc(100% - 32px);
   }
   .home-header-inner {
-    min-height: 66px;
+    min-height: var(--experience-header-height);
     gap: 12px;
+  }
+  .trace-graph-label[data-current='false'] {
+    opacity: 1;
   }
   .home-login {
     display: none;

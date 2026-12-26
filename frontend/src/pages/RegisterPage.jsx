@@ -165,7 +165,7 @@ export default function RegisterPage() {
             <FormField
               id="register-password"
               label="Password"
-              hint="At least 8 characters."
+              hint="At least 8 characters with at least 4 different characters; avoid excessive repetition."
               error={errors.password}
             >
               <PasswordInput

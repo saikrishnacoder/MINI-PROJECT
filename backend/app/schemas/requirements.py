@@ -4,7 +4,16 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+)
+
+from app.schemas.common import InputModel, reject_nul_characters
 
 RequirementType = Literal["functional", "non_functional", "constraint"]
 RequirementPriority = Literal["low", "medium", "high", "critical"]
@@ -12,11 +21,13 @@ RequirementStatus = Literal["draft", "in_review", "approved", "rejected", "super
 Provenance = Literal["human", "ai", "imported"]
 ValidationStatus = Literal["unvalidated", "confirmed", "rejected"]
 RequirementText = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=4000),
+    AfterValidator(reject_nul_characters),
 ]
 
 
-class RequirementCreateRequest(BaseModel):
+class RequirementCreateRequest(InputModel):
     """Body of POST /projects/{project_id}/requirements."""
 
     model_config = ConfigDict(extra="forbid")
@@ -32,7 +43,7 @@ class RequirementCreateRequest(BaseModel):
     acceptance_criterion: RequirementText | None = None
 
 
-class RequirementPatchRequest(BaseModel):
+class RequirementPatchRequest(InputModel):
     """Body of PATCH /requirements/{requirement_id}: only the fields present change.
 
     Any wording field present appends a new version; the requirement row itself
@@ -60,7 +71,7 @@ class RequirementPatchRequest(BaseModel):
         return value
 
 
-class RequirementReviewRequest(BaseModel):
+class RequirementReviewRequest(InputModel):
     model_config = ConfigDict(extra="forbid")
 
     decision: Literal["confirmed", "rejected"]
