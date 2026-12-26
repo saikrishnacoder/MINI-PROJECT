@@ -176,6 +176,28 @@ def test_session_isolation_logout_and_change_password(browser):
     assert browser.get(session, headers=outsider).status_code == 200
 
 
+def test_weak_new_password_is_rejected_without_changing_current_password(browser):
+    identity = register(browser)
+    headers = bearer(browser, identity)
+    response = browser.post(
+        f"{BASE}/password/change",
+        headers=headers,
+        json={"password": PASSWORD, "new_password": "aaaaaaaa"},
+    )
+    assert response.status_code == 422
+    assert browser.post(f"{BASE}/login", json=identity).status_code == 200
+
+    reset = browser.post(
+        f"{BASE}/password/reset",
+        json={
+            "email": identity["email"],
+            "code": "not-a-real-code",
+            "new_password": "aaaaaaaa",
+        },
+    )
+    assert reset.status_code == 422
+
+
 def test_mfa_enrollment_replay_and_recovery(browser):
     identity = register(browser)
     token = bearer(browser, identity)

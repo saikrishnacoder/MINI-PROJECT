@@ -113,6 +113,57 @@ def test_register_rejects_duplicate_email(users: dict[str, dict[str, str]]) -> N
     assert response.status_code == 409
 
 
+def test_register_rejects_nul_in_name_and_weak_password() -> None:
+    for suffix, body in (
+        ("name-nul", {"password": "correct horse battery", "full_name": "Ada\0Lovelace"}),
+        ("weak-password", {"password": "aaaaaaaa"}),
+    ):
+        response = client.post(
+            "/api/v1/auth/register",
+            json={"email": f"{suffix}-{datetime.now(UTC).timestamp()}@example.com", **body},
+        )
+        assert response.status_code == 422
+
+
+def test_project_title_is_trimmed_and_blank_titles_are_not_created(users) -> None:
+    headers = _auth(users["alice"]["token"])
+    before = client.get("/api/v1/projects", headers=headers).json()
+
+    blank = client.post("/api/v1/projects", json={"title": " \t\n "}, headers=headers)
+    assert blank.status_code == 422
+    assert client.get("/api/v1/projects", headers=headers).json() == before
+
+    created = client.post("/api/v1/projects", json={"title": "  Trimmed title  "}, headers=headers)
+    assert created.status_code == 201, created.text
+    assert created.json()["title"] == "Trimmed title"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"title": "Project\0 title"},
+        {"description": "Project brief\0 text", "title": "NUL brief"},
+        {
+            "title": "Nested requirement",
+            "initial_requirements": [{"text": "Cannot persist\0 this", "type": "functional"}],
+        },
+    ],
+)
+def test_create_project_rejects_nul_text(users, body) -> None:
+    response = client.post("/api/v1/projects", json=body, headers=_auth(users["alice"]["token"]))
+    assert response.status_code == 422
+
+
+def test_patch_project_rejects_nul_text_without_saving(users, alice_project) -> None:
+    headers = _auth(users["alice"]["token"])
+    path = f"/api/v1/projects/{alice_project['id']}"
+    before = client.get(path, headers=headers).json()
+
+    response = client.patch(path, json={"description": "Invalid\0 text"}, headers=headers)
+    assert response.status_code == 422
+    assert client.get(path, headers=headers).json() == before
+
+
 def test_wrong_password_and_unknown_email_same_message() -> None:
     wrong_password = client.post(
         "/api/v1/auth/login",

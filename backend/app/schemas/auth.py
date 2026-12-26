@@ -1,20 +1,38 @@
 """Request and response schemas for authentication."""
 
 import uuid
+from collections import Counter
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
+
+from app.schemas.common import InputModel
 
 
-class RegisterRequest(BaseModel):
+def require_password_diversity(value: str) -> str:
+    if len(set(value)) < 4 or max(Counter(value).values()) > len(value) / 2:
+        raise ValueError(
+            "Use at least 4 different characters and avoid repeating one character "
+            "more than half the time"
+        )
+    return value
+
+
+NewPassword = Annotated[
+    str, Field(min_length=8, max_length=128), AfterValidator(require_password_diversity)
+]
+
+
+class RegisterRequest(InputModel):
     """Body of POST /auth/register."""
 
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    password: NewPassword
     full_name: str | None = Field(default=None, max_length=200)
 
 
-class LoginRequest(BaseModel):
+class LoginRequest(InputModel):
     """Body of POST /auth/login."""
 
     email: EmailStr
@@ -40,7 +58,7 @@ class UserResponse(BaseModel):
     full_name: str | None = None
 
 
-class EmailRequest(BaseModel):
+class EmailRequest(InputModel):
     email: EmailStr
 
 
@@ -49,18 +67,18 @@ class VerifyEmail(EmailRequest):
     code: str = Field(pattern=r"^[0-9]{6}$")
 
 
-class ConfirmPassword(BaseModel):
+class ConfirmPassword(InputModel):
     password: str = Field(min_length=1, max_length=128)
     mfa_code: str | None = Field(default=None, max_length=64)
 
 
 class ChangePassword(ConfirmPassword):
-    new_password: str = Field(min_length=8, max_length=128)
+    new_password: NewPassword
 
 
 class ResetPassword(EmailRequest):
     code: str = Field(min_length=1, max_length=64)
-    new_password: str = Field(min_length=8, max_length=128)
+    new_password: NewPassword
     mfa_code: str | None = Field(default=None, max_length=64)
 
 

@@ -27,7 +27,11 @@ export function FactorField({ id = 'factor-code' } = {}) {
 export function NewPasswordFields() {
   return (
     <>
-      <FormField id="new-password" label="New password" hint="At least 8 characters.">
+      <FormField
+        id="new-password"
+        label="New password"
+        hint="At least 8 characters with at least 4 different characters; avoid excessive repetition."
+      >
         <PasswordInput
           name="newPassword"
           autoComplete="new-password"

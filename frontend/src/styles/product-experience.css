@@ -16,6 +16,7 @@
 }
 
 .product-experience {
+  --experience-header-height: 4.25rem;
   --experience-bg: var(--bg);
   --experience-end: var(--surface-hover);
   --experience-text: var(--text);
@@ -64,7 +65,7 @@
 
 .product-experience-nav {
   display: flex;
-  min-height: 4.25rem;
+  min-height: var(--experience-header-height);
   justify-content: space-between;
   align-items: center;
   gap: 1rem;

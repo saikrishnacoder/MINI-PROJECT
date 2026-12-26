@@ -16,14 +16,18 @@ from pydantic import (
     model_validator,
 )
 
+from app.schemas.common import InputModel
 from app.schemas.requirements import RequirementCreateRequest
 
 DesignText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
 DesignLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
+ProjectTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
 BudgetLimit = Annotated[Decimal, Field(ge=0)]
 
 
-class TrialWorkflowStep(BaseModel):
+class TrialWorkflowStep(InputModel):
     model_config = ConfigDict(extra="forbid")
 
     actor: DesignLabel
@@ -36,7 +40,7 @@ class TrialWorkflowStep(BaseModel):
     acceptance_check: DesignText | None = None
 
 
-class ProjectTrialDesign(BaseModel):
+class ProjectTrialDesign(InputModel):
     """Planning snapshot captured from the browser trial at project creation."""
 
     model_config = ConfigDict(extra="forbid")
@@ -61,7 +65,7 @@ def trial_input_error(error: dict) -> str:
     return "Send a project name and brief as JSON."
 
 
-class TrialDesignRequest(BaseModel):
+class TrialDesignRequest(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     title: str = Field(
@@ -72,10 +76,10 @@ class TrialDesignRequest(BaseModel):
     )
 
 
-class ProjectCreateRequest(BaseModel):
+class ProjectCreateRequest(InputModel):
     """Body of POST /projects."""
 
-    title: str = Field(min_length=1, max_length=200)
+    title: ProjectTitle
     description: str | None = None
     budget_limit: BudgetLimit | None = None
     deadline: date | None = None
@@ -86,10 +90,10 @@ class ProjectCreateRequest(BaseModel):
     )
 
 
-class ProjectPatchRequest(BaseModel):
+class ProjectPatchRequest(InputModel):
     """Body of PATCH /projects/{project_id}: only the fields present change."""
 
-    title: str | None = Field(default=None, min_length=1, max_length=200)
+    title: ProjectTitle | None = None
     description: str | None = None
     budget_limit: BudgetLimit | None = None
     deadline: date | None = None

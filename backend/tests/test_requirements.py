@@ -141,6 +141,28 @@ def test_requirement_pages_order_equal_timestamps_by_key(owner: dict[str, str]) 
     assert second_page["next_cursor"] is None
 
 
+def test_requirement_create_and_update_reject_nul_text(owner: dict[str, str]) -> None:
+    project_id = _create_project(owner["token"])
+    headers = _auth(owner["token"])
+    path = f"/api/v1/projects/{project_id}/requirements"
+
+    rejected = client.post(
+        path, json={"text": "NUL\0 in requirement", "type": "functional"}, headers=headers
+    )
+    assert rejected.status_code == 422
+
+    requirement = _create_requirement(owner["token"], project_id, "Valid requirement text")
+    updated = client.patch(
+        f"{path}/{requirement['id']}",
+        json={"expected_version": 1, "text": "Invalid\0 update"},
+        headers=headers,
+    )
+    assert updated.status_code == 422
+    current = client.get(f"{path}/{requirement['id']}", headers=headers)
+    assert current.status_code == 200
+    assert current.json()["current_version"]["text"] == "Valid requirement text"
+
+
 def test_concurrent_creation_gets_unique_sequential_keys(owner: dict[str, str]) -> None:
     project_id = _create_project(owner["token"])
     count = 8
