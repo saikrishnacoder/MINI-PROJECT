@@ -144,7 +144,7 @@ def inventory(connection):
     ).fetchall()
     from app.models import Base
 
-    expected = set(Base.metadata.tables) | {"trial_quotas", "alembic_version"}
+    expected = set(Base.metadata.tables) | {"alembic_version"}
     require(
         {row[0] for row in tables} == expected,
         "Unexpected or missing application tables",

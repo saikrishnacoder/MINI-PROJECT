@@ -12,6 +12,7 @@ from app.models.estimates import BaselineEstimate
 from app.models.prototypes import ProjectPrototype, PrototypeIssue, PrototypeRetest, PrototypeShare
 from app.models.releases import ProjectRelease
 from app.models.requirements import Requirement, RequirementVersion
+from app.models.trial_quotas import trial_quotas
 from app.models.users import Project, ProjectInvitation, ProjectMember, Stakeholder, User
 from app.models.work_plan import WorkPlan, WorkTask, WorkTaskReview
 from app.models.workflow_records import ArchitectureTestResult, ChangeComment
@@ -50,4 +51,5 @@ __all__ = [
     "WorkPlan",
     "WorkTask",
     "WorkTaskReview",
+    "trial_quotas",
 ]

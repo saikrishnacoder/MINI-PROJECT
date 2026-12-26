@@ -58,8 +58,13 @@ jobs:
         run: |
           docker exec ${{ job.services.db.id }} psql -U tenor -c "CREATE ROLE tenor_ci LOGIN PASSWORD 'isolated'"
           docker exec ${{ job.services.db.id }} createdb -U tenor -O tenor_ci tenor_test
-      - run: alembic upgrade head
-      - run: alembic current --check-heads
+      - name: Migrate and verify the private schema
+        env:
+          DATABASE_SCHEMA: tenor
+        run: |
+          alembic upgrade head
+          alembic current --check-heads
+          alembic check
       - run: pytest
       - run: python ../eval/dataset.py
       - run: python -m unittest discover -s ../scripts -p 'test_*.py'
