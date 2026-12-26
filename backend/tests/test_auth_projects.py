@@ -125,8 +125,8 @@ def test_register_rejects_nul_in_name_and_weak_password() -> None:
         assert response.status_code == 422
 
 
-def test_project_title_is_trimmed_and_blank_titles_are_not_created(users) -> None:
-    headers = _auth(users["alice"]["token"])
+def test_project_title_is_trimmed_and_blank_titles_are_not_created() -> None:
+    _, headers = register()
     before = client.get("/api/v1/projects", headers=headers).json()
 
     blank = client.post("/api/v1/projects", json={"title": " \t\n "}, headers=headers)
