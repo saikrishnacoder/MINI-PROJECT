@@ -292,6 +292,7 @@ def test_release_is_validated_and_tied_to_error_diagnostics(monkeypatch, caplog)
 
 def test_report_receipt_matches_log_and_rejects_private_input(monkeypatch, caplog):
     monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "a" * 40)
+    monkeypatch.setattr(get_settings(), "environment", "production")
     payload = {"area": "projects", "category": "asset", "release": "b" * 40}
     path = "/api/v1/error-reports"
     with TestClient(create_app()) as client:
