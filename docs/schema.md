@@ -56,7 +56,8 @@ Intake creates pending suggestions and clarification records. A reviewer promote
 
 | Restored database | App selection and decision |
 |---|---|
-| Snapshot at `0033_account_activity` | Use a checkout whose Alembic head matches the snapshot for `scripts/recovery.py restore`. Keep writes disabled until readiness and the signed-in workflow pass. CI stabilization and Phase T02 both use this head. |
+| Snapshot at `0034_retire_empty_legacy` | Restore with the checkout at the cleanup head. If an older release needs the catalog at 0033, rehearse the downgrade on the isolated restore. It recreates the ten empty table definitions. |
+| Snapshot at `0033_account_activity` | Use a checkout whose Alembic head matches the snapshot for `scripts/recovery.py restore`. Keep writes disabled until readiness and the signed-in workflow pass. CI stabilization and the workflow contract use this head. For the cleanup release, first test the forward migration to `0034_retire_empty_legacy`. |
 | Snapshot at `0032_account_security` | Restore using the matching checkout. Upgrade the isolated target to `0033_account_activity` and test before promoting a build that reads activity. |
 | Rolling back an app on a schema at `0033_account_activity` | Select a previously tested build compatible with account security and the schema. Preserve the activity table. Builds before activity recording leave a gap in new history. |
 | Snapshot or app from before MFA support | Treat as incident recovery. Upgrade the restored copy before reopening application traffic and reconcile changes since capture. A build that predates the current second-factor checks cannot serve users enrolled in MFA. |
@@ -72,3 +73,13 @@ Run `scripts/benchmark_db.py --disposable` from a fresh migrated PostgreSQL data
 The direct SQLAlchemy pool allows up to `DATABASE_POOL_SIZE + DATABASE_POOL_OVERFLOW` connections per process. The defaults are five steady and ten overflow slots. Connection and pool acquisition have five-second limits by default. The Supabase transaction pooler on port 6543 uses `NullPool`. Supavisor owns its server pool and must be budgeted separately. For direct connections, multiply the configured per-process sum by peak worker count and account for other applications, maintenance and reserved connections. A snapshot of active sessions does not establish peak use.
 
 For backups, read the synthetic restore, capture and offsite copy verification outcomes separately in the [recovery workflow summary](../.github/workflows/recovery.yml). Confirm the timestamp of the latest verified copy from storage. Deploy-time readiness and a successful synthetic restore do not measure the age or completeness of production copies.
+
+
+## Empty legacy tables
+
+Revision `0034_retire_empty_legacy` removes the legacy tables below. Current architecture, impact, test and approval evidence lives in the versioned records in the diagram.
+
+- `acceptance_criteria`, `adrs`, `architecture_components`, `change_impacts`, `diagrams`
+- `estimate_scenarios`, `interfaces`, `risks`, `test_cases`, `trace_links`
+
+The migration locks the selected tables, checks them for rows and removes them in a single transaction. Its fixed drop order handles the internal references from interfaces to components. PostgreSQL blocks removal when a dependent object outside the set exists. If the five-second lock budget expires, inspect active transactions and retry during an approved migration window. The down migration restores the empty definitions. When a nonempty table blocks the upgrade, keep its data and review the migration scope.

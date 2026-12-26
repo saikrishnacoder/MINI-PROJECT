@@ -46,7 +46,7 @@ def seed(connection):
         SELECT projects.id, 'REQ-' || lpad(n::text, greatest(3, length(n::text)), '0'),
                'functional'
         FROM projects CROSS JOIN LATERAL generate_series(
-            1, CASE WHEN projects.id = :target THEN :count ELSE 250 END
+            1, CASE WHEN projects.id = :target THEN :count ELSE 50 END
         ) AS n
     """),
         {"target": target, "count": REQUIREMENTS},
@@ -80,6 +80,7 @@ def plan_nodes(node):
 
 def measure(connection):
     target = seed(connection)
+    connection.execute(text("SET LOCAL statement_timeout = '5s'"))
     timings = []
     queries = []
 
@@ -152,7 +153,7 @@ def main():
     engine = create_engine(url, connect_args={"connect_timeout": 5})
     try:
         with engine.connect() as connection, connection.begin() as transaction:
-            connection.execute(text("SET LOCAL statement_timeout = '15s'"))
+            connection.execute(text("SET LOCAL statement_timeout = '90s'"))
             connection.execute(text("SET LOCAL lock_timeout = '2s'"))
             report = measure(connection)
             transaction.rollback()
