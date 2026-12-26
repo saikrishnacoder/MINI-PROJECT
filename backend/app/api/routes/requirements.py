@@ -2,6 +2,7 @@
 
 import uuid
 from collections import defaultdict
+from itertools import islice
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
@@ -144,8 +145,9 @@ def checked_requirements(
 ) -> list[RequirementResponse]:
     if not items:
         return []
-    rules = evaluate_rules(active_rule_items(project_items))
-    version_ids = {item.version.id for item in items} & rules.version_scores.keys()
+    requested_ids = {item.version.id for item in items}
+    rules = evaluate_rules(active_rule_items(project_items), version_ids=requested_ids)
+    version_ids = rules.version_scores.keys()
     checks: dict[uuid.UUID, set[str]] = defaultdict(set)
     for finding in rules.findings:
         checks[finding.version_id].add(finding.type)
@@ -204,12 +206,13 @@ def page_requirements(
         ]
     else:
         items_after = items
-    matches = [
+    filtered = (
         item
         for item in items_after
         if (current_status is None or service.current_status(item) == current_status)
         and (priority is None or item.requirement.priority == priority)
-    ][: limit + 1]
+    )
+    matches = list(islice(filtered, limit + 1))
     return RequirementPage(
         items=checked_requirements(session, items, matches[:limit]),
         next_cursor=matches[limit - 1].requirement.id if len(matches) > limit else None,
