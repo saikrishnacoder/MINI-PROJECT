@@ -156,7 +156,12 @@ administrator to scope access appropriately. Never disable RLS to make a dump wo
 Avoid the transaction pooler on port 6543. Use a session endpoint if direct IPv6
 access is unavailable. Keep credentials out of Git, command arguments and job output.
 
-4. Dispatch **Database recovery** on main. Check both jobs and the UTC object key
+4. Dispatch **Database recovery** on main with **preflight_only** selected. This
+   checks that the storage settings are present and AWS accepts the credentials,
+   the encryption recipient is valid and the database account can read all
+   required tables at the expected revision.
+   It exports no rows and uploads nothing. After preflight passes, dispatch without
+   that option to capture a backup. Check both jobs and the UTC object key
    in the run summary. Capture tests the plaintext copy in isolation before encryption.
    The storage job downloads the ciphertext again for a byte comparison. Independently
    rehearse recovery with the escrowed key after setup, every key change and regularly

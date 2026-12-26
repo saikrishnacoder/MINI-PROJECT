@@ -11,9 +11,15 @@ DUMP = "tenor.dump"
 MANIFEST = "tenor.dump.sha256.json"
 
 
+def validate_recipient(recipient: str):
+    if not re.fullmatch(r"age1[a-z0-9]{58}", recipient):
+        raise ValueError("Use an age public recipient")
+
+
 def seal(directory: Path, destination: Path, recipient: str, *, env: dict):
-    if not re.fullmatch(r"age1[a-z0-9]{58}", recipient) or destination.suffix != ".age":
-        raise ValueError("Use an age public recipient and an .age destination")
+    validate_recipient(recipient)
+    if destination.suffix != ".age":
+        raise ValueError("Use an .age destination")
     with NamedTemporaryFile(dir=directory.parent) as bundle:
         with tarfile.open(fileobj=bundle, mode="w") as archive:
             for name in (DUMP, MANIFEST):

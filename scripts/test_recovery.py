@@ -53,7 +53,8 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
             backup_verify.main(["mark-restored", str(self.dump)])
         backup_verify.write_manifest(
-            self.manifest, {**self.data, "restore_check": {"result": "restored-and-queried"}}
+            self.manifest,
+            {**self.data, "restore_check": {"result": "restored-and-queried"}},
         )
         with patch("recovery.sandbox") as sandbox, self.assertRaises(recovery.Failure):
             recovery.restore(self.source, 24)
@@ -85,12 +86,23 @@ class RecoveryTests(unittest.TestCase):
         bundle = self.root / "broken.age"
         seal(self.source, bundle, recipient, env=env)
         result = subprocess.run(
-            [sys.executable, recovery.__file__, "restore", str(bundle), "--identity", str(key)],
+            [
+                sys.executable,
+                recovery.__file__,
+                "restore",
+                str(bundle),
+                "--identity",
+                str(key),
+            ],
             capture_output=True,
             text=True,
             check=False,
             timeout=120,
-            env={**os.environ, "PGHOST": "production.invalid", "PGHOSTADDR": "192.0.2.1"},
+            env={
+                **os.environ,
+                "PGHOST": "production.invalid",
+                "PGHOSTADDR": "192.0.2.1",
+            },
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("pg_restore failed", result.stderr)
@@ -143,6 +155,37 @@ class RecoveryTests(unittest.TestCase):
                 recovery.production_source()
         with patch.dict(os.environ, {"TENOR_BACKUP_DATABASE_URL": url}):
             self.assertEqual(recovery.production_source()["host"], "db.example.com")
+
+    def test_preflight_never_captures_rows(self):
+        recipient = "age1" + "a" * 58
+        url = "postgresql://backup:unused@db.example.com:5432/postgres?sslmode=verify-full"
+        with (
+            patch.dict(
+                os.environ,
+                {"TENOR_BACKUP_RECIPIENT": recipient, "TENOR_BACKUP_DATABASE_URL": url},
+            ),
+            patch.object(recovery.sys, "path", recovery.sys.path.copy()),
+            patch.object(recovery.os, "umask"),
+            patch.object(recovery, "run") as run,
+            patch.object(recovery, "preflight") as preflight,
+            patch.object(recovery, "capture") as capture,
+        ):
+            self.assertEqual(recovery.main(["preflight"]), 0)
+            run.assert_called_once_with("age", "-r", recipient, env=recovery.clean_env())
+            preflight.assert_called_once_with(recovery.production_source())
+            capture.assert_not_called()
+
+    def test_capture_rejects_bad_recipient_before_connecting(self):
+        with (
+            patch.dict(os.environ, {"TENOR_BACKUP_RECIPIENT": "age1invalid"}),
+            patch.object(recovery.sys, "path", recovery.sys.path.copy()),
+            patch.object(recovery.os, "umask"),
+            patch.object(recovery, "production_source") as source,
+            redirect_stderr(StringIO()) as error,
+        ):
+            self.assertEqual(recovery.main(["capture", str(self.root / "out.age")]), 1)
+            self.assertIn("valid public age recipient", error.getvalue())
+            source.assert_not_called()
 
     @unittest.skipUnless(shutil.which("age-keygen") and shutil.which("age"), "age not installed")
     def test_encrypted_roundtrip_wrong_key_and_overwrite_protection(self):
