@@ -8,7 +8,6 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
-    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -18,31 +17,6 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
-
-
-class Risk(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
-    """A project risk scored on probability and impact."""
-
-    __tablename__ = "risks"
-    __table_args__ = (
-        CheckConstraint("probability BETWEEN 1 AND 5", name="probability"),
-        CheckConstraint("impact BETWEEN 1 AND 5", name="impact"),
-        CheckConstraint(
-            "status IN ('open', 'mitigated', 'accepted', 'closed')",
-            name="status",
-        ),
-        Index("ix_risks_project_id", "project_id"),
-    )
-
-    project_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("projects.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    probability: Mapped[int] = mapped_column(SmallInteger, nullable=False)
-    impact: Mapped[int] = mapped_column(SmallInteger, nullable=False)
-    mitigation: Mapped[str | None] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="open")
 
 
 class ChangeRequest(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
@@ -139,24 +113,3 @@ class ChangeDecision(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     role: Mapped[str] = mapped_column(String(20), nullable=False)
     decision: Mapped[str] = mapped_column(String(20), nullable=False)
     note: Mapped[str | None] = mapped_column(Text)
-
-
-class ChangeImpact(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
-    """One affected entity found by walking the trace graph or suggested by AI."""
-
-    __tablename__ = "change_impacts"
-    __table_args__ = (
-        CheckConstraint("source IN ('graph', 'ai')", name="source"),
-        Index("ix_change_impacts_change_request_id", "change_request_id"),
-        Index("ix_change_impacts_entity", "entity_type", "entity_id"),
-    )
-
-    change_request_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("change_requests.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    entity_type: Mapped[str] = mapped_column(String(50), nullable=False)
-    entity_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
-    explanation: Mapped[str | None] = mapped_column(Text)
-    source: Mapped[str] = mapped_column(String(20), nullable=False, server_default="graph")

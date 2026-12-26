@@ -100,19 +100,3 @@ class RequirementVersion(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         ),
     )
     review_note: Mapped[str | None] = mapped_column(Text)
-
-
-class AcceptanceCriterion(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
-    """A pass/fail statement attached to one requirement version."""
-
-    __tablename__ = "acceptance_criteria"
-    __table_args__ = (
-        Index("ix_acceptance_criteria_requirement_version_id", "requirement_version_id"),
-    )
-
-    requirement_version_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("requirement_versions.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    criterion: Mapped[str] = mapped_column(Text, nullable=False)
