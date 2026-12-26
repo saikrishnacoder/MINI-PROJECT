@@ -197,11 +197,17 @@ checking public links. The scheduled monitor verifies that the live web and API
 agree on a valid release SHA, including while a new build awaits promotion or
 after a rollback.
 
-To require CI before promotion, use Vercel **Settings → Build and Deployment →
-Deployment Checks**. Select the GitHub jobs **backend** and **frontend** from
-**CI**, and **isolated-staging** from **Deployed smoke tests**. These jobs run on
-each push to `main`. The **public-links** job verifies the live site after
-promotion and must stay out of the required pre-promotion checks.
+The production Vercel build waits for **backend** and **frontend** from **CI**,
+and **isolated-staging** from **Deployed smoke tests**, on the exact push to
+`main`. It uses the public GitHub Actions API and no credentials. Missing or
+unavailable results can be retried for up to ten minutes. Failed workflows and
+missing or skipped required jobs block the deployment. Once the checks pass,
+Vercel builds and releases both services together. Local builds, preview builds,
+and GitHub Actions still use the ordinary build without waiting on Vercel.
+
+If the build is blocked, inspect the checks for that SHA and rerun failed checks
+before redeploying the same commit. The **public-links** job verifies the live
+site after deployment.
 
 ### Browser error reports
 
