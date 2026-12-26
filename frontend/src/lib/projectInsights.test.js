@@ -241,6 +241,18 @@ describe('report exports', () => {
     expect(totalLines[0]).toBe('\uFEFFProject,Gift Shop Modernisation')
   })
 
+  it('exports formula-like labels as text without changing numeric scores', () => {
+    const csv = reportToCsv({
+      ...report,
+      title: '  + after-hours support',
+      sections: [{ title: 'Notes', columns: ['Label'], rows: [['- delayed, review'], ['@ desk']] }],
+    })
+    expect(csv).toContain("Project,'  + after-hours support")
+    expect(csv).toContain(`"'- delayed, review"`)
+    expect(csv).toContain("'@ desk")
+    expect(csv).toContain(`Health score,${report.health.score}\r\n`)
+  })
+
   it('escapes HTML and produces a printable standalone document', () => {
     const html = reportToHtml(report)
     expect(html).toContain('<!doctype html>')

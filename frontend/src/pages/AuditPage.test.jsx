@@ -136,6 +136,50 @@ it('shows rule and AI findings, filters by origin and applies the displayed EARS
   expect(screen.queryByRole('button', { name: 'Apply EARS Rewrite' })).not.toBeInTheDocument()
 })
 
+it('refreshes project and readiness data when a finding is accepted without a rewrite', async () => {
+  let finding = ruleFinding
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url, options) => {
+      const { pathname } = new URL(url, 'http://localhost')
+      if (pathname.endsWith('/audit/summary')) return Response.json(summary)
+      if (pathname.endsWith('/findings')) return Response.json([finding])
+      if (pathname.endsWith('/finding-rule/decision') && options.method === 'POST') {
+        expect(JSON.parse(options.body)).toEqual({ decision: 'accept' })
+        finding = { ...ruleFinding, status: 'accepted' }
+        return Response.json({ finding, new_version: null })
+      }
+      throw new Error(`Unexpected request: ${url}`)
+    }),
+  )
+  const user = userEvent.setup()
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const dependentKeys = [
+    ['project', 'salon'],
+    ['baseline-candidate', 'salon'],
+    ['work-plan', 'salon', null],
+    ['requirements', 'salon', 'page', ''],
+  ]
+  dependentKeys.forEach((key) => client.setQueryData(key, {}))
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/projects/salon/audit']}>
+        <Routes>
+          <Route element={<Outlet context={{ role: 'editor', ai_enabled: false }} />}>
+            <Route path="/projects/:projectId/audit" element={<AuditPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  await user.click(await screen.findByRole('button', { name: /Review rule finding/i }))
+  await user.click(screen.getByRole('button', { name: 'Accept finding' }))
+  expect(await screen.findByText('Finding accepted.')).toBeInTheDocument()
+  await waitFor(() =>
+    dependentKeys.forEach((key) => expect(client.getQueryState(key)?.isInvalidated).toBe(true)),
+  )
+})
+
 it.each([50, 51])('paginates %i findings without an empty final page', async (count) => {
   const rows = Array.from({ length: count }, (_, i) => ({
     ...ruleFinding,

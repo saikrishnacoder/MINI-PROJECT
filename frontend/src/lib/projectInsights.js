@@ -605,7 +605,11 @@ export function buildProjectReport(project = {}, data = {}, { generatedAt = new 
 }
 
 function csvCell(value) {
-  const text = value === null || value === undefined ? '' : String(value)
+  let text = value === null || value === undefined ? '' : String(value)
+  // Keep user-supplied labels as text when a spreadsheet opens the CSV.
+  if (typeof value === 'string' && /^(?:[\t\r\n]|\s*[=+\-@＝＋－＠])/u.test(text)) {
+    text = "'" + text
+  }
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 

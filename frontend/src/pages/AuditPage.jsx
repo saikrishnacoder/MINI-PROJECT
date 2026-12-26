@@ -83,12 +83,12 @@ export default function AuditPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['audit-findings', projectId] }),
         queryClient.invalidateQueries({ queryKey: ['audit-summary', projectId] }),
+        queryClient.invalidateQueries({ queryKey: ['project', projectId] }),
+        queryClient.invalidateQueries({ queryKey: ['work-plan', projectId] }),
+        queryClient.invalidateQueries({ queryKey: ['baseline-candidate', projectId] }),
+        queryClient.invalidateQueries({ queryKey: ['requirements', projectId] }),
         ...(data.new_version
-          ? [
-              queryClient.invalidateQueries({ queryKey: ['requirements', projectId] }),
-              queryClient.invalidateQueries({ queryKey: ['requirement-versions', projectId] }),
-              queryClient.invalidateQueries({ queryKey: ['baseline-candidate', projectId] }),
-            ]
+          ? [queryClient.invalidateQueries({ queryKey: ['requirement-versions', projectId] })]
           : []),
       ])
     },
