@@ -1,7 +1,7 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 
-import { TenorBrand } from '../components/TenorBrand.jsx'
+import SiteFrame from '../components/SiteFrame.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { fundingCategories, fundingPath } from '../lib/fundingCategories.js'
 import { fundingGuide } from '../lib/fundingGuide.js'
@@ -28,29 +28,37 @@ export default function FundingPage() {
   const categories = selected ? [selected] : fundingCategories
 
   return (
-    <div className="studio">
-      <header className="studio-nav studio-wrap">
-        <TenorBrand />
-        <Button asChild size="small" variant="outline">
-          <Link to="/ideas">
-            <ArrowLeft size={15} aria-hidden="true" /> Startup ideas
-          </Link>
-        </Button>
-      </header>
+    <SiteFrame className="studio">
       <main
         className="studio-wrap idea-detail funding-guide"
         data-chooser={!selected}
         id="main-content"
         tabIndex={-1}
       >
-        <header className="idea-detail-heading">
-          <p className="project-idea-category">India funding guide</p>
-          <h1>Find funding for your startup</h1>
-          <p>
-            Pick a project category to see who might pay for the first pilot, what evidence to
-            bring, and where to check eligibility.
-          </p>
-        </header>
+        <div className="tenor-feature">
+          <header className="idea-detail-heading">
+            <p className="project-idea-category">India funding guide</p>
+            <h1>Find funding for your startup</h1>
+            <p>
+              Pick a project category to see who might pay for the first pilot, what evidence to
+              bring, and where to check eligibility.
+            </p>
+            <Button asChild>
+              <a href="#funding-categories">
+                Explore funding routes <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </Button>
+          </header>
+          <section className="tenor-feature-panel" aria-labelledby="funding-pilot-title">
+            <h2 id="funding-pilot-title">Prepare your first pilot</h2>
+            <ol>
+              {preparation.map(([title]) => (
+                <li key={title}>{title}</li>
+              ))}
+            </ol>
+            <a href="#funding-before">Read the application checklist</a>
+          </section>
+        </div>
         <nav
           className="idea-library-filters funding-guide-tabs"
           id="funding-categories"
@@ -159,7 +167,7 @@ export default function FundingPage() {
           </ul>
         </section>
       </main>
-    </div>
+    </SiteFrame>
   )
 }
 

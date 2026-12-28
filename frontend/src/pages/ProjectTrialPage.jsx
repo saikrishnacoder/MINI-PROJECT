@@ -10,7 +10,7 @@ import ManualRequirementTree from '../components/ManualRequirementTree.jsx'
 import ProjectStartStepper from '../components/ProjectStartStepper.jsx'
 import TrialDesignEditor from '../components/TrialDesignEditor.jsx'
 import TrialDesignViews from '../components/TrialDesignViews.jsx'
-import { TenorBrand } from '../components/TenorBrand.jsx'
+import SiteFrame from '../components/SiteFrame.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { trackEvent } from '../lib/analytics.js'
 import { changeSetupSearch } from '../lib/changeSetup.js'
@@ -54,15 +54,14 @@ function SampleProject() {
   const design = designTrial({ title: idea.title, brief: sampleWorkflow.join('\n') })
 
   return (
-    <div className="studio">
-      <header className="studio-nav studio-wrap">
-        <TenorBrand />
-        <Link to={projectStartPath}>Write your own brief</Link>
-      </header>
+    <SiteFrame className="studio">
       <main className="project-start project-trial studio-wrap" id="main-content" tabIndex={-1}>
         <section className="project-start-intro" aria-labelledby="sample-title">
           <h1 id="sample-title">{idea.title}</h1>
           <p>{idea.problem}</p>
+          <Link className="tenor-back-link" to={projectStartPath}>
+            Write your own brief <ArrowRight size={15} aria-hidden="true" />
+          </Link>
           <section className="project-trial-brief" aria-label="Sample workflow">
             <h2>Proposed workflow</h2>
             <ol className="workspace-list">
@@ -74,7 +73,7 @@ function SampleProject() {
         </section>
         <TrialDesignViews design={design} />
       </main>
-    </div>
+    </SiteFrame>
   )
 }
 
@@ -191,20 +190,15 @@ function ProjectTrial() {
   }
 
   return (
-    <div className="studio">
-      <header className="studio-nav studio-wrap">
-        <TenorBrand />
-        <Button asChild variant="outline" size="small">
-          <Link to={projectStartPath}>
-            <ArrowLeft size={15} aria-hidden="true" /> Edit brief
-          </Link>
-        </Button>
-      </header>
+    <SiteFrame className="studio">
       <main
         className={`project-start project-trial studio-wrap${manualRequirements ? ' project-trial--manual' : ''}`}
         id="main-content"
         tabIndex={-1}
       >
+        <Link className="tenor-back-link" to={projectStartPath}>
+          <ArrowLeft size={15} aria-hidden="true" /> Edit brief
+        </Link>
         <ProjectStartStepper
           step={editingDesign ? 'Draft' : 'Save'}
           state={editingDesign ? 'editing' : saveState}
@@ -316,6 +310,6 @@ function ProjectTrial() {
           </Button>
         </form>
       </main>
-    </div>
+    </SiteFrame>
   )
 }

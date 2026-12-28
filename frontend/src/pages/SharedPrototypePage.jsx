@@ -6,7 +6,7 @@ import { api } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
 import { PrototypeIssueForm } from '../components/PrototypeIssues.jsx'
 import PrototypePlayer from '../components/PrototypePlayer.jsx'
-import { TenorBrand } from '../components/TenorBrand.jsx'
+import SiteFrame from '../components/SiteFrame.jsx'
 import '../styles/prototype.css'
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -88,9 +88,8 @@ function SharedFlow({ token }) {
 export default function SharedPrototypePage() {
   const token = useLocation().hash.slice(1)
   return (
-    <div className="shared-prototype-page">
-      <main id="main-content" className="section-stack" tabIndex={-1}>
-        <TenorBrand />
+    <SiteFrame>
+      <main id="main-content" className="section-stack shared-prototype-page" tabIndex={-1}>
         <PageHeader
           title="Shared prototype"
           description="Try the flow and leave feedback on the screen you’re testing."
@@ -101,6 +100,6 @@ export default function SharedPrototypePage() {
           <p role="alert">Open a complete prototype link from the project team.</p>
         )}
       </main>
-    </div>
+    </SiteFrame>
   )
 }

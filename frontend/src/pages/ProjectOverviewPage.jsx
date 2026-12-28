@@ -74,6 +74,31 @@ export default function ProjectOverviewPage() {
   return (
     <div className="section-stack">
       <PageHeader title="Overview" description="From your project brief to a reviewed change." />
+      <section className="panel stack project-next-action" aria-labelledby="project-next-action">
+        <h2 id="project-next-action">Next action</h2>
+        <p>{description}</p>
+        <div className="form-actions">
+          {destination ? (
+            <Link className="button button--primary project-next-button" to={destination}>
+              {action}
+            </Link>
+          ) : (
+            <button
+              className="button button--primary project-next-button"
+              type="button"
+              disabled={requirements.isPending}
+              onClick={() => draftRequirements(changeSetupSearch())}
+            >
+              {requirements.isPending ? 'Drafting requirements…' : action}
+            </button>
+          )}
+        </div>
+        {requirements.isError && (
+          <p className="field-error" role="alert">
+            {requirements.error.message}
+          </p>
+        )}
+      </section>
       <MetricGrid
         label="Project at a glance"
         items={[
@@ -101,31 +126,6 @@ export default function ProjectOverviewPage() {
           },
         ]}
       />
-      <section className="panel stack" aria-labelledby="project-next-action">
-        <h2 id="project-next-action">Next action</h2>
-        <p>{description}</p>
-        <div className="form-actions">
-          {destination ? (
-            <Link className="button button--primary" to={destination}>
-              {action}
-            </Link>
-          ) : (
-            <button
-              className="button button--primary"
-              type="button"
-              disabled={requirements.isPending}
-              onClick={() => draftRequirements(changeSetupSearch())}
-            >
-              {requirements.isPending ? 'Drafting requirements…' : action}
-            </button>
-          )}
-        </div>
-        {requirements.isError && (
-          <p className="field-error" role="alert">
-            {requirements.error.message}
-          </p>
-        )}
-      </section>
       <OnboardingChecklist project={project} />
       <RecommendationsPanel project={project} />
       {project.role === 'developer' ? (

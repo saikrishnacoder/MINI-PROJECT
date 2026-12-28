@@ -1,10 +1,8 @@
 import {
   Accessibility,
-  ArrowUpRight,
   Bookmark,
   ChevronDown,
   List,
-  Menu,
   Search,
   SlidersHorizontal,
   X,
@@ -34,10 +32,8 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
-import { TenorBrand } from '../components/TenorBrand.jsx'
-import { useSessionEmail } from '../hooks/useSession.js'
-import { fundingCategories, fundingCategoryFor, fundingPath } from '../lib/fundingCategories.js'
-import { projectStartPath } from '../lib/projectStart.js'
+import SiteFrame from '../components/SiteFrame.jsx'
+import { fundingCategories, fundingCategoryFor } from '../lib/fundingCategories.js'
 import { startupIdeas } from '../lib/startupIdeas.js'
 import '../styles/idea-library.css'
 
@@ -89,52 +85,6 @@ function loadSaved() {
   } catch {
     return []
   }
-}
-
-function LibraryNavigation() {
-  const email = useSessionEmail()
-  const [open, setOpen] = useState(false)
-  const menu = useRef(null)
-  return (
-    <header className="ideas-nav">
-      <TenorBrand />
-      <nav
-        aria-label="Main navigation"
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && open) {
-            setOpen(false)
-            menu.current?.focus()
-          }
-        }}
-      >
-        <button
-          type="button"
-          className="ideas-menu"
-          ref={menu}
-          aria-label="Menu"
-          aria-expanded={open}
-          aria-controls="ideas-links"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <X /> : <Menu />}
-        </button>
-        <div id="ideas-links" data-open={open}>
-          <Link to="/product">Product</Link>
-          <Link to="/ideas" aria-current="page" onClick={() => setOpen(false)}>
-            Startup ideas
-          </Link>
-          <Link to={fundingPath()}>Funding guide</Link>
-          <Link to={email ? '/projects' : '/login'}>{email ? 'My projects' : 'Sign in'}</Link>
-        </div>
-        <Link className="ideas-start" to={projectStartPath}>
-          Start a project <ArrowUpRight size={17} aria-hidden="true" />
-        </Link>
-      </nav>
-    </header>
-  )
 }
 
 function LibraryHero({ search, onSearch, input }) {
@@ -370,8 +320,7 @@ export default function IdeaLibraryPage() {
   const emptyCollection = showSaved && !saved.length
 
   return (
-    <div className="ideas-page">
-      <LibraryNavigation />
+    <SiteFrame className="ideas-page">
       <main id="main-content" tabIndex={-1}>
         <LibraryHero input={searchInput} search={search} onSearch={(value) => filter('q', value)} />
         <div className="ideas-toolbar">
@@ -496,6 +445,6 @@ export default function IdeaLibraryPage() {
           </ul>
         </details>
       </main>
-    </div>
+    </SiteFrame>
   )
 }

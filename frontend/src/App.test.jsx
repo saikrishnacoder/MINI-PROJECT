@@ -392,7 +392,7 @@ describe('App', () => {
     )
 
     await user.click(screen.getByRole('link', { name: 'Try the waitlist workflow' }))
-    await user.click(screen.getByRole('button', { name: 'Clickable workflow' }))
+    await user.click(await screen.findByRole('button', { name: 'Clickable workflow' }))
     await user.type(screen.getByLabelText('Request details'), 'Tuesday afternoon')
     await user.click(screen.getByRole('button', { name: 'Submit request' }))
     expect(screen.getByRole('status')).toHaveTextContent('Request saved')
