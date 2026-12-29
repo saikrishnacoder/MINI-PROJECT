@@ -286,6 +286,11 @@ function WorkflowPanel({
               <Box size={16} aria-hidden="true" /> 3D view
             </button>
           )}
+          {shortened && !showRehearsalControls && (
+            <button className="sample-replay" type="button" onClick={() => select(hold)}>
+              <RotateCcw size={15} aria-hidden="true" /> Replay ripple
+            </button>
+          )}
           {use3D && !rehearse && (
             <button type="button" onClick={() => setPlaying(!playing)}>
               {playing ? (
@@ -472,12 +477,7 @@ export default function SampleMapExplorer({
   }
 
   return (
-    <section
-      className="sample-explorer"
-      id={rehearsal ? 'waitlist-rehearsal' : undefined}
-      tabIndex={rehearsal ? -1 : undefined}
-      aria-label="Sample architecture map"
-    >
+    <section className="sample-explorer" aria-label="Sample architecture map">
       <div className="sample-tabs" role="tablist" aria-label="Sample workflows">
         {sampleWorkflows.map(({ slug, tab }, position) => (
           <button

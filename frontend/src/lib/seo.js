@@ -17,13 +17,13 @@ export const publicPages = {
     image: mapImage,
     title: 'Requirements Management and Traceability | Tenor',
     description:
-      'See how Tenor connects requirements, acceptance criteria, architecture, and tests so teams can review the impact of proposed changes.',
+      'Tour Tenor’s requirements, approved baselines, and change reviews. See which components and tests a proposed change affects before your team approves it.',
   },
   '/demo': {
     image: mapImage,
     title: 'Interactive Change Impact Demo | Tenor',
     description:
-      'Shorten a sample waitlist hold from 30 to 15 minutes and trace the impact on software components and tests in a 3D map. No signup needed.',
+      'Shorten a sample waitlist hold from 30 to 15 minutes, check the expiry rule, review affected components and tests, and approve a sample baseline.',
   },
   '/ideas': {
     title: 'Startup Ideas with Workflows and Pilot Plans | Tenor',

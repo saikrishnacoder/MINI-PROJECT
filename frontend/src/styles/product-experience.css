@@ -974,3 +974,17 @@
     width: 100%;
   }
 }
+
+.experience-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.49fr);
+  grid-template-rows: min-content min-content auto;
+  column-gap: 0.75rem;
+  padding: clamp(0.75rem, 2.3vw, 1.3rem);
+}
+
+@media (max-width: 899px) {
+  .experience-map-layout {
+    display: block;
+  }
+}

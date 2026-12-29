@@ -298,36 +298,54 @@ describe('App', () => {
     expect(name).toHaveFocus()
   })
 
-  it('rehearses the shorter waitlist hold and opens the affected test without replacing the trace', async () => {
+  it('rehearses the shorter hold and traces affected tests in the optional map', async () => {
     const user = userEvent.setup()
     renderApp(['/demo'])
-    const panel = within(await screen.findByRole('tabpanel', { name: 'Waitlist' }))
-    const approved = panel.getByRole('radio', { name: /30 minutes/ })
-    const proposed = panel.getByRole('radio', { name: /15 minutes/ })
+    const rehearsal = within(
+      await screen.findByRole('region', { name: 'Change the waitlist hold' }),
+    )
+    const approved = rehearsal.getByRole('radio', { name: /30 minutes/ })
+    const proposed = rehearsal.getByRole('radio', { name: /15 minutes/ })
+    const impact = within(screen.getByRole('region', { name: 'Change impact' }))
     expect(approved).toBeChecked()
-    expect(panel.getByText('Choose 15 minutes to see the impact.')).toBeVisible()
-    expect(panel.queryByText('0 components, 0 tests')).not.toBeInTheDocument()
-    expect(panel.queryByRole('button', { name: 'Release expired offer' })).not.toBeInTheDocument()
+    expect(rehearsal.getByRole('status')).toHaveTextContent('Choose 15 minutes to see the impact.')
+    expect(impact.queryByText('Release expired offer')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tabpanel', { name: 'Waitlist' })).not.toBeInTheDocument()
 
     await user.click(proposed)
     expect(proposed).toBeChecked()
-    expect(panel.getByText('3 components, 2 tests')).toBeVisible()
-    expect(panel.getByText(/customers have 15 minutes to confirm/i)).toBeVisible()
+    expect(rehearsal.getByRole('status')).toHaveTextContent('Review 3 components and 2 tests.')
+    const clock = impact.getByRole('slider', { name: 'Time since the offer' })
+    expect(clock).toHaveAttribute('aria-valuetext', expect.stringMatching(/^14:59.*still hold/))
+    await user.click(impact.getByRole('button', { name: '15:00 · At expiry' }))
+    expect(clock).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/^15:00.*releases the slot/),
+    )
+    await user.click(impact.getByText('Review release expired offer checks'))
+    expect(impact.getByText('At 14:59')).toBeVisible()
+    expect(impact.getByText('At 15:00')).toBeVisible()
+
+    await user.click(screen.getByText('Explore the dependency map'))
+    const panel = within(await screen.findByRole('tabpanel', { name: 'Waitlist' }))
     const expiry = panel.getByRole('button', { name: 'Release expired offer' })
     await user.click(expiry)
     expect(expiry).toHaveAttribute('aria-expanded', 'true')
-    expect(panel.getByText('At 14:59')).toBeVisible()
     expect(panel.getByText('At 15:00')).toBeVisible()
     expect(panel.getByRole('button', { name: 'Confirm an offered slot' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-
     await user.click(panel.getByRole('button', { name: 'Replay ripple' }))
     expect(expiry).toHaveAttribute('aria-expanded', 'false')
+
     await user.click(approved)
+    expect(impact.queryByRole('slider')).not.toBeInTheDocument()
     expect(panel.getByText(/customers have 30 minutes to confirm/i)).toBeVisible()
     expect(panel.queryByRole('button', { name: 'Release expired offer' })).not.toBeInTheDocument()
+
+    await user.click(impact.getByRole('button', { name: 'Preview the 15-minute change' }))
+    expect(impact.getByRole('button', { name: 'Approve sample change' })).toHaveFocus()
   })
 
   it('keeps the rehearsal visible and collapses the example records on phones', async () => {
@@ -338,6 +356,7 @@ describe('App', () => {
       removeEventListener: vi.fn(),
     }))
     const app = renderApp(['/demo'])
+    await user.click(await screen.findByText('Explore the dependency map'))
     expect(await screen.findByRole('button', { name: 'List view' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -365,7 +384,8 @@ describe('App', () => {
     await user.click(screen.getByRole('radio', { name: /15 minutes/ }))
     await user.click(screen.getByRole('link', { name: 'Review and approve the sample change' }))
     expect(await screen.findByRole('radio', { name: /15 minutes/ })).toBeChecked()
-    expect(screen.getByRole('region', { name: 'Cancellation and waitlist manager' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Change the waitlist hold' })).toBeVisible()
+    await user.click(screen.getByText('Sample requirements and baseline'))
     const requirements = screen.getByRole('region', { name: 'Requirements' })
     expect(requirements).toHaveTextContent('REQ-001 · v1')
     expect(requirements).toHaveTextContent('REQ-002 · v1')
@@ -397,7 +417,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Submit request' }))
     expect(screen.getByRole('status')).toHaveTextContent('Request saved')
     await user.click(screen.getByRole('link', { name: 'Write your own brief' }))
-    expect(screen.getByLabelText('Project name')).toHaveValue('Existing project')
+    expect(await screen.findByLabelText('Project name')).toHaveValue('Existing project')
     expect(fetchApi).not.toHaveBeenCalled()
   })
 
@@ -1022,8 +1042,10 @@ describe('App', () => {
   })
 
   it('keeps the sample public and requires sign-in for personal maps', async () => {
+    const user = userEvent.setup()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
     renderApp(['/product#homepage-map'])
+    await user.click(await screen.findByText('Explore a sample dependency map'))
     expect(await screen.findByRole('tab', { name: 'Waitlist' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
       'aria-pressed',
@@ -1050,6 +1072,7 @@ describe('App', () => {
       removeEventListener: vi.fn(),
     }))
     renderApp(['/product'])
+    await user.click(await screen.findByText('Explore a sample dependency map'))
     const toggle = await screen.findByRole('button', { name: 'List view' })
     expect(toggle).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('list', { name: 'Components and tests' })).toBeVisible()

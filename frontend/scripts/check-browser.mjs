@@ -131,6 +131,42 @@ try {
   await page.getByRole('button', { name: 'Dark theme', pressed: true }).waitFor()
   await button('System theme').click()
 
+  await page.goto('/demo', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'Change a rule. Follow the impact.' }).waitFor()
+  assert.equal(await page.getByRole('tabpanel').count(), 0)
+  await page.getByRole('radio', { name: '15 minutes Proposed' }).click()
+  await page.waitForURL(origin + '/demo?hold=15')
+  await page.getByRole('link', { name: 'Open the change review' }).click()
+  await page.locator('#demo-impact:focus').waitFor()
+  await button('15:00 · At expiry').click()
+  await page.getByText('Review release expired offer checks', { exact: true }).click()
+  await page.getByText('At 15:00', { exact: true }).waitFor()
+  await checkPage('Mobile demo change review')
+  await button('Approve sample change').click()
+  await page.getByRole('status').filter({ hasText: 'BL-02 seals REQ-003 v2' }).waitFor()
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.getByText('Explore the dependency map', { exact: true }).click()
+  await page.getByRole('tabpanel', { name: 'Waitlist' }).waitFor()
+  assert.equal(await page.locator('.sample-scene').count(), 0)
+  await checkPage('Desktop demo and optional dependency explorer')
+  await page.setViewportSize({ width: 390, height: 844 })
+
+  await page.goto('/product', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('heading', { name: 'Keep scope clear as work changes.' }).waitFor()
+  const productPreview = page.getByRole('region', { name: 'Inside a Tenor project' })
+  await productPreview.getByRole('button', { name: 'Baseline', exact: true }).press('Enter')
+  await productPreview.getByRole('heading', { name: 'BL-01 · First release scope' }).waitFor()
+  await productPreview.getByRole('button', { name: 'Change review', exact: true }).click()
+  await productPreview.getByText('2 tests to rerun', { exact: true }).waitFor()
+  assert.equal(
+    await productPreview
+      .getByRole('link', { name: 'Open the interactive demo' })
+      .getAttribute('href'),
+    '/demo?hold=15#impact',
+  )
+  await page.getByRole('link', { name: 'Sign in to edit your map' }).waitFor()
+  await checkPage('Mobile product preview')
+
   await page.goto('/ideas')
   const search = page.getByRole('searchbox', { name: 'Search ideas' })
   await search.waitFor()
