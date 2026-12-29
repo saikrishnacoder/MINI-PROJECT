@@ -987,10 +987,9 @@ describe('App', () => {
     expect(
       screen.queryByRole('heading', { name: 'Software & AI', level: 2 }),
     ).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /official details for BIRAC/i })).toHaveAttribute(
-      'href',
-      'https://birac.nic.in/big.php',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Official details for BIRAC Biotechnology Ignition Grant' }),
+    ).toHaveAttribute('href', 'https://birac.nic.in/big.php')
 
     await user.click(screen.getByRole('link', { name: 'Browse ideas' }))
     expect(await screen.findByLabelText('Project category')).toHaveValue('health')

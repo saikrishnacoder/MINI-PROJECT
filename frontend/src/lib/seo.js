@@ -33,7 +33,7 @@ export const publicPages = {
   '/funding': {
     title: 'Startup Funding in India: Grants, Loans & Pilots | Tenor',
     description:
-      'Compare Indian startup grants, loans, investment and paid pilots. See funding limits, eligibility, application steps and official sources by sector.',
+      'Filter Indian startup grants, loans, equity, and cloud credits by sector. Compare funding limits and eligibility, then open official application links.',
   },
   '/privacy': {
     title: 'Privacy | Tenor',
