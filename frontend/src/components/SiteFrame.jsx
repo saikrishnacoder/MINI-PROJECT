@@ -12,11 +12,20 @@ export default function SiteFrame({ className = '', children, accountSignedIn = 
       <footer className="tenor-site-footer">
         <TenorBrand className="home-brand" label="Tenor homepage" />
         <nav aria-label="Footer">
-          <Link to="/product">Product</Link>
-          <Link to="/demo">Interactive demo</Link>
-          <Link to="/ideas">Startup ideas</Link>
-          <Link to="/funding">Funding</Link>
-          <Link to="/privacy">Privacy policy</Link>
+          <div className="site-footer-group">
+            <p>Explore Tenor</p>
+            <Link to="/product">Product</Link>
+            <Link to="/demo">Interactive demo</Link>
+          </div>
+          <div className="site-footer-group">
+            <p>Plan a project</p>
+            <Link to="/ideas">Startup ideas</Link>
+            <Link to="/funding">Funding</Link>
+          </div>
+          <div className="site-footer-group">
+            <p>Account and data</p>
+            <Link to="/privacy">Privacy policy</Link>
+          </div>
         </nav>
       </footer>
     </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useMatch, useParams, useSearchParams } from 'react-router-dom'
+import { ClipboardList } from 'lucide-react'
 
 import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
@@ -91,8 +92,13 @@ export default function ProjectLayout() {
 
             {!hasInspector && (
               <aside aria-label="Project facts">
-                <div className="panel">
-                  <h2 className="panel-title">Project facts</h2>
+                <section className="panel project-facts-card" aria-labelledby="project-facts-title">
+                  <header>
+                    <ClipboardList size={19} aria-hidden="true" />
+                    <h2 className="panel-title" id="project-facts-title">
+                      Project facts
+                    </h2>
+                  </header>
                   <dl className="facts">
                     {project.workflow_stage && (
                       <div className="fact">
@@ -137,7 +143,7 @@ export default function ProjectLayout() {
                       </dd>
                     </div>
                   </dl>
-                </div>
+                </section>
               </aside>
             )}
           </div>

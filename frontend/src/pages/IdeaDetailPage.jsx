@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Gauge, MapPin, Users, Wallet } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
 import SiteFrame from '../components/SiteFrame.jsx'
@@ -45,29 +45,49 @@ export default function IdeaDetailPage() {
           </header>
           <section className="tenor-feature-panel" aria-labelledby="idea-workflow">
             <h2 id="idea-workflow">First workflow</h2>
-            <ol>
+            <ol className="idea-workflow-list">
               {idea.workflow.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
           </section>
         </div>
+        <nav className="idea-evaluation-links" aria-label="Evaluate this idea">
+          <a href="#idea-pilot">Pilot plan</a>
+          <a href="#idea-measure">Success measures</a>
+          {funding && <a href="#idea-funding-title">Funding routes</a>}
+        </nav>
         <div className="idea-detail-content">
           <section className="idea-detail-panel" aria-labelledby="idea-audience">
+            <span className="detail-icon">
+              <Users size={21} aria-hidden="true" />
+            </span>
             <h2 id="idea-audience">Who it serves</h2>
             <p>{idea.audience}</p>
           </section>
           <section className="idea-detail-panel" aria-labelledby="idea-pilot">
+            <span className="detail-icon">
+              <MapPin size={21} aria-hidden="true" />
+            </span>
             <h2 id="idea-pilot">First pilot</h2>
             <p>{idea.pilot}</p>
           </section>
           <section className="idea-detail-panel" aria-labelledby="idea-measure">
+            <span className="detail-icon">
+              <Gauge size={21} aria-hidden="true" />
+            </span>
             <h2 id="idea-measure">What to measure</h2>
             <p>{idea.measure}</p>
           </section>
         </div>
         {funding && (
-          <section className="idea-detail-panel idea-funding" aria-labelledby="idea-funding-title">
+          <section
+            className="idea-detail-panel idea-funding idea-funding-feature"
+            aria-labelledby="idea-funding-title"
+          >
+            <span className="detail-icon">
+              <Wallet size={22} aria-hidden="true" />
+            </span>
             <h2 id="idea-funding-title">Funding the first pilot</h2>
             {idea.businessModel && (
               <div>

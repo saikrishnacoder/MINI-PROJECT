@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useLocation } from 'react-router-dom'
+import { Play, MessageSquare } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
 
 import { api } from '../api/client.js'
 import PageHeader from '../components/PageHeader.jsx'
+import PageState from '../components/PageState.jsx'
 import { PrototypeIssueForm } from '../components/PrototypeIssues.jsx'
 import PrototypePlayer from '../components/PrototypePlayer.jsx'
 import SiteFrame from '../components/SiteFrame.jsx'
@@ -34,17 +36,25 @@ function SharedFlow({ token }) {
     if (screen) feedbackPanel.current?.focus()
   }, [screen])
 
-  if (preview.isPending) return <p role="status">Opening shared prototype…</p>
+  if (preview.isPending) {
+    return (
+      <div role="status">
+        <PageState
+          title="Opening shared prototype…"
+          message="Loading the screens shared by the project team."
+        />
+      </div>
+    )
+  }
   if (preview.isError) {
     return (
-      <p role="alert">
-        {preview.error.message}{' '}
+      <PageState title="Prototype unavailable" message={preview.error.message} error>
         {preview.error.status !== 404 && (
           <button type="button" className="button" onClick={() => preview.refetch()}>
             Retry
           </button>
         )}
-      </p>
+      </PageState>
     )
   }
 
@@ -90,14 +100,37 @@ export default function SharedPrototypePage() {
   return (
     <SiteFrame>
       <main id="main-content" className="section-stack shared-prototype-page" tabIndex={-1}>
-        <PageHeader
-          title="Shared prototype"
-          description="Try the flow and leave feedback on the screen you’re testing."
-        />
+        <div className="shared-prototype-header">
+          <PageHeader
+            title="Shared prototype"
+            description="Try the flow and leave feedback on the screen you’re testing."
+          />
+          <ul
+            className="detail-dark-panel shared-prototype-guide"
+            aria-label="How to review"
+            role="list"
+          >
+            <li>
+              <Play size={18} aria-hidden="true" /> Follow the actions on each screen
+            </li>
+            <li>
+              <MessageSquare size={18} aria-hidden="true" /> Report feedback from the screen it
+              affects
+            </li>
+          </ul>
+        </div>
         {uuid.test(token) ? (
           <SharedFlow key={token} token={token} />
         ) : (
-          <p role="alert">Open a complete prototype link from the project team.</p>
+          <PageState
+            title="A full prototype link is required"
+            message="Open a complete prototype link from the project team."
+            error
+          >
+            <Link className="button" to="/demo">
+              Try the public demo
+            </Link>
+          </PageState>
         )}
       </main>
     </SiteFrame>

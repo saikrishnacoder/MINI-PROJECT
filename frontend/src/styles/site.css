@@ -201,11 +201,6 @@
   background: transparent;
 }
 
-.tenor-site.auth-experience .auth-shell[data-preview='false'] {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 32rem;
-}
-
 .tenor-site .auth-inner {
   max-width: none;
   padding: clamp(1.3rem, 4vw, 2.75rem);
@@ -256,11 +251,6 @@
   font: 550 clamp(1.75rem, 3.7vw, 3rem)/1.03 var(--tenor-display);
   letter-spacing: -0.035em;
   text-wrap: balance;
-}
-
-.auth-preview-copy p {
-  margin-block: 0.8rem 1rem;
-  color: #c6baaa;
 }
 
 .auth-preview-copy a {
@@ -338,5 +328,269 @@
 
   .auth-preview img {
     height: clamp(12rem, 58vw, 19rem);
+  }
+}
+
+.tenor-site-footer {
+  align-items: start;
+  padding-block: clamp(1.3rem, 4vw, 2.6rem) 2rem;
+}
+
+.site-footer-group {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.site-footer-group p {
+  color: var(--home-ink);
+  font-weight: 740;
+}
+
+.tenor-site-footer nav {
+  column-gap: clamp(1.1rem, 4.8vw, 4rem);
+  row-gap: 1.15rem;
+}
+
+.auth-preview-steps,
+.shared-prototype-guide {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-preview-steps {
+  margin-block: 0.9rem 1.15rem;
+}
+
+.auth-preview-steps li,
+.shared-prototype-guide li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  color: #e1d3bf;
+}
+
+.auth-preview-steps svg,
+.shared-prototype-guide svg,
+.privacy-action > svg {
+  flex: none;
+  color: #f4cd7c;
+}
+
+.auth-preview[data-variant='join'] {
+  grid-template-rows: 1fr;
+  background:
+    radial-gradient(ellipse at 100% 0%, #ad79333c, transparent 78%),
+    linear-gradient(#eeca8314 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, #eeca8314 1px, transparent 1px) 0 0 / 28px 28px,
+    #15110d;
+}
+
+.auth-preview[data-variant='join'] .auth-preview-copy {
+  align-content: center;
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+}
+
+.detail-icon {
+  display: inline-grid;
+  width: 2.65rem;
+  height: 2.65rem;
+  place-items: center;
+  margin-block-end: 0.45rem;
+  border: 1px solid var(--home-line);
+  border-radius: 0.7rem;
+  background: var(--home-gold-soft);
+  color: var(--home-gold-bright);
+}
+
+.tenor-site .idea-detail :is(h2[id], section[id]) {
+  scroll-margin-top: calc(var(--experience-header-height) + 1rem);
+}
+
+.idea-evaluation-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 0.9rem;
+}
+
+.idea-evaluation-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 0.7rem;
+  border: 1px solid var(--home-line);
+  border-radius: 0.6rem;
+  background: var(--home-panel-solid);
+  color: var(--home-ink);
+  font-weight: 680;
+}
+
+.idea-evaluation-links a:hover {
+  border-color: var(--home-gold-bright);
+  color: var(--home-gold-bright);
+}
+
+.idea-workflow-list li {
+  padding-block-end: 0.6rem;
+  border-bottom: 1px solid #c2a06644;
+}
+
+.idea-workflow-list li:last-child {
+  padding-block-end: 0;
+  border: 0;
+}
+
+.tenor-site .idea-funding-feature {
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--home-gold-soft), transparent 78%),
+    var(--home-panel-solid);
+}
+
+.ideas-hero .ideas-funding-link {
+  display: inline-flex;
+  grid-column: 1;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--home-gold-bright);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.19em;
+}
+
+.privacy-hero,
+.trial-intro,
+.shared-prototype-header,
+.error-screen-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: clamp(1.05rem, 4vw, 2.8rem);
+}
+
+.privacy-action,
+.shared-prototype-guide,
+.tenor-site .trial-intro .project-trial-brief {
+  padding: clamp(1rem, 3vw, 1.65rem);
+}
+
+.tenor-site .privacy-page .privacy-action h2,
+.tenor-site .privacy-page .privacy-topic h2 {
+  margin: 0;
+  font: 565 clamp(1.45rem, 2.5vw, 2rem) / 1.1 var(--tenor-display);
+  letter-spacing: -0.025em;
+}
+
+.tenor-site .privacy-page .privacy-action p,
+.tenor-site .trial-intro .project-trial-brief p {
+  color: #e1d3bf;
+}
+
+.tenor-site.studio .privacy-page .privacy-action a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.45rem;
+  margin-block-start: 0.5rem;
+  color: #f4cd7c;
+}
+
+.privacy-topics {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.privacy-topic {
+  padding: clamp(1rem, 3vw, 1.55rem);
+  border: 1px solid var(--home-line);
+  border-radius: 0.85rem;
+  background: var(--home-panel-solid);
+}
+
+@media (min-width: 761px) {
+  .privacy-index {
+    position: sticky;
+    top: calc(var(--experience-header-height) + 1.25rem);
+  }
+}
+
+.tenor-site .trial-intro .project-trial-brief {
+  margin-top: 0;
+  border-color: #c2a06662;
+  background:
+    radial-gradient(ellipse at 100% 0%, #ad793346, transparent 74%),
+    linear-gradient(#f3cd8110 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, #f3cd8110 1px, transparent 1px) 0 0 / 28px 28px,
+    #15110d;
+}
+
+.trial-intro .project-trial-checks {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+.trial-intro div .tenor-back-link {
+  margin-top: 0.55rem;
+}
+
+.brief-example {
+  width: fit-content;
+  max-width: 39ch;
+  margin-block-start: 0.8rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--home-line);
+  border-radius: 0.68rem;
+  background: var(--home-panel-solid);
+}
+
+.brief-example summary {
+  min-height: 32px;
+  cursor: pointer;
+  color: var(--home-ink);
+  font-weight: 700;
+}
+
+.brief-studio-intro .brief-example p {
+  margin: 0.35rem 0 0.55rem;
+  font-size: 0.92rem;
+}
+
+.brief-example a {
+  color: var(--home-gold-bright);
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+
+.shared-prototype-header .page-header {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+.error-screen-heading {
+  min-width: 0;
+}
+
+.error-screen-layout .page-state,
+.shared-prototype-page .page-state {
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border-color: var(--home-line);
+  border-radius: 1.1rem;
+  background: var(--home-panel-solid);
+}
+
+@media (max-width: 760px) {
+  .privacy-hero,
+  .trial-intro,
+  .shared-prototype-header,
+  .error-screen-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ideas-hero .ideas-funding-link {
+    grid-column: auto;
   }
 }

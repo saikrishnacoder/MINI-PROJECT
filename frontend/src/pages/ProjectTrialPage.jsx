@@ -56,13 +56,15 @@ function SampleProject() {
   return (
     <SiteFrame className="studio">
       <main className="project-start project-trial studio-wrap" id="main-content" tabIndex={-1}>
-        <section className="project-start-intro" aria-labelledby="sample-title">
-          <h1 id="sample-title">{idea.title}</h1>
-          <p>{idea.problem}</p>
-          <Link className="tenor-back-link" to={projectStartPath}>
-            Write your own brief <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-          <section className="project-trial-brief" aria-label="Sample workflow">
+        <section className="project-start-intro trial-intro" aria-labelledby="sample-title">
+          <div>
+            <h1 id="sample-title">{idea.title}</h1>
+            <p>{idea.problem}</p>
+            <Link className="tenor-back-link" to={projectStartPath}>
+              Write your own brief <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+          <section className="project-trial-brief detail-dark-panel" aria-label="Sample workflow">
             <h2>Proposed workflow</h2>
             <ol className="workspace-list">
               {sampleWorkflow.map((step) => (
@@ -204,22 +206,24 @@ function ProjectTrial() {
           state={editingDesign ? 'editing' : saveState}
           manualRequirements={manualRequirements}
         />
-        <section className="project-start-intro" aria-labelledby="trial-heading">
-          <h1 id="trial-heading">
-            {manualRequirements ? 'Write requirements manually' : 'Review your brief'}
-          </h1>
-          <p>
-            {manualRequirements
-              ? 'Shape your requirements as a simple tree. Your project and drafts will be saved together.'
-              : 'Explore a draft of your system, then try how people would use it.'}
-          </p>
-          {!manualRequirements && draft.designOrigin === 'gemini' && (
-            <p className="note">This design started with Gemini.</p>
-          )}
-          {!manualRequirements && draft.designOrigin === 'basic' && (
-            <p className="note">Tenor drafted this design locally from your brief.</p>
-          )}
-          <section className="project-trial-brief" aria-label="Your brief">
+        <section className="project-start-intro trial-intro" aria-labelledby="trial-heading">
+          <div>
+            <h1 id="trial-heading">
+              {manualRequirements ? 'Write requirements manually' : 'Review your brief'}
+            </h1>
+            <p>
+              {manualRequirements
+                ? 'Shape your requirements as a simple tree. Your project and drafts will be saved together.'
+                : 'Explore a draft of your system, then try how people would use it.'}
+            </p>
+            {!manualRequirements && draft.designOrigin === 'gemini' && (
+              <p className="note">This design started with Gemini.</p>
+            )}
+            {!manualRequirements && draft.designOrigin === 'basic' && (
+              <p className="note">Tenor drafted this design locally from your brief.</p>
+            )}
+          </div>
+          <section className="project-trial-brief detail-dark-panel" aria-label="Your brief">
             <h2>{draft.title}</h2>
             <p>{draft.brief}</p>
           </section>

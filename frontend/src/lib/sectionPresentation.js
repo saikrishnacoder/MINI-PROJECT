@@ -1,0 +1,48 @@
+import {
+  Activity,
+  Box,
+  ClipboardList,
+  FlaskConical,
+  GitPullRequest,
+  Inbox,
+  Layers3,
+  Lightbulb,
+  Link2,
+  ListChecks,
+  LockKeyhole,
+  MessageCircle,
+  MonitorSmartphone,
+  Network,
+  Rocket,
+  Settings,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from 'lucide-react'
+
+export const sectionPresentation = {
+  overview: [Layers3, 'Review recent project activity', 'insights'],
+  insights: [Activity, 'Inspect proposed scope changes', 'changes'],
+  team: [Users, 'View the shared project brief', 'overview'],
+  intake: [Inbox, 'Review the requirement drafts', 'requirements'],
+  requirements: [ListChecks, 'Compare the approved scope', 'baselines'],
+  clarifications: [MessageCircle, 'Return to requirement review', 'requirements'],
+  audit: [ClipboardList, 'Resolve questions about scope', 'clarifications'],
+  ideas: [Lightbulb, 'Review the project’s source notes', 'intake'],
+  baselines: [LockKeyhole, 'Trace approved requirements to architecture', 'architecture'],
+  architecture: [Box, 'See requirement coverage', 'trace-links'],
+  prototype: [MonitorSmartphone, 'Connect the flow to implementation work', 'work-plan'],
+  'work-plan': [ClipboardList, 'Check planned verification', 'tests'],
+  'trace-links': [Link2, 'Inspect the linked tests', 'tests'],
+  tests: [FlaskConical, 'Review release evidence', 'releases'],
+  releases: [Rocket, 'Review the changes behind this scope', 'changes'],
+  changes: [GitPullRequest, 'Inspect change impact', 'impact'],
+  impact: [Network, 'Compare effort and schedule ranges', 'estimates'],
+  estimates: [Wallet, 'Check the approved scope again', 'baselines'],
+  settings: [Settings, 'Review who has project access', 'team'],
+}
+
+export const pagePresentation = {
+  '/projects': [Layers3, 'Explore project templates', '/ideas', 'Workspace'],
+  '/account': [ShieldCheck, 'Read about data retention', '/privacy#your-data', 'Account'],
+}

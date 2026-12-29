@@ -12,6 +12,7 @@ import { briefCharacterCount, briefRules, briefSchema, designSchema } from '../l
 import { fundingCategoryFor, fundingPath } from '../lib/fundingCategories.js'
 import {
   projectStartPath,
+  sampleProjectPath,
   projectTrialPath,
   readProjectDraft,
   saveProjectDraft,
@@ -191,6 +192,15 @@ function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </p>
+          <details className="brief-example">
+            <summary>See an example brief</summary>
+            <p>
+              When an appointment is cancelled, clinic staff need to offer it to someone on the
+              waitlist. Each slot can be booked once. An expired offer should release it for the
+              next customer.
+            </p>
+            <Link to={sampleProjectPath}>Open the sample project</Link>
+          </details>
         </section>
         <form
           ref={formRef}

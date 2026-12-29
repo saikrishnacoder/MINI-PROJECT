@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, HardDrive } from 'lucide-react'
+import { ChevronRight, Download, HardDrive } from 'lucide-react'
 
 import { api, getSessionEmail, getSessionVersion } from '../api/client.js'
 import AccountDeletion from '../components/AccountDeletion.jsx'
@@ -139,6 +139,19 @@ export default function AccountPage() {
               title="Account and privacy"
               description="Manage sign-in, download your data and control what Tenor keeps."
             />
+            <nav className="account-jump-links" aria-label="Account settings">
+              {[
+                ['security-heading', 'Sign-in and security'],
+                ['export-heading', 'Export account data'],
+                ['local-heading', 'Browser data'],
+                ['deletion-heading', 'Account deletion'],
+              ].map(([id, label]) => (
+                <a key={id} href={`#${id}`}>
+                  {label}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </a>
+              ))}
+            </nav>
             <AccountSecurity email={email} />
             <DataExport email={email} />
             <DeviceStorage />

@@ -142,6 +142,9 @@ function LibraryHero({ search, onSearch, input }) {
           <kbd aria-hidden="true">/</kbd>
         )}
       </div>
+      <Link className="ideas-funding-link" to="/funding">
+        Compare funding options for your pilot <ArrowRight size={15} aria-hidden="true" />
+      </Link>
     </header>
   )
 }

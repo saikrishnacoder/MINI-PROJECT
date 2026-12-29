@@ -260,6 +260,10 @@ try {
   const sections = page.getByRole('navigation', { name: 'Project sections' })
   assert.equal(await sections.getByRole('link').count(), PROJECT_SECTIONS.length)
   await checkPage('Desktop project overview')
+  assert.equal(
+    await page.getByRole('link', { name: 'Review recent project activity' }).getAttribute('href'),
+    projectPath + '/insights',
+  )
   await sections.getByRole('link', { name: 'Team', exact: true }).click()
   const focusedTitle = page.locator('main h1:focus')
   await focusedTitle.and(page.getByRole('heading', { name: 'Project team', exact: true })).waitFor()
@@ -316,6 +320,8 @@ try {
   const account = await other.goto('/account')
   assert.equal(account.status(), 200)
   await other.getByRole('heading', { name: 'Account and privacy' }).waitFor()
+  await other.getByRole('link', { name: 'Export account data' }).press('Enter')
+  await other.locator('#export-heading:focus').waitFor()
   const download = other.waitForEvent('download')
   await other.getByRole('button', { name: 'Download account data' }).click()
   const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'))

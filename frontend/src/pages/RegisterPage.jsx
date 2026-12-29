@@ -101,7 +101,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout variant="register">
       <h1 className="auth-title">
         {verifying ? 'Verify your email' : registered ? 'Account created' : 'Create an account'}
       </h1>

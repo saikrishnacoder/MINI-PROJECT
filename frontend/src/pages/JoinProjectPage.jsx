@@ -28,7 +28,7 @@ export default function JoinProjectPage() {
   const busy = accept.isPending || switchAccount.isPending
 
   return (
-    <AuthLayout showPreview={false}>
+    <AuthLayout variant="join">
       <h1 className="auth-title">Project invitation</h1>
       {valid ? (
         <>
