@@ -357,10 +357,7 @@ describe('App', () => {
     }))
     const app = renderApp(['/demo'])
     await user.click(await screen.findByText('Explore the dependency map'))
-    expect(await screen.findByRole('button', { name: 'List view' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(await screen.findByRole('button', { name: 'List view', pressed: true })).toBeVisible()
     await user.click(screen.getByRole('radio', { name: /15 minutes/ }))
     expect(screen.getByText('Tests to review')).toBeVisible()
 
@@ -1073,8 +1070,7 @@ describe('App', () => {
     }))
     renderApp(['/product'])
     await user.click(await screen.findByText('Explore a sample dependency map'))
-    const toggle = await screen.findByRole('button', { name: 'List view' })
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    const toggle = await screen.findByRole('button', { name: 'List view', pressed: true })
     expect(screen.getByRole('list', { name: 'Components and tests' })).toBeVisible()
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
