@@ -347,9 +347,4 @@
     text-align: center;
     white-space: normal;
   }
-
-  .funding-guide[data-chooser='true']
-    :is(.funding-all-categories, .funding-guide-categories, .funding-guide-preparation) {
-    display: none;
-  }
 }

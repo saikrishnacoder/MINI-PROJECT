@@ -9,6 +9,7 @@ import SiteFrame from '../components/SiteFrame.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
 import { briefCharacterCount, briefRules, briefSchema, designSchema } from '../lib/brief.js'
+import { fundingCategoryFor, fundingPath } from '../lib/fundingCategories.js'
 import {
   projectStartPath,
   projectTrialPath,
@@ -172,12 +173,24 @@ function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
     })
   }
 
+  const fundingCategory = fundingCategoryFor(
+    startupIdeas.find(({ slug }) => slug === draft.ideaSlug)?.category,
+  )
+
   return (
     <SiteFrame className="studio brief-studio">
       <main className="brief-studio-layout studio-wrap" id="main-content" tabIndex={-1}>
         <section className="brief-studio-intro" aria-labelledby="project-start-heading">
           <h1 id="project-start-heading">Start with a clear brief.</h1>
           <p>Describe who will use the project and what they need to do.</p>
+          <p className="brief-funding-link">
+            <Link to={fundingPath(fundingCategory?.id)}>
+              {fundingCategory
+                ? 'Funding for ' + fundingCategory.label
+                : 'Explore India startup funding'}
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </p>
         </section>
         <form
           ref={formRef}

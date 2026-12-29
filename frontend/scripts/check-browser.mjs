@@ -148,6 +148,18 @@ try {
   await page.getByRole('link', { name: 'Open this template' }).click()
   assert.equal(await page.locator('#start-title').inputValue(), idea)
 
+  await page.getByRole('link', { name: 'Funding for Climate & agriculture' }).click()
+  await page.waitForURL(origin + '/funding?category=climate')
+  await page.getByRole('heading', { name: 'NIDHI PRAYAS 2.0' }).waitFor()
+  await page.getByRole('link', { name: 'All categories' }).click()
+  await page.waitForURL(origin + '/funding')
+  await page.getByRole('heading', { name: 'BIRAC Biotechnology Ignition Grant' }).waitFor()
+  await page.getByRole('heading', { name: 'Before you apply' }).waitFor()
+  await checkPage('Mobile funding programs and checklist')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await checkPage('Desktop funding programs and checklist')
+  await page.setViewportSize({ width: 390, height: 844 })
+
   await page.goto('/register')
   await page.locator('#register-email').waitFor()
   await checkPage('Mobile registration')
