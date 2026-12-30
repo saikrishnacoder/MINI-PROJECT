@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useInRouterContext, useLocation } from 'react-router-dom'
 
 import { projectSection } from '../lib/projectSections.js'
 import { pagePresentation, sectionPresentation } from '../lib/sectionPresentation.js'
@@ -13,8 +13,16 @@ import { pagePresentation, sectionPresentation } from '../lib/sectionPresentatio
  * @param {import('react').ReactNode} [props.actions]
  * @returns {import('react').ReactElement}
  */
-export default function PageHeader({ title, description, actions }) {
+export default function PageHeader(props) {
+  return useInRouterContext() ? <RoutedHeader {...props} /> : <Heading {...props} />
+}
+
+function RoutedHeader(props) {
   const { pathname } = useLocation()
+  return <Heading {...props} pathname={pathname} />
+}
+
+function Heading({ title, description = undefined, actions = undefined, pathname = '' }) {
   const path = pathname.replace(/\/+$/, '')
   const section = projectSection(path)
   const presentation = section ? sectionPresentation[section.slug] : pagePresentation[path]
