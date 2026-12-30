@@ -299,9 +299,10 @@ try {
   await checkPage('Mobile demo change review', true)
   await button('Approve sample change').click()
   await page
-    .getByText(/BL-02 seals REQ-003 v2/)
+    .getByRole('heading', { name: 'Sample change approved', exact: true })
     .and(page.locator(':focus'))
     .waitFor()
+  await page.getByText(/BL-02 seals REQ-003 v2/).waitFor()
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.getByText('Explore the dependency map', { exact: true }).click()
   await page.getByRole('tabpanel', { name: 'Waitlist' }).waitFor()
