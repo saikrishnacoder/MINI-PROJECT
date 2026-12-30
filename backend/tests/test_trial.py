@@ -71,7 +71,10 @@ def test_guest_trial_validates_sources_and_redacts_input(monkeypatch):
 
 
 @pytest.mark.parametrize("case", REVIEW_CASES, ids=[case["title"] for case in REVIEW_CASES])
-def test_trial_surfaces_constraints_and_questions_missing_from_the_provider(monkeypatch, case):
+@pytest.mark.parametrize("repair", [False, True])
+def test_trial_surfaces_constraints_and_questions_missing_from_the_provider(
+    monkeypatch, case, repair
+):
     settings = get_settings().model_copy(
         update={"llm_provider": "gemini", "gemini_api_key": "synthetic-key"}
     )
@@ -96,7 +99,12 @@ def test_trial_surfaces_constraints_and_questions_missing_from_the_provider(monk
         ],
         "review": {
             "constraints": [
-                {"source": rule, "acceptance_check": rule},
+                {
+                    "source": rule,
+                    "acceptance_check": "Reject confirmation at 16 minutes."
+                    if "15 minutes" in rule
+                    else rule,
+                },
                 {"source": case["questions"][0], "acceptance_check": "A default is selected."},
             ],
             "assumptions": [
@@ -105,14 +113,40 @@ def test_trial_surfaces_constraints_and_questions_missing_from_the_provider(monk
             ],
         },
     }
-    monkeypatch.setattr(trial, "complete", lambda *_: json.dumps(output))
+    calls = []
+
+    def generate(system, prompt, *_args):
+        calls.append(system)
+        if system == trial._SYSTEM or not repair:
+            return json.dumps(output)
+        exact_checks = {
+            "An offer expires after 15 minutes.": "At 15 minutes, an unconfirmed offer expires.",
+            "A slot may be confirmed only once.": "Reject a second confirmation of the same slot.",
+            "A resident may borrow at most two tools at a time.": "Reject a third active loan.",
+            "The system must never charge fees.": "Trying to pay creates no charge.",
+            "Staff must check eligibility before approving the loan.": "Block ineligible approval.",
+        }
+        sources = json.loads(prompt)
+        assert rule in sources
+        assert case["questions"][0] not in sources
+        return json.dumps(
+            {
+                "constraints": [
+                    {"source": source, "acceptance_check": exact_checks[source]}
+                    for source in sources
+                ]
+            }
+        )
+
+    monkeypatch.setattr(trial, "complete", generate)
     with TestClient(create_app(), headers=HEADERS) as client:
         response = client.post(PATH, json={key: case[key] for key in ("title", "brief")})
     assert response.status_code == 200, response.text
     review = response.json()["review"]
     constraints = {item["source"]: item["acceptance_check"] for item in review["constraints"]}
     assert {item["source"] for item in case["constraints"]} <= constraints.keys()
-    assert all(constraints[item["source"]] is None for item in case["constraints"])
+    assert all(bool(constraints[item["source"]]) == repair for item in case["constraints"])
+    assert calls == [trial._SYSTEM, trial._CHECK_SYSTEM]
     assert case["questions"] == [item["source"] for item in review["open_questions"]]
     assert not set(case["questions"]).intersection(constraints)
     assert review["unverified_suggestions"] == 1

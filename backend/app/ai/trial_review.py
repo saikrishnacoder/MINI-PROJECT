@@ -21,6 +21,10 @@ _LIMIT = re.compile(
     r"only (?:after|if|when))\b",
     re.IGNORECASE,
 )
+_DEADLINE = re.compile(
+    r"\b(?:expires? after|within|no later than)\s+(\d+)[\s-]*(?:seconds?|minutes?|hours?|days?)\b",
+    re.IGNORECASE,
+)
 
 
 def _span(text: str) -> str:
@@ -29,6 +33,31 @@ def _span(text: str) -> str:
 
 def _key(text: str) -> str:
     return _span(text).rstrip(".!?。！？;").casefold()
+
+
+def _usable_check(source: str, check: str | None) -> str | None:
+    if not check or _key(check) == _key(source):
+        return None
+    if (deadline := _DEADLINE.search(source)) and not re.search(rf"\b{deadline[1]}\b", check):
+        return None
+    return check
+
+
+def fill_constraint_checks(
+    review: TrialDesignReview, additions: list[TrialConstraint]
+) -> TrialDesignReview:
+    """Fill gaps without changing the draft or accepting an unrelated source."""
+    checks = {_key(item.source): item.acceptance_check for item in additions}
+    constraints = [
+        item.model_copy(
+            update={
+                "acceptance_check": item.acceptance_check
+                or _usable_check(item.source, checks.get(_key(item.source)))
+            }
+        )
+        for item in review.constraints
+    ]
+    return review.model_copy(update={"constraints": constraints})
 
 
 def review_design(brief: str, proposed: TrialDesignReview | None) -> TrialDesignReview:
@@ -48,11 +77,7 @@ def review_design(brief: str, proposed: TrialDesignReview | None) -> TrialDesign
     constraints = {
         _key(item.source): TrialConstraint(
             source=item.source,
-            acceptance_check=(
-                item.acceptance_check
-                if item.acceptance_check and _key(item.acceptance_check) != _key(item.source)
-                else None
-            ),
+            acceptance_check=_usable_check(item.source, item.acceptance_check),
         )
         for item in draft.constraints
         if _span(item.source) in source_text
