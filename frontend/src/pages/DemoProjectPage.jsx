@@ -85,10 +85,13 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
       <h3 id="demo-decision-title">Make the decision</h3>
       {decision ? (
         <>
-          <p ref={result} tabIndex={-1}>
+          <h4 ref={result} tabIndex={-1}>
+            {approved ? 'Sample change approved' : 'Sample change returned for review'}
+          </h4>
+          <p>
             {approved
-              ? `Sample change approved. ${nextBaseline} seals ${changedRequirement.key} v${changedRequirement.version + 1} with the ${proposedHold}-minute hold. The other requirements retain their approved versions.`
-              : `Sample change returned for review. ${baseline.id} remains approved with the ${waitlistRehearsal.approvedMinutes}-minute hold.`}
+              ? `${nextBaseline} seals ${changedRequirement.key} v${changedRequirement.version + 1} with the ${proposedHold}-minute hold. The other requirements retain their approved versions.`
+              : `${baseline.id} remains approved with the ${waitlistRehearsal.approvedMinutes}-minute hold.`}
           </p>
           {approved && <p>The two tests still need rerunning before release.</p>}
           <div className="form-actions">

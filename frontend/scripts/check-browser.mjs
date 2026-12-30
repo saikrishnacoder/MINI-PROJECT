@@ -53,15 +53,20 @@ try {
   const page = await context.newPage()
   const button = (name) => page.getByRole('button', { name, exact: true })
   const checkHeadings = async (target) => {
-    const headings = target.locator('main').getByRole('heading')
-    await target.locator('main h1').first().waitFor()
-    assert.equal(await target.getByRole('heading', { level: 1 }).count(), 1, target.url())
-    const outline = await headings.evaluateAll((elements) =>
-      elements.map((el) => ({
-        tag: el.tagName,
-        text: el.getAttribute('aria-label') ?? el.textContent.trim(),
-      })),
+    const heading = target.locator('main').getByRole('heading', { level: 1 })
+    // Resolve the accessible heading and read its outline in the same browser operation.
+    const outline = await heading.evaluate((title) =>
+      Array.from(title.closest('main').querySelectorAll('h1, h2, h3, h4, h5, h6'))
+        .filter(
+          (el) =>
+            el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden="true"]'),
+        )
+        .map((el) => ({
+          tag: el.tagName,
+          text: el.getAttribute('aria-label') ?? el.textContent.trim(),
+        })),
     )
+    assert.equal(outline.filter(({ tag }) => tag === 'H1').length, 1, target.url())
     assert.equal(outline[0]?.tag, 'H1', target.url())
     for (const [index, heading] of outline.entries()) {
       assert.ok(heading.text, `Empty heading on ${target.url()}`)
@@ -195,6 +200,15 @@ try {
     const start = await component.boundingBox()
     const x = Math.min(start.x + start.width / 2, panel.x + panel.width - 8)
     const y = start.y + start.height / 2
+    await viewport.evaluate((element) => {
+      element.addEventListener(
+        'scrollend',
+        () => {
+          element.dataset.panSettled = ''
+        },
+        { once: true },
+      )
+    })
     await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
     for (const distance of [24, 48, 72, 96]) {
       await input.send('Input.dispatchTouchEvent', {
@@ -203,12 +217,13 @@ try {
       })
     }
     await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await touchPage.waitForFunction(
-      () => globalThis.document.querySelector('.sample-map-viewport').scrollLeft > 0,
-    )
+    await touchPage.waitForFunction(() => {
+      const viewport = globalThis.document.querySelector('.sample-map-viewport')
+      return viewport.scrollLeft > 0 && 'panSettled' in viewport.dataset
+    })
     assert.equal(await selected.getAttribute('aria-label'), previousSelection)
     await component.tap()
-    assert.equal(await component.getAttribute('aria-pressed'), 'true')
+    await map.getByRole('button', { name: 'Inspect Booking portal', pressed: true }).waitFor()
 
     const listToggle = map.getByRole('button', { name: 'List view' })
     await listToggle.tap()

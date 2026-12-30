@@ -399,12 +399,13 @@ describe('App', () => {
     expect(impact.getByText('Offer store')).toBeVisible()
     expect(impact.getByText('Confirm only once')).toBeVisible()
     await user.click(impact.getByRole('button', { name: 'Send back for review' }))
-    expect(impact.getByText(/BL-01 remains approved/)).toHaveFocus()
+    expect(impact.getByRole('heading', { name: 'Sample change returned for review' })).toHaveFocus()
+    expect(impact.getByText(/BL-01 remains approved/)).toBeVisible()
     await user.click(impact.getByRole('button', { name: 'Reset sample decision' }))
     expect(impact.getByRole('button', { name: 'Approve sample change' })).toHaveFocus()
     await user.click(impact.getByRole('button', { name: 'Approve sample change' }))
     expect(impact.getByText(/Sample change approved/)).toHaveFocus()
-    expect(impact.getByText(/Sample change approved/)).toHaveTextContent('BL-02 seals REQ-003 v2')
+    expect(impact.getByText(/BL-02 seals REQ-003 v2/)).toBeVisible()
     expect(impact.getByRole('link', { name: 'Start your project brief' })).toHaveAttribute(
       'href',
       '/start',
