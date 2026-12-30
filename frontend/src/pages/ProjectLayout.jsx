@@ -8,7 +8,6 @@ import AppHeader from '../components/AppHeader.jsx'
 import CopilotPanel from '../components/CopilotPanel.jsx'
 import PageState from '../components/PageState.jsx'
 import PrototypeSetupSteps from '../components/PrototypeSetupSteps.jsx'
-import StatusLabel from '../components/StatusLabel.jsx'
 import ProjectNavigation from '../components/ProjectNavigation.jsx'
 import { inPrototypeSetup } from '../lib/prototypeSetup.js'
 
@@ -41,6 +40,7 @@ export default function ProjectLayout() {
       <div className="app-main">
         <AppHeader
           context={project?.title ?? 'Project'}
+          project={project}
           projectRole={project?.role}
           onOpenCopilot={project ? () => setCopilotOpen(true) : undefined}
         />
@@ -100,26 +100,6 @@ export default function ProjectLayout() {
                     </h2>
                   </header>
                   <dl className="facts">
-                    {project.workflow_stage && (
-                      <div className="fact">
-                        <dt>Workflow stage</dt>
-                        <dd>
-                          <StatusLabel>{project.workflow_stage}</StatusLabel>
-                        </dd>
-                      </div>
-                    )}
-                    <div className="fact">
-                      <dt>Status</dt>
-                      <dd>
-                        <StatusLabel
-                          variant={
-                            ['active', 'released'].includes(project.status) ? 'approved' : 'draft'
-                          }
-                        >
-                          {project.status}
-                        </StatusLabel>
-                      </dd>
-                    </div>
                     <div className="fact">
                       <dt>Budget limit</dt>
                       <dd className="mono">

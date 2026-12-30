@@ -11,6 +11,7 @@ import { pagePresentation, sectionPresentation } from '../lib/sectionPresentatio
  * @param {string} props.title
  * @param {string} [props.description]
  * @param {import('react').ReactNode} [props.actions]
+ * @param {boolean} [props.showRelated]
  * @returns {import('react').ReactElement}
  */
 export default function PageHeader(props) {
@@ -22,7 +23,13 @@ function RoutedHeader(props) {
   return <Heading {...props} pathname={pathname} />
 }
 
-function Heading({ title, description = undefined, actions = undefined, pathname = '' }) {
+function Heading({
+  title,
+  description = undefined,
+  actions = undefined,
+  pathname = '',
+  showRelated = true,
+}) {
   const path = pathname.replace(/\/+$/, '')
   const section = projectSection(path)
   const presentation = section ? sectionPresentation[section.slug] : pagePresentation[path]
@@ -44,7 +51,7 @@ function Heading({ title, description = undefined, actions = undefined, pathname
         {description && <p className="page-header-description">{description}</p>}
         {actions && <div className="page-header-actions">{actions}</div>}
       </div>
-      {to && (
+      {showRelated && to && (
         <Link className="section-heading-link detail-dark-panel" to={to}>
           <span>{relation}</span>
           <ArrowRight size={17} aria-hidden="true" />

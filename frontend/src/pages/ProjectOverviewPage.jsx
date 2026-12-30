@@ -10,7 +10,7 @@ import ProjectBriefPanel from '../components/ProjectBriefPanel.jsx'
 import RecommendationsPanel from '../components/RecommendationsPanel.jsx'
 import TrialDesignViews from '../components/TrialDesignViews.jsx'
 import { changeSetupSearch } from '../lib/changeSetup.js'
-import { nextStep } from '../lib/nextAction.js'
+import { clientApproval, nextStep } from '../lib/nextAction.js'
 import { prototypeSetupSearch } from '../lib/prototypeSetup.js'
 
 function DeveloperHome({ project }) {
@@ -69,6 +69,45 @@ export default function ProjectOverviewPage() {
     requirements.mutate(undefined, {
       onSuccess: () => navigate(`../requirements${search}`),
     })
+  }
+
+  if (project.role === 'approver') {
+    const approval = clientApproval(project)
+    const reviewDescription =
+      project.next_action?.kind === 'prepare_scope'
+        ? 'The team is preparing the scope. You can view the current requirements in the meantime.'
+        : description
+    const approvalPath = approval?.changeId
+      ? `../impact?${new URLSearchParams({ change: approval.changeId })}`
+      : '../baselines'
+    return (
+      <div className="section-stack">
+        <PageHeader title="Project review" showRelated={false} />
+        <section className="panel stack project-next-action" aria-labelledby="client-next-review">
+          <h2 id="client-next-review">
+            {approval?.title ??
+              (project.next_action?.kind === 'review_requirements'
+                ? 'Review requirements'
+                : 'Waiting for the next approval')}
+          </h2>
+          <p>{approval?.description ?? reviewDescription}</p>
+          <div className="form-actions">
+            <Link
+              className="button button--primary project-next-button"
+              to={approval ? approvalPath : (destination ?? '../baselines')}
+            >
+              {approval?.changeId ? 'Review change impact' : approval ? 'Review baseline' : action}
+            </Link>
+          </div>
+        </section>
+        {project.description && (
+          <section className="panel stack" aria-labelledby="overview-brief">
+            <h2 id="overview-brief">Project brief</h2>
+            <p className="workspace-text">{project.description}</p>
+          </section>
+        )}
+      </div>
+    )
   }
 
   return (

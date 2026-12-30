@@ -158,6 +158,34 @@ def test_rejected_change_does_not_hide_an_earlier_pending_review():
     }
 
 
+def test_client_lands_on_pending_approval_ahead_of_a_newer_draft():
+    _, owner = register()
+    approver_id, approver = register()
+    project_id, baseline, _ = create_scope(owner, "Client review")
+    with SessionLocal.begin() as session:
+        session.add(
+            ProjectMember(
+                project_id=uuid.UUID(project_id),
+                user_id=uuid.UUID(approver_id),
+                role="approver",
+            )
+        )
+    path = f"/api/v1/projects/{project_id}"
+    architecture = create_model(path, owner, baseline)
+    pending = _propose(path, owner, baseline, architecture)
+    _analyze(f"{path}/changes/{pending['id']}", owner)
+    newer = _propose(path, owner, baseline, architecture)
+
+    assert client.get(path, headers=approver).json()["next_action"] == {
+        "kind": "review_change",
+        "change_id": pending["id"],
+    }
+    assert client.get(path, headers=owner).json()["next_action"] == {
+        "kind": "analyze_change",
+        "change_id": newer["id"],
+    }
+
+
 def test_salon_change_approved_and_applied_once_preserves_b1_and_pins_the_report():
     _, owner = register()
     editor_id, editor = register()

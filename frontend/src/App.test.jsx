@@ -717,14 +717,16 @@ describe('App', () => {
     expect(screen.getByText('Download or delete your data')).toBeVisible()
   })
 
-  it('takes an owner from Overview to a reviewed change summary', async () => {
+  it.each(['owner', 'approver'])('takes %s to the pending change', async (role) => {
     const user = userEvent.setup()
-    saveSession('owner@example.com')
+    saveSession(`${role}@example.com`)
     const root = '/projects/example'
     const project = {
       id: 'example',
       title: 'Workshop booking',
-      role: 'owner',
+      role,
+      status: 'active',
+      workflow_stage: 'Change review',
       next_action: { kind: 'review_change', change_id: 'change-1' },
     }
     const proposal = {
@@ -791,7 +793,11 @@ describe('App', () => {
             baselines.push({ id: change.result_baseline_id, version: 2 })
           return Response.json(baselines)
         }
-        if (path === `${root}/changes/page`) return Response.json({ items: [change] })
+        if (path === `${root}/changes/page`) {
+          return Response.json({
+            items: [{ id: 'newer-draft', number: 2, description: 'Draft scope' }, change],
+          })
+        }
         if (path === `${root}/changes/change-1`) return Response.json(change)
         if (path.endsWith('/impact-runs')) return Response.json([run])
         if (path.endsWith('/apply')) {
@@ -817,10 +823,20 @@ describe('App', () => {
         throw new Error(`Unexpected request to ${url}`)
       }),
     )
-    renderApp([`${root}/overview`])
-    const next = within(await screen.findByRole('region', { name: 'Next action' }))
-    expect(next.getAllByRole('link')).toHaveLength(1)
-    await user.click(next.getByRole('link', { name: 'Review the analyzed change' }))
+    renderApp([role === 'approver' ? root : `${root}/overview`])
+    if (role === 'owner') {
+      const next = within(await screen.findByRole('region', { name: 'Next action' }))
+      expect(next.getAllByRole('link')).toHaveLength(1)
+      await user.click(next.getByRole('link', { name: 'Review the analyzed change' }))
+    } else {
+      expect(
+        await screen.findByRole('heading', { name: 'Change ready for approval' }),
+      ).toBeVisible()
+      expect(screen.getByLabelText('Change request')).toHaveValue(change.id)
+    }
+    const header = within(screen.getByRole('banner', { name: 'Project header' }))
+    expect(header.getByText('Change review')).toBeVisible()
+    expect(header.getByText('Build')).toHaveAttribute('aria-current', 'step')
     await user.click(await screen.findByRole('button', { name: 'Approve analyzed change' }))
     await user.click(screen.getByRole('button', { name: 'Approve proposal' }))
     const summary = within(await screen.findByRole('region', { name: 'Share the change decision' }))
@@ -843,6 +859,44 @@ describe('App', () => {
     } finally {
       clipboard.mockRestore()
     }
+  })
+
+  it('opens the ready baseline when a client enters a project', async () => {
+    saveSession('client@example.com')
+    const root = '/projects/workshop'
+    const project = {
+      id: 'workshop',
+      title: 'Workshop booking',
+      role: 'approver',
+      status: 'active',
+      workflow_stage: 'In review',
+      next_action: { kind: 'seal_scope' },
+    }
+    vi.stubGlobal('fetch', async (url) => {
+      const path = new URL(url, 'http://localhost').pathname.replace('/api/v1', '')
+      if (path === root) return Response.json(project)
+      if (path === `${root}/baselines`) return Response.json([])
+      if (path === `${root}/baselines/candidate`) {
+        return Response.json({
+          next_version: 1,
+          hash: 'candidate-hash',
+          blocking_reasons: [],
+          manifest: { title: project.title, requirements: [], clarifications: [] },
+        })
+      }
+      throw new Error(`Unexpected request to ${url}`)
+    })
+
+    renderApp([root])
+    expect(
+      await screen.findByRole('heading', { name: 'Baseline ready for approval' }),
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Approve and seal B1' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Return with comments' })).toBeEnabled()
+    expect(screen.getByRole('list', { name: 'Project progress' })).toHaveTextContent(
+      'IdeaBriefReviewApproveBuild',
+    )
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Approve')
   })
 
   it.each([

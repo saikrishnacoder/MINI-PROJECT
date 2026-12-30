@@ -132,7 +132,9 @@ def get_project(
     project = session.get(Project, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-    stage, next_action = project_workflow(session, project_id)
+    stage, next_action = project_workflow(
+        session, project_id, prioritize_approval=membership.role == "approver"
+    )
     return ProjectDetail(
         **ProjectResponse.model_validate(project).model_dump(),
         role=membership.role,

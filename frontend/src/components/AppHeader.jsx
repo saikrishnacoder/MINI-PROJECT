@@ -9,7 +9,18 @@ import { readProjectDraft, saveProjectDraft } from '../lib/projectStart.js'
 import { setPendingMap } from '../lib/accountMap.js'
 import CommandPalette from './CommandPalette.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
+import StatusLabel from './StatusLabel.jsx'
 import ThemeSwitcher from './ThemeSwitcher.jsx'
+
+const projectSteps = ['Idea', 'Brief', 'Review', 'Approve', 'Build']
+const currentStep = {
+  Draft: 'Brief',
+  'In analysis': 'Review',
+  'In review': 'Review',
+  Baselined: 'Approve',
+  'In build': 'Build',
+  'Change review': 'Build',
+}
 
 /**
  * Top bar for signed-in screens: context on the left, account on the right.
@@ -18,9 +29,10 @@ import ThemeSwitcher from './ThemeSwitcher.jsx'
  * @param {import('react').ReactNode} [props.context]
  * @param {() => void} [props.onOpenCopilot]
  * @param {string} [props.projectRole]
+ * @param {Pick<ApiModels['ProjectDetail'], 'status' | 'workflow_stage' | 'next_action'>} [props.project]
  * @returns {import('react').ReactElement}
  */
-export default function AppHeader({ context, onOpenCopilot, projectRole }) {
+export default function AppHeader({ context, onOpenCopilot, projectRole, project }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const queryClient = useQueryClient()
@@ -30,6 +42,15 @@ export default function AppHeader({ context, onOpenCopilot, projectRole }) {
   const email = getSessionEmail()
   const [discardDraft, setDiscardDraft] = useState(false)
   const draft = confirming && readProjectDraft()
+  const stage = project?.workflow_stage ?? 'Draft'
+  const projectStatus = project?.status
+  const step =
+    projectStatus === 'released'
+      ? 'Build'
+      : project?.next_action?.kind === 'seal_scope'
+        ? 'Approve'
+        : currentStep[stage]
+  const status = projectStatus && projectStatus !== 'active' ? projectStatus : stage
 
   const signOut = async () => {
     setSigningOut(true)
@@ -49,8 +70,21 @@ export default function AppHeader({ context, onOpenCopilot, projectRole }) {
   }
 
   return (
-    <header className="app-bar">
-      <div className="app-bar-title">{context}</div>
+    <header
+      className={project ? 'app-bar app-bar--project' : 'app-bar'}
+      aria-label={project ? 'Project header' : undefined}
+    >
+      <div className="app-bar-title">
+        {context}
+        {project && (
+          <div className="app-bar-project-status">
+            <span>Project status</span>
+            <StatusLabel variant={step === 'Approve' || step === 'Build' ? 'approved' : 'draft'}>
+              {status}
+            </StatusLabel>
+          </div>
+        )}
+      </div>
       <div className="app-bar-tools">
         <CommandPalette onOpenCopilot={onOpenCopilot} projectRole={projectRole} />
         {onOpenCopilot && (
@@ -91,6 +125,16 @@ export default function AppHeader({ context, onOpenCopilot, projectRole }) {
           <Link to="/login">Sign in</Link>
         )}
       </nav>
+
+      {project && (
+        <ol className="workspace-progress" aria-label="Project progress" role="list">
+          {projectSteps.map((label) => (
+            <li aria-current={step === label ? 'step' : undefined} key={label}>
+              {label}
+            </li>
+          ))}
+        </ol>
+      )}
 
       <ConfirmDialog
         open={confirming}

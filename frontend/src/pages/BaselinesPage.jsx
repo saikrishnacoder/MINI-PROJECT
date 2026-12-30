@@ -85,6 +85,8 @@ export default function BaselinesPage() {
   })
   const nextVersion = candidate.data?.next_version
   const reasons = candidate.data?.blocking_reasons ?? []
+  const clientReview =
+    project?.role === 'approver' && Boolean(candidate.data?.hash) && !reasons.length
   const reviewedScopeIsSealed = reasons.some(({ code }) => code === 'scope_unchanged')
   const refusal = seal.error?.payload?.detail?.reasons
   const dialogReasons = refusal ?? approval?.blocking_reasons ?? []
@@ -128,8 +130,13 @@ export default function BaselinesPage() {
   return (
     <div className="section-stack">
       <PageHeader
-        title="Baselines"
-        description="Inspect sealed scope and the approved changes between baselines."
+        title={clientReview ? 'Baseline ready for approval' : 'Baselines'}
+        showRelated={!clientReview}
+        description={
+          clientReview
+            ? 'Review the proposed scope, then approve it or return it with comments.'
+            : 'Inspect sealed scope and the approved changes between baselines.'
+        }
       />
       {continueToArchitecture && (
         <section

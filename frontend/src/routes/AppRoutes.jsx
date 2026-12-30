@@ -9,6 +9,7 @@ import { sessionQuery, useSessionEmail } from '../hooks/useSession.js'
 import ErrorScreen from '../components/ErrorScreen.jsx'
 import PageTransition from '../components/PageTransition.jsx'
 import { demoProjectPath } from '../lib/demoProject.js'
+import { clientApproval } from '../lib/nextAction.js'
 import { PROJECT_SECTIONS, projectRoutePattern } from '../lib/projectSections.js'
 import { homeRedirect, projectStartPath } from '../lib/projectStart.js'
 import HomePage from '../pages/HomePage.jsx'
@@ -135,9 +136,18 @@ function HomeEntry() {
 function ProjectRedirect({ legacy = false }) {
   const { search, hash } = useLocation()
   const project = useProject()
-  const landing = { editor: 'requirements', approver: 'baselines' }
-  const pathname = legacy ? '../intake' : (landing[project.role] ?? 'overview')
-  return <Navigate to={{ pathname, search, hash }} replace />
+  if (legacy) return <Navigate to={{ pathname: '../intake', search, hash }} replace />
+
+  const approval = clientApproval(project)
+  const section = approval?.section ?? (project.role === 'editor' ? 'requirements' : 'overview')
+  const params = new URLSearchParams(search)
+  if (approval?.changeId) params.set('change', approval.changeId)
+  return (
+    <Navigate
+      to={{ pathname: `/projects/${project.id}/${section}`, search: params.toString(), hash }}
+      replace
+    />
+  )
 }
 
 /**
