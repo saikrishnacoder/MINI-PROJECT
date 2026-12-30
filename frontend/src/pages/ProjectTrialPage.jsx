@@ -144,6 +144,10 @@ function ProjectTrial() {
     setEditingDesign(false)
   }
 
+  function updateReview(review) {
+    applyDesign({ ...design, review })
+  }
+
   async function submit(event) {
     event.preventDefault()
     if (creating || editingDesign || checkingSession) return
@@ -270,6 +274,7 @@ function ProjectTrial() {
           <TrialDesignViews
             design={design}
             onEdit={creating ? undefined : () => setEditingDesign(true)}
+            onReviewChange={creating ? undefined : updateReview}
           />
         )}
         <form className="project-start-form form" onSubmit={submit}>
@@ -289,6 +294,11 @@ function ProjectTrial() {
                 ? 'Your design opens in Overview. Your brief and notes are ready in Intake.'
                 : 'Save the design in your project and carry the brief and notes into Intake.'}
           </p>
+          {design?.review?.constraints.some(({ acceptance_check }) => !acceptance_check) && (
+            <p className="trial-scope-gap">
+              Some constraints still need acceptance checks. You can save this as a draft.
+            </p>
+          )}
           {message && (
             <p className="inline-message inline-message--error" role="alert">
               {message}

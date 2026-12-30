@@ -1,6 +1,7 @@
 """Guest generation sends redacted input and accepts only grounded designs."""
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -15,6 +16,9 @@ from app.schemas.projects import BRIEF_RULES, TrialDesignRequest
 PATH = "/api/v1/trial/design"
 HEADERS = {"X-Tenor-Request": "1"}
 VALID = {"title": "Book rooms", "brief": "Members need to reserve a recording room online."}
+REVIEW_CASES = json.loads(
+    (Path(__file__).resolve().parents[2] / "eval" / "trial-review-cases.json").read_text()
+)
 
 
 def test_guest_trial_validates_sources_and_redacts_input(monkeypatch):
@@ -64,6 +68,55 @@ def test_guest_trial_validates_sources_and_redacts_input(monkeypatch):
         response = client.post("/api/v1/trial/design", json=payload, headers=headers)
         assert response.status_code == 502
         assert step["source"] not in response.text
+
+
+@pytest.mark.parametrize("case", REVIEW_CASES, ids=[case["title"] for case in REVIEW_CASES])
+def test_trial_surfaces_constraints_and_questions_missing_from_the_provider(monkeypatch, case):
+    settings = get_settings().model_copy(
+        update={"llm_provider": "gemini", "gemini_api_key": "synthetic-key"}
+    )
+    monkeypatch.setattr(trial, "get_settings", lambda: settings)
+    rule = case["constraints"][0]["source"]
+    output = {
+        "version": 1,
+        "goal": "Support controlled access.",
+        "users": ["Staff"],
+        "success_check": "Staff can manage one request.",
+        "workflow": [
+            {
+                "actor": "Staff",
+                "action": "review the request",
+                "source": case["brief"].split(". ")[0],
+                "kind": "task",
+                "component": "Requests",
+                "record": "Request",
+                "rule": "Review an incoming request.",
+                "acceptance_check": "Staff can open the request.",
+            }
+        ],
+        "review": {
+            "constraints": [
+                {"source": rule, "acceptance_check": rule},
+                {"source": case["questions"][0], "acceptance_check": "A default is selected."},
+            ],
+            "assumptions": [
+                {"statement": "Suggest manual review.", "source": rule, "decision": "confirmed"},
+                {"statement": "Require a deposit.", "source": "Users must pay a deposit."},
+            ],
+        },
+    }
+    monkeypatch.setattr(trial, "complete", lambda *_: json.dumps(output))
+    with TestClient(create_app(), headers=HEADERS) as client:
+        response = client.post(PATH, json={key: case[key] for key in ("title", "brief")})
+    assert response.status_code == 200, response.text
+    review = response.json()["review"]
+    constraints = {item["source"]: item["acceptance_check"] for item in review["constraints"]}
+    assert {item["source"] for item in case["constraints"]} <= constraints.keys()
+    assert all(constraints[item["source"]] is None for item in case["constraints"])
+    assert case["questions"] == [item["source"] for item in review["open_questions"]]
+    assert not set(case["questions"]).intersection(constraints)
+    assert review["unverified_suggestions"] == 1
+    assert [item["decision"] for item in review["assumptions"]] == [None]
 
 
 @pytest.mark.parametrize(

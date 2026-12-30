@@ -325,6 +325,87 @@ def test_user_b_cannot_list_user_a_project(
     assert alice_project["id"] not in [project["id"] for project in response.json()]
 
 
+def test_trial_review_is_saved_and_constraints_import_as_separate_drafts():
+    _, owner = register()
+    source = "A slot may be confirmed only once."
+    scenario = "Attempt a second confirmation and verify that the original booking stays unchanged."
+    design = {
+        "version": 1,
+        "goal": "Manage offers.",
+        "users": ["Staff"],
+        "success_check": None,
+        "workflow": [
+            {
+                "actor": "Staff",
+                "action": "confirm an offer",
+                "source": source,
+                "kind": "booking",
+                "component": "Offers",
+                "record": "Offer",
+                "rule": "Confirm the offer.",
+                "acceptance_check": "Confirm an active offer and see that it is booked.",
+            }
+        ],
+        "review": {
+            "assumptions": [
+                {"statement": "Use a shared queue.", "source": source, "decision": "deferred"}
+            ],
+            "open_questions": [
+                {"question": "Who confirms?", "source": source, "answer": "Clinic staff."}
+            ],
+            "constraints": [{"source": source, "acceptance_check": scenario}],
+        },
+    }
+    created = client.post(
+        "/api/v1/projects", headers=owner, json={"title": "Slots", "trial_design": design}
+    )
+    assert created.status_code == 201, created.text
+    path = f"/api/v1/projects/{created.json()['id']}"
+    saved = client.get(path, headers=owner).json()["trial_design"]["review"]
+    assert saved["assumptions"][0]["decision"] == "deferred"
+    assert saved["open_questions"][0]["answer"] == "Clinic staff."
+    assert client.post(f"{path}/requirements/from-trial", headers=owner).json() == {
+        "created_count": 2
+    }
+    assert client.post(f"{path}/requirements/from-trial", headers=owner).json() == {
+        "created_count": 0
+    }
+    requirements = client.get(f"{path}/requirements", headers=owner).json()
+    constraint = next(item for item in requirements if item["type"] == "constraint")
+    assert constraint["current_version"]["text"] == source
+    assert constraint["current_version"]["acceptance_criterion"] == scenario
+    assert constraint["current_version"]["validation_status"] == "unvalidated"
+    for item in requirements:
+        assert (
+            client.post(
+                f"{path}/requirements/{item['id']}/versions/1/confirm", headers=owner
+            ).status_code
+            == 200
+        )
+    candidate = client.get(f"{path}/baselines/candidate", headers=owner).json()
+    baseline = client.post(
+        f"{path}/baselines", headers=owner, json={"expected_hash": candidate["hash"]}
+    ).json()
+    model = client.get(
+        f"{path}/architecture/revisions/trial-draft",
+        headers=owner,
+        params={"baseline_id": baseline["id"]},
+    ).json()
+    constraint_version = next(
+        item["version_id"]
+        for item in baseline["manifest"]["requirements"]
+        if item["requirement_id"] == constraint["id"]
+    )
+    assert (
+        next(
+            test
+            for test in model["tests"]
+            if test["requirement_version_ids"] == [constraint_version]
+        )["expected_result"]
+        == scenario
+    )
+
+
 def test_project_pages_are_bounded_and_membership_scoped(users, alice_project) -> None:
     alice = _auth(users["alice"]["token"])
     bob = _auth(users["bob"]["token"])

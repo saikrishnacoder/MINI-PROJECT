@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.ai.client import AIProviderError, AIProviderRateLimit, complete, strip_fences
 from app.ai.redact import redact
+from app.ai.trial_review import review_design
 from app.api.ai_errors import provider_http_error
 from app.api.deps import require_browser_header
 from app.config import get_settings
@@ -26,8 +27,17 @@ _SYSTEM = (
     "component, the data record it manages, a brief business rule and an observable acceptance "
     "check. Choose the step kind that best matches the actual action; use task for general "
     "actions. Copy a short, exact excerpt from the brief into each source field. "
-    "Preserve explicit constraints. When a detail is uncertain, frame it as a proposal or "
-    "a decision to confirm. Avoid inventing features or choosing named vendors."
+    "Include a review object with assumptions, open_questions and constraints arrays (empty "
+    "only when the brief has none). Quote the complete source sentence for each review item "
+    "without paraphrasing it. Put inferred policies, eligibility rules and ordering choices in "
+    "assumptions, with a statement describing the proposal. Do not write these as confirmed "
+    "workflow rules. Put every unresolved decision in open_questions as a clear question. "
+    "Leave decision and answer empty and deferred false. List each explicit limit, deadline, "
+    "prohibition and precondition in constraints, including rules outside the workflow. "
+    "Give each its own observable acceptance_check. For limits and prohibitions, exercise the "
+    "disallowed attempt and state what the system rejects or keeps unchanged. For time limits, "
+    "check what happens at the boundary. If you cannot write an observable check, use null. "
+    "Do not silently choose a value for an unanswered question or choose a named vendor."
 )
 _SCHEMA = json.dumps(ProjectTrialDesign.model_json_schema(), separators=(",", ":"))
 
@@ -66,4 +76,4 @@ def generate_design(payload: TrialDesignRequest) -> ProjectTrialDesign:
     ):
         logger.warning("Trial design failed grounding checks")
         raise HTTPException(502, DESIGN_FAILED)
-    return design
+    return design.model_copy(update={"review": review_design(brief, design.review)})

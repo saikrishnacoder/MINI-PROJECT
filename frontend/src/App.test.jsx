@@ -525,6 +525,9 @@ describe('App', () => {
     const brief = 'Members need to reserve recording rooms quickly. Staff must approve requests.'
     const scopeNote = 'A member can confirm an available slot in one minute.'
     const reviewed = `${brief}\n\nSuccess check\n${scopeNote}`
+    const source = 'Staff must approve requests.'
+    const check = 'A request without staff approval remains pending.'
+    const answer = 'Only staff in the recording-room team review these requests.'
     let savedProject
     let attempts = 0
     const fetchApi = vi.fn(async (url, options) => {
@@ -537,6 +540,11 @@ describe('App', () => {
           goal: 'Let members request recording rooms for staff approval.',
           users: ['Members', 'Staff'],
           success_check: 'Staff can decide on a reservation request.',
+          review: {
+            assumptions: [{ statement: 'Use a shared staff queue.', source }],
+            open_questions: [{ question: 'Which staff can approve?', source }],
+            constraints: [{ source, acceptance_check: null }],
+          },
           workflow: [
             {
               actor: 'Members',
@@ -572,6 +580,11 @@ describe('App', () => {
           description: reviewed,
           trial_design: {
             success_check: scopeNote,
+            review: {
+              assumptions: [{ decision: 'deferred' }],
+              open_questions: [{ answer, deferred: false }],
+              constraints: [{ source, acceptance_check: check }],
+            },
             workflow: [
               {
                 actor: 'Members',
@@ -635,6 +648,15 @@ describe('App', () => {
     ).toHaveTextContent('Sign in to save')
     expect(screen.getByText('This design started with Gemini.')).toBeVisible()
     expect(screen.getByText(/clarify what “quickly”/i)).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Scope review' })).toHaveTextContent(
+      'Acceptance check needed',
+    )
+    await user.selectOptions(screen.getByLabelText('Decision for assumption 1'), 'deferred')
+    await user.click(screen.getByLabelText('Defer question 1'))
+    fireEvent.change(screen.getByLabelText(/Answer question 1/), { target: { value: answer } })
+    fireEvent.change(screen.getByLabelText(/Acceptance check for constraint 1/), {
+      target: { value: check },
+    })
     await user.click(screen.getByLabelText(/How will you know it works/))
     await user.paste(scopeNote)
     expect(screen.getByRole('region', { name: 'System overview' })).toHaveTextContent(
@@ -679,6 +701,7 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Confirm password'), 'test-password')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByLabelText(/How will you know it works/)).toHaveValue(scopeNote)
+    expect(screen.getByLabelText(/Acceptance check for constraint 1/)).toHaveValue(check)
     expect(attempts).toBe(0)
     await user.click(screen.getByRole('button', { name: 'Create project and open design' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Please retry.')

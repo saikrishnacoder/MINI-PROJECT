@@ -273,6 +273,11 @@ outside that schema are left alone.
 
 ## Evaluation
 
+Run `python3 eval/check_trial_review.py https://tenor-mini-project.vercel.app` to exercise
+**Draft my design** with two synthetic briefs. The check scores specific constraints,
+acceptance checks, and unanswered decisions. It runs separately from Intake and Audit,
+which are scored independently by the project benchmark below.
+
 The benchmark exercises Tenor's intake, audit, baseline, architecture, trace and
 change services. A clean checkout runs [20 synthetic examples](eval/examples/briefs)
 against their [reference labels](eval/examples/gold). See the [offline results](eval/examples/summary.md)

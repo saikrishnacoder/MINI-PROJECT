@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Layers, Network, Workflow } from 'lucide-react'
 
 import FormField from './FormField.jsx'
+import TrialScopeReview from './TrialScopeReview.jsx'
 import '../styles/trial-design.css'
 
 /** @type {[string, string, import('lucide-react').LucideIcon][]} */
@@ -199,7 +200,12 @@ function WorkflowPreview({ steps }) {
   )
 }
 
-export default function TrialDesignViews({ design, onEdit = undefined, initialView = 'system' }) {
+export default function TrialDesignViews({
+  design,
+  onEdit = undefined,
+  onReviewChange = undefined,
+  initialView = 'system',
+}) {
   const [active, setActive] = useState(initialView)
   const technical = design.workflow
 
@@ -217,6 +223,7 @@ export default function TrialDesignViews({ design, onEdit = undefined, initialVi
           </button>
         )}
       </div>
+      {design.review && <TrialScopeReview review={design.review} onChange={onReviewChange} />}
       <nav className="trial-design-switch" aria-label="Design views">
         {views.map(([key, label, Icon]) => (
           <button
@@ -272,7 +279,9 @@ export default function TrialDesignViews({ design, onEdit = undefined, initialVi
                   className="trial-design-component"
                 >
                   <h4>{component}</h4>
-                  <p>{rule}</p>
+                  <p>
+                    <strong>Proposed rule</strong> {rule}
+                  </p>
                   <p className="note">Data to model · {record}</p>
                   <details>
                     <summary>Design source</summary>
