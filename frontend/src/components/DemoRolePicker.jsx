@@ -6,15 +6,30 @@ export default function DemoRolePicker({ onChoose }) {
   const cards = useRef([])
 
   function moveFocus(event, index) {
-    const columns = getComputedStyle(event.currentTarget.parentElement).gridTemplateColumns.split(
-      ' ',
-    ).length
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[event.key]
-    if (step === undefined) return
+    const columns = window.matchMedia?.('(max-width: 600px)').matches
+      ? 1
+      : window.matchMedia?.('(max-width: 900px)').matches
+        ? 2
+        : 4
+    const row = Math.floor(index / columns)
+    const column = index % columns
+    let nextIndex
+
+    if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = demoRoles.length - 1
+    else if (columns === 1 && event.key === 'ArrowDown' && index < demoRoles.length - 1)
+      nextIndex = index + 1
+    else if (columns === 1 && event.key === 'ArrowUp' && index > 0) nextIndex = index - 1
+    else if (event.key === 'ArrowRight' && column < columns - 1 && index < demoRoles.length - 1)
+      nextIndex = index + 1
+    else if (event.key === 'ArrowLeft' && column > 0) nextIndex = index - 1
+    else if (event.key === 'ArrowDown' && index + columns < demoRoles.length)
+      nextIndex = index + columns
+    else if (event.key === 'ArrowUp' && row > 0) nextIndex = index - columns
+    else return
+
     event.preventDefault()
-    // On a single row, vertical arrows still advance between choices.
-    const offset = Math.abs(step) === demoRoles.length ? Math.sign(step) : step
-    cards.current[(index + offset + demoRoles.length) % demoRoles.length].focus()
+    cards.current[nextIndex].focus()
   }
 
   return (

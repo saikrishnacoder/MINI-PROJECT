@@ -55,7 +55,10 @@ const draftRequirements = [
     detail: 'Staff should notify the next customer quickly.',
     priority: 'High',
     status: 'Draft',
-    flags: ['Vague word: “quickly”', 'Missing acceptance criteria'],
+    flags: [
+      { type: 'vague', text: 'Vague word: “quickly”' },
+      { type: 'criteria', text: 'Missing acceptance criteria' },
+    ],
   },
   {
     key: 'REQ-05',
@@ -63,14 +66,24 @@ const draftRequirements = [
     detail: 'Staff can offer a canceled appointment to the next matching customer.',
     priority: 'Medium',
     status: 'Draft',
-    flags: ['Possible duplicate of REQ-02 · Offer an open slot'],
+    flags: [
+      {
+        type: 'duplicate',
+        text: 'Possible duplicate of REQ-02 · Offer an open slot',
+        relatedRequirement: 'REQ-02',
+      },
+    ],
   },
 ]
 
-export function AnalystView({ decision }) {
-  const [status, setStatus] = useState('')
-  const [priority, setPriority] = useState('')
-  const rows = [
+const findingOptions = [
+  { value: 'vague', label: 'Vague wording' },
+  { value: 'criteria', label: 'Missing acceptance criteria' },
+  { value: 'duplicate', label: 'Possible duplicate' },
+]
+
+export function AnalystView({ decision, filters, onFilterChange }) {
+  const allRows = [
     ...requirements.map((item) => ({
       ...item,
       status: 'Approved',
@@ -82,19 +95,47 @@ export function AnalystView({ decision }) {
           : item.detail,
     })),
     ...draftRequirements,
-  ].filter((row) => (!status || row.status === status) && (!priority || row.priority === priority))
+  ]
+  const normalizedQuery = filters.query.trim().toLowerCase()
+  const rows = allRows.filter((row) => {
+    const matchesStatus = !filters.status || row.status === filters.status
+    const matchesPriority = !filters.priority || row.priority === filters.priority
+    const matchesFinding =
+      !filters.finding || row.flags.some(({ type }) => type === filters.finding)
+    const searchableText = [row.key, row.title, row.detail, ...row.flags.map(({ text }) => text)]
+      .join(' ')
+      .toLowerCase()
+    return (
+      matchesStatus &&
+      matchesPriority &&
+      matchesFinding &&
+      (!normalizedQuery || searchableText.includes(normalizedQuery))
+    )
+  })
+  const reviewFlags = rows.reduce((count, row) => count + row.flags.length, 0)
+  const hasFilters = Object.values(filters).some(Boolean)
 
   return (
     <div className="role-panels">
       <section id="analyst-filters" className="role-panel">
-        <h2>Filter requirements</h2>
+        <h2>Find requirements</h2>
         <div className="role-filters">
+          <div>
+            <label htmlFor="analyst-search">Search</label>
+            <input
+              id="analyst-search"
+              type="search"
+              value={filters.query}
+              placeholder="ID, wording, or finding"
+              onChange={(event) => onFilterChange('query', event.target.value)}
+            />
+          </div>
           <div>
             <label htmlFor="analyst-status">Status</label>
             <select
               id="analyst-status"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              value={filters.status}
+              onChange={(event) => onFilterChange('status', event.target.value)}
             >
               <option value="">All statuses</option>
               <option>Approved</option>
@@ -105,37 +146,96 @@ export function AnalystView({ decision }) {
             <label htmlFor="analyst-priority">Priority</label>
             <select
               id="analyst-priority"
-              value={priority}
-              onChange={(event) => setPriority(event.target.value)}
+              value={filters.priority}
+              onChange={(event) => onFilterChange('priority', event.target.value)}
             >
               <option value="">All priorities</option>
               <option>High</option>
               <option>Medium</option>
             </select>
           </div>
+          <div>
+            <label htmlFor="analyst-finding">Review flag</label>
+            <select
+              id="analyst-finding"
+              value={filters.finding}
+              onChange={(event) => onFilterChange('finding', event.target.value)}
+            >
+              <option value="">All flags</option>
+              {findingOptions.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {hasFilters && (
+            <button
+              type="button"
+              className="role-clear-filters"
+              onClick={() => {
+                onFilterChange('query', '')
+                onFilterChange('status', '')
+                onFilterChange('priority', '')
+                onFilterChange('finding', '')
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       </section>
       <section id="analyst-requirements" className="role-panel">
         <h2>Requirements</h2>
         <p role="status">
-          {rows.length} matching {rows.length === 1 ? 'requirement' : 'requirements'}
+          {rows.length} matching {rows.length === 1 ? 'requirement' : 'requirements'} ·{' '}
+          {reviewFlags} {reviewFlags === 1 ? 'review flag' : 'review flags'}
         </p>
-        <ul className="role-records">
-          {rows.map((row) => (
-            <li key={row.key}>
-              <small>
-                {row.key} · {row.status} · {row.priority} priority
-              </small>
-              <h3>{row.title}</h3>
-              <p>{row.detail}</p>
-              {row.flags.map((flag) => (
-                <span key={flag} className="role-flag">
-                  {flag}
-                </span>
-              ))}
-            </li>
-          ))}
-        </ul>
+        {rows.length ? (
+          <ul className="role-records">
+            {rows.map((row) => (
+              <li key={row.key} id={`analyst-${row.key.toLowerCase()}`} tabIndex={-1}>
+                <small>
+                  {row.key} · {row.status} · {row.priority} priority
+                </small>
+                <h3>{row.title}</h3>
+                <p>{row.detail}</p>
+                {row.flags.map((flag) =>
+                  flag.relatedRequirement ? (
+                    <a
+                      key={flag.type}
+                      className="role-flag"
+                      href={`#analyst-${flag.relatedRequirement.toLowerCase()}`}
+                      onClick={() => {
+                        onFilterChange('query', '')
+                        onFilterChange('status', '')
+                        onFilterChange('priority', '')
+                        onFilterChange('finding', '')
+                      }}
+                    >
+                      {flag.text}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      key={flag.type}
+                      className="role-flag"
+                      aria-label={`Filter by ${findingOptions.find(({ value }) => value === flag.type).label}`}
+                      onClick={() => onFilterChange('finding', flag.type)}
+                    >
+                      {flag.text}
+                    </button>
+                  ),
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="role-empty">
+            <h3>No requirements match these filters</h3>
+            <p>Try another search or clear a filter to see more requirements.</p>
+          </div>
+        )}
       </section>
     </div>
   )
@@ -153,8 +253,7 @@ const affectedLinks = workflow.links.filter(
 )
 const nodeTitles = new Map(workflow.nodes.map(({ id, title }) => [id, title]))
 
-export function DeveloperView({ decision }) {
-  const [mine, setMine] = useState(false)
+export function DeveloperView({ decision, mine, onMineChange }) {
   const items = [...components, ...tests].filter(({ id }) => !mine || assignments[id] === 'You')
   return (
     <div className="role-panels">
@@ -174,10 +273,10 @@ export function DeveloperView({ decision }) {
       <section id="dev-items" className="role-panel">
         <h2>Work items</h2>
         <div className="role-segments" role="group" aria-label="Assignment filter">
-          <button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>
+          <button type="button" aria-pressed={!mine} onClick={() => onMineChange(false)}>
             All items
           </button>
-          <button type="button" aria-pressed={mine} onClick={() => setMine(true)}>
+          <button type="button" aria-pressed={mine} onClick={() => onMineChange(true)}>
             My items
           </button>
         </div>
@@ -214,7 +313,7 @@ export function DeveloperView({ decision }) {
             {affectedLinks.map(({ from, to }) => (
               <li key={`${from}-${to}`}>
                 {nodeTitles.get(from)} →{' '}
-                <a href={`#dev-item-${to}`} onClick={() => setMine(false)}>
+                <a href={`#dev-item-${to}`} onClick={() => onMineChange(false)}>
                   {nodeTitles.get(to)}
                 </a>
               </li>
@@ -226,8 +325,7 @@ export function DeveloperView({ decision }) {
   )
 }
 
-export function ApproverView({ decision, onDecision }) {
-  const [comment, setComment] = useState('')
+export function ApproverView({ decision, comment, onCommentChange, onDecision }) {
   const [error, setError] = useState(false)
   const field = useRef(null)
   const result = useRef(null)
@@ -240,7 +338,6 @@ export function ApproverView({ decision, onDecision }) {
     }
     onDecision(status, status ? comment.trim() : '')
     setError(false)
-    setComment('')
     requestAnimationFrame(() => (status ? result : approve).current?.focus())
   }
   return (
@@ -268,7 +365,11 @@ export function ApproverView({ decision, onDecision }) {
         </dl>
       </section>
       <section id="client-decision" className="role-panel">
-        <h2>Your decision</h2>
+        <h2>Sample decision</h2>
+        <p className="role-review-note">
+          Your comments and sample decision are saved for this tab’s demo session. No project is
+          updated.
+        </p>
         {decision ? (
           <>
             <p role="status" ref={result} tabIndex={-1}>
@@ -286,11 +387,12 @@ export function ApproverView({ decision, onDecision }) {
               <textarea
                 ref={field}
                 rows={3}
+                maxLength={5000}
                 value={comment}
                 aria-invalid={error || undefined}
                 aria-describedby={error ? 'comment-error' : undefined}
                 onChange={(event) => {
-                  setComment(event.target.value)
+                  onCommentChange(event.target.value)
                   setError(false)
                 }}
               />

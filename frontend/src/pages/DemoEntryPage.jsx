@@ -12,6 +12,7 @@ import {
 } from '../components/DemoRoleViews.jsx'
 import { beginPilot, trackPilotStep } from '../lib/pilotAnalytics.js'
 import { waitlistRehearsal } from '../lib/sampleWorkflows.js'
+import { emptyDemoContext, readDemoContext, saveDemoContext } from '../lib/demoContext.js'
 import { useSessionEmail } from '../hooks/useSession.js'
 import '../styles/demo-roles.css'
 
@@ -24,12 +25,14 @@ export default function DemoEntryPage() {
   const email = useSessionEmail()
   const [role, setRole] = useState(null)
   const [visited, setVisited] = useState([])
-  const [decision, setDecision] = useState(null)
+  const [context, setContext] = useState(emptyDemoContext)
+  const [contextReady, setContextReady] = useState(false)
   const main = useRef(null)
   const focusView = useRef(false)
   const params = new URLSearchParams(location.search)
   const pilotRun = params.get('pilot')
-  const shortened = params.get('hold') === String(waitlistRehearsal.proposedMinutes)
+  const shortened =
+    params.get('hold') === String(waitlistRehearsal.proposedMinutes) || context.shortened
 
   function showRole(next) {
     setVisited((previous) => (previous.includes(next) ? previous : [...previous, next]))
@@ -37,13 +40,28 @@ export default function DemoEntryPage() {
   }
 
   useEffect(() => {
+    const restoredContext = readDemoContext()
+    if (
+      new URLSearchParams(window.location.search).get('hold') ===
+      String(waitlistRehearsal.proposedMinutes)
+    ) {
+      restoredContext.shortened = true
+    }
+    setContext(restoredContext)
+    setContextReady(true)
     try {
       const saved = window.localStorage.getItem(storageKey)
       if (demoViews.some(({ id }) => id === saved)) showRole(saved)
     } catch {
-      // When storage is blocked the choice still works for this visit.
+      // Keep the first-visit chooser available when local storage is blocked.
     }
   }, [])
+  useEffect(() => {
+    if (contextReady) delete document.documentElement.dataset.demoRoleSaved
+  }, [contextReady, role])
+  useEffect(() => {
+    if (contextReady) saveDemoContext(context)
+  }, [context, contextReady])
   useEffect(() => beginPilot(pilotRun), [pilotRun])
   useEffect(() => {
     if (focusView.current) {
@@ -64,7 +82,7 @@ export default function DemoEntryPage() {
 
   function changeHold(next) {
     if (next) trackPilotStep('pilot_demo_toggled')
-    setDecision(null)
+    setContext((current) => ({ ...current, decision: null, shortened: next }))
     if (next) params.set('hold', String(waitlistRehearsal.proposedMinutes))
     else params.delete('hold')
     navigate(
@@ -74,7 +92,17 @@ export default function DemoEntryPage() {
   }
   function recordDecision(status, comment = '') {
     if (status && !shortened) changeHold(true)
-    setDecision(status ? { status, comment } : null)
+    setContext((current) => ({
+      ...current,
+      decision: status ? { status, comment } : null,
+      comment: status ? '' : current.comment,
+    }))
+  }
+  function updateAnalystFilter(field, value) {
+    setContext((current) => ({
+      ...current,
+      analyst: { ...current.analyst, [field]: value },
+    }))
   }
 
   return (
@@ -108,6 +136,9 @@ export default function DemoEntryPage() {
         </div>
       </header>
       <main id="main-content" tabIndex={-1} ref={main}>
+        <p className="role-restoring role-wrap" role="status" aria-live="polite">
+          Opening your saved demo view…
+        </p>
         {!role && <DemoRolePicker onChoose={(next) => chooseRole(next, true)} />}
         {role && (
           <nav className="role-nav role-wrap" aria-label="Demo sections">
@@ -139,8 +170,8 @@ export default function DemoEntryPage() {
                 <FullDemo
                   shortened={shortened}
                   changeHold={changeHold}
-                  decision={decision?.status}
-                  comment={decision?.comment}
+                  decision={context.decision?.status}
+                  comment={context.decision?.comment}
                   onDecision={recordDecision}
                 />
               </Suspense>
@@ -151,12 +182,39 @@ export default function DemoEntryPage() {
                 </p>
                 <h1>{demoViews.find((view) => view.id === id).heading}</h1>
                 {id === 'founder' && (
-                  <FounderView decision={decision} onReview={() => chooseRole('approver', true)} />
+                  <FounderView
+                    decision={context.decision}
+                    onReview={() => chooseRole('approver', true)}
+                  />
                 )}
-                {id === 'analyst' && <AnalystView decision={decision} />}
-                {id === 'developer' && <DeveloperView decision={decision} />}
+                {id === 'analyst' && (
+                  <AnalystView
+                    decision={context.decision}
+                    filters={context.analyst}
+                    onFilterChange={updateAnalystFilter}
+                  />
+                )}
+                {id === 'developer' && (
+                  <DeveloperView
+                    decision={context.decision}
+                    mine={context.developer.mine}
+                    onMineChange={(mine) =>
+                      setContext((current) => ({
+                        ...current,
+                        developer: { mine },
+                      }))
+                    }
+                  />
+                )}
                 {id === 'approver' && (
-                  <ApproverView decision={decision} onDecision={recordDecision} />
+                  <ApproverView
+                    decision={context.decision}
+                    comment={context.comment}
+                    onCommentChange={(comment) =>
+                      setContext((current) => ({ ...current, comment }))
+                    }
+                    onDecision={recordDecision}
+                  />
                 )}
               </div>
             )}

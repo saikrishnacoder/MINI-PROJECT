@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      .role-restoring {
+        display: none;
+      }
+      html[data-demo-role-saved='true'] .role-landing {
+        display: none;
+      }
+      html[data-demo-role-saved='true'] .role-restoring {
+        display: grid;
+      }
+    </style>
+    <script src="/demo-role-bootstrap.js"></script>
     <link rel="icon" href="/favicon.ico" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tenor" />

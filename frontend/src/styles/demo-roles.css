@@ -46,6 +46,7 @@
 }
 .role-switcher select,
 .role-filters select,
+.role-filters input,
 .role-comment textarea {
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
@@ -229,6 +230,13 @@
   margin-block: 0.6rem 2rem;
   font-size: clamp(2.65rem, 5vw, 4.7rem);
 }
+.role-restoring {
+  min-height: calc(100svh - 5rem);
+  align-content: center;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 650;
+}
 .role-panels {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
@@ -290,6 +298,24 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
+.role-filters input {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  color: var(--text);
+  background: var(--surface);
+}
+.role-clear-filters {
+  justify-self: start;
+  align-self: end;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: transparent;
+  font-weight: 650;
+}
 .role-filters select,
 .role-comment textarea {
   width: 100%;
@@ -310,7 +336,9 @@
   color: var(--text);
 }
 .role-flag {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
   margin: 0.4rem 0.4rem 0 0;
   padding: 0.15rem 0.5rem;
   border-radius: 0.35rem;
@@ -318,6 +346,26 @@
   color: var(--accent);
   font-size: 0.8rem;
   font-weight: 650;
+}
+button.role-flag {
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.role-empty {
+  padding: 1rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 0.5rem;
+}
+.role-empty h3 {
+  margin-bottom: 0.25rem;
+  color: var(--text);
+}
+.role-review-note {
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--role-ink);
+  border-radius: 0.25rem;
+  background: var(--surface-muted);
 }
 .role-segments {
   display: inline-flex;
@@ -369,6 +417,9 @@
   color: var(--text);
 }
 @media (min-width: 800px) {
+  [data-role='founder'] #founder-change {
+    grid-column: 1 / -1;
+  }
   [data-role='developer'] #dev-items {
     grid-column: 2;
     grid-row: 1 / span 2;
