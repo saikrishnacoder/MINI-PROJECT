@@ -4,6 +4,8 @@ import re
 
 from app.schemas.projects import (
     TRIAL_REVIEW_LIMIT,
+    ProjectTrialDesign,
+    TrialAssumption,
     TrialConstraint,
     TrialDesignReview,
     TrialOpenQuestion,
@@ -58,6 +60,37 @@ def fill_constraint_checks(
         for item in review.constraints
     ]
     return review.model_copy(update={"constraints": constraints})
+
+
+def separate_proposed_rules(
+    design: ProjectTrialDesign, review: TrialDesignReview
+) -> ProjectTrialDesign:
+    """Keep a rule based on an unresolved decision out of the workflow draft."""
+    decisions = {_key(item.source) for item in (*review.assumptions, *review.open_questions)}
+    assumptions = {(item.statement, item.source): item for item in review.assumptions}
+    workflow = []
+    for step in design.workflow:
+        source = _key(step.source)
+        shares_source = any(
+            source == pending
+            or (min(len(source), len(pending)) >= 12 and (source in pending or pending in source))
+            for pending in decisions
+        )
+        if shares_source and _key(step.rule) not in source:
+            assumptions.setdefault(
+                (step.rule, step.source), TrialAssumption(statement=step.rule, source=step.source)
+            )
+            step = step.model_copy(update={"rule": step.source})
+        workflow.append(step)
+    review = review.model_copy(
+        update={
+            "assumptions": list(assumptions.values())[:TRIAL_REVIEW_LIMIT],
+            "coverage_truncated": (
+                review.coverage_truncated or len(assumptions) > TRIAL_REVIEW_LIMIT
+            ),
+        }
+    )
+    return design.model_copy(update={"workflow": workflow, "review": review})
 
 
 def review_design(brief: str, proposed: TrialDesignReview | None) -> TrialDesignReview:

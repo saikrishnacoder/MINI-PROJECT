@@ -70,6 +70,43 @@ def test_guest_trial_validates_sources_and_redacts_input(monkeypatch):
         assert step["source"] not in response.text
 
 
+def test_a_rule_based_on_an_open_decision_is_only_a_proposal(monkeypatch):
+    settings = get_settings().model_copy(
+        update={"llm_provider": "gemini", "gemini_api_key": "synthetic-key"}
+    )
+    monkeypatch.setattr(trial, "get_settings", lambda: settings)
+    source = "The team has not decided how to notify people."
+    invented_rule = "An offer must include a unique confirmation link."
+    output = {
+        "version": 1,
+        "goal": "Contact someone about an opening.",
+        "users": ["Staff"],
+        "success_check": "Staff can contact a person.",
+        "workflow": [
+            {
+                "actor": "Staff",
+                "action": "contact the next person",
+                "source": source,
+                "kind": "notification",
+                "component": "Offers",
+                "record": "Offer",
+                "rule": invented_rule,
+                "acceptance_check": "An offer is sent.",
+            }
+        ],
+    }
+    monkeypatch.setattr(trial, "complete", lambda *_: json.dumps(output))
+    with TestClient(create_app(), headers=HEADERS) as client:
+        response = client.post(PATH, json={"title": "Waitlist", "brief": source})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["workflow"][0]["rule"] == source
+    assert result["review"]["open_questions"][0]["source"] == source
+    assert result["review"]["assumptions"] == [
+        {"statement": invented_rule, "source": source, "decision": None}
+    ]
+
+
 @pytest.mark.parametrize("case", REVIEW_CASES, ids=[case["title"] for case in REVIEW_CASES])
 @pytest.mark.parametrize("repair", [False, True])
 def test_trial_surfaces_constraints_and_questions_missing_from_the_provider(

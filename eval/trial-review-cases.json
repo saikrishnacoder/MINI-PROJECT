@@ -7,7 +7,7 @@
       { "source": "A slot may be confirmed only once.", "check": ["second|duplicate|already|twice|again|concurrent|simultaneous", "reject|block|den|fail|refus|unchanged|prevent|only one|remain|not accept|not create"] }
     ],
     "questions": ["The team has not decided how to notify people."],
-    "unsupported_rule": "earliest timestamp|first[- ]come|oldest timestamp|priority score"
+    "unsupported_rule": "earliest.{0,35}timestamp|first[- ]come|oldest.{0,35}timestamp|priority score|unique (?:confirmation )?link"
   },
   {
     "title": "Community tool lending",

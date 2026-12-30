@@ -8,7 +8,7 @@ from pydantic import TypeAdapter
 
 from app.ai.client import AIProviderError, AIProviderRateLimit, complete, strip_fences
 from app.ai.redact import redact
-from app.ai.trial_review import fill_constraint_checks, review_design
+from app.ai.trial_review import fill_constraint_checks, review_design, separate_proposed_rules
 from app.api.ai_errors import provider_http_error
 from app.api.deps import require_browser_header
 from app.config import get_settings
@@ -101,4 +101,4 @@ def generate_design(payload: TrialDesignRequest) -> ProjectTrialDesign:
             review = fill_constraint_checks(review, checks)
         except (AIProviderError, KeyError, TypeError, ValueError) as exc:
             logger.info("Trial acceptance checks still need review (%s)", type(exc).__name__)
-    return design.model_copy(update={"review": review})
+    return separate_proposed_rules(design, review)
