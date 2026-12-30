@@ -52,8 +52,29 @@ try {
   })
   const page = await context.newPage()
   const button = (name) => page.getByRole('button', { name, exact: true })
-  const checkPage = async (name) => {
-    const findings = await page.evaluate(async () => {
+  const checkHeadings = async (target) => {
+    const headings = target.locator('main').getByRole('heading')
+    await target.locator('main h1').first().waitFor()
+    assert.equal(await target.getByRole('heading', { level: 1 }).count(), 1, target.url())
+    const outline = await headings.evaluateAll((elements) =>
+      elements.map((el) => ({
+        tag: el.tagName,
+        text: el.getAttribute('aria-label') ?? el.textContent.trim(),
+      })),
+    )
+    assert.equal(outline[0]?.tag, 'H1', target.url())
+    for (const [index, heading] of outline.entries()) {
+      assert.ok(heading.text, `Empty heading on ${target.url()}`)
+      if (index > 0) {
+        assert.ok(
+          Number(heading.tag[1]) <= Number(outline[index - 1].tag[1]) + 1,
+          `Heading levels skip before "${heading.text}" on ${target.url()}`,
+        )
+      }
+    }
+  }
+  const checkPage = async (name, bestPractice = false) => {
+    const findings = await page.evaluate(async (includeBestPractice) => {
       const { document, innerWidth, axe } = globalThis
       await document.fonts.ready
       const dialog = document.querySelector('dialog[open]')
@@ -62,14 +83,14 @@ try {
           throw new Error('Dialog animation should respect reduced motion')
         }
       }
-      const { violations } = await axe.run({
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-      })
+      const values = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+      if (includeBestPractice) values.push('best-practice')
+      const { violations } = await axe.run({ runOnly: { type: 'tag', values } })
       return {
         overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
         violations: violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
       }
-    })
+    }, bestPractice)
     assert.deepEqual(findings, { overflow: 0, violations: [] }, name)
   }
 
@@ -99,7 +120,8 @@ try {
   await page.getByRole('status').filter({ hasText: '30 minutes' }).waitFor()
   await page.keyboard.press('Escape')
   assert.equal(await button('Requirement').getAttribute('aria-expanded'), 'false')
-  await checkPage('Mobile homepage')
+  await checkHeadings(page)
+  await checkPage('Mobile homepage', true)
   const hero = page.locator('.trace-hero')
   assert.equal(await page.locator('main h1').count(), 1)
   assert.equal(
@@ -208,6 +230,7 @@ try {
   const tabBounds = await workflows.boundingBox()
   const listBounds = await button('List view').boundingBox()
   assert.ok(listBounds.y - (tabBounds.y + tabBounds.height) >= 8, 'Tabs need a separate row')
+  await checkPage('Desktop homepage and dependency graph', true)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.evaluate(() => globalThis.scrollTo(0, 0))
 
@@ -247,21 +270,53 @@ try {
   await page.goto('/demo', { waitUntil: 'domcontentloaded' })
   await page.getByRole('heading', { name: 'Change a rule. Follow the impact.' }).waitFor()
   assert.equal(await page.getByRole('tabpanel').count(), 0)
-  await page.getByRole('radio', { name: '15 minutes Proposed' }).click()
+  await checkHeadings(page)
+  await checkPage('Mobile demo before the change', true)
+  await page.getByRole('radio', { name: '30 minutes Approved' }).press('ArrowRight')
   await page.waitForURL(origin + '/demo?hold=15')
+  await page.getByRole('status').filter({ hasText: 'Review 3 components and 2 tests.' }).waitFor()
   await page.getByRole('link', { name: 'Open the change review' }).click()
   await page.locator('#demo-impact:focus').waitFor()
   await button('15:00 · At expiry').click()
   await page.getByText('Review release expired offer checks', { exact: true }).click()
   await page.getByText('At 15:00', { exact: true }).waitFor()
-  await checkPage('Mobile demo change review')
+  await checkHeadings(page)
+  await checkPage('Mobile demo change review', true)
   await button('Approve sample change').click()
-  await page.getByRole('status').filter({ hasText: 'BL-02 seals REQ-003 v2' }).waitFor()
+  await page
+    .getByText(/BL-02 seals REQ-003 v2/)
+    .and(page.locator(':focus'))
+    .waitFor()
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.getByText('Explore the dependency map', { exact: true }).click()
   await page.getByRole('tabpanel', { name: 'Waitlist' }).waitFor()
   assert.equal(await page.locator('.sample-scene').count(), 0)
-  await checkPage('Desktop demo and optional dependency explorer')
+  await page.getByText('Sample requirements and baseline', { exact: true }).click()
+  await checkHeadings(page)
+  const demoMap = page.getByRole('region', { name: 'Sample architecture map' })
+  const demoViewport = demoMap.getByRole('region', { name: 'Dependency map viewport' })
+  const zoom = demoMap.getByRole('button', { name: 'Zoom in' })
+  await zoom.press('Enter')
+  await zoom.press('Space')
+  await demoViewport.press('ArrowRight')
+  await page.waitForFunction(
+    () => globalThis.document.querySelector('.sample-map-viewport').scrollLeft > 0,
+  )
+  const booking = demoMap.getByRole('button', { name: 'Inspect Booking portal' })
+  await booking.press('Enter')
+  assert.equal(await booking.getAttribute('aria-pressed'), 'true')
+  assert.ok(
+    await booking.evaluate((el) => {
+      const css = globalThis.getComputedStyle(el)
+      return (
+        el.matches(':focus-visible') &&
+        css.outlineStyle !== 'none' &&
+        parseFloat(css.outlineWidth) > 0
+      )
+    }),
+  )
+  await demoMap.getByRole('status').filter({ hasText: 'Impact from Booking portal.' }).waitFor()
+  await checkPage('Desktop demo and optional dependency explorer', true)
   await page.setViewportSize({ width: 390, height: 844 })
 
   await page.goto('/product', { waitUntil: 'domcontentloaded' })
@@ -294,6 +349,7 @@ try {
   await button(`Remove saved idea: ${idea}`).waitFor()
   await checkPage('Saved ideas in list view')
   await page.getByRole('link', { name: `View idea: ${idea}` }).click()
+  await checkHeadings(page)
   await page.getByRole('link', { name: 'Open this template' }).click()
   assert.equal(await page.locator('#start-title').inputValue(), idea)
 
@@ -367,6 +423,30 @@ try {
 
   const projectPath = await link.getAttribute('href')
   assert.match(projectPath, /^\/projects\/[a-z0-9-]+$/i)
+  const headingsPage = await context.newPage()
+  try {
+    for (const path of [
+      '/product',
+      '/ideas',
+      '/funding',
+      '/privacy',
+      '/start',
+      '/trial?sample=appointment-waitlist',
+      '/login',
+      '/register',
+      '/join',
+      '/shared-prototype',
+      '/projects',
+      '/account',
+      '/missing-page',
+      ...PROJECT_SECTIONS.map(({ slug }) => projectPath + '/' + slug),
+    ]) {
+      await headingsPage.goto(path)
+      await checkHeadings(headingsPage)
+    }
+  } finally {
+    await headingsPage.close()
+  }
   await link.click()
   await page.waitForURL(origin + projectPath + '/overview')
   await page.locator('main h1:focus').waitFor()

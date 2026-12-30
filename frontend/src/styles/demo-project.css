@@ -507,3 +507,7 @@
     width: 16px;
   }
 }
+
+.demo-references > h2 {
+  grid-column: 1 / -1;
+}

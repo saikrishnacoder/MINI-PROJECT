@@ -295,6 +295,22 @@ function WorkflowPanel({
               <RotateCcw size={15} aria-hidden="true" /> Replay ripple
             </button>
           )}
+          {use3D && (
+            <label className="sample-node-picker">
+              Inspect a node
+              <select
+                className="field-control"
+                value={reviewTest ?? trace.id}
+                onChange={(event) => selectFromMap(event.target.value)}
+              >
+                {workflow.nodes.map(({ id, title }) => (
+                  <option key={id} value={id}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {use3D && !rehearse && (
             <button type="button" onClick={() => setPlaying(!playing)}>
               {playing ? (
@@ -335,6 +351,16 @@ function WorkflowPanel({
         )}
       </div>
       <section className="sample-side" aria-label="Explore impact">
+        <p
+          className="visually-hidden"
+          role="status"
+          aria-atomic="true"
+          aria-live={trace.automatic ? 'off' : 'polite'}
+        >
+          {awaitingRehearsal || reviewTest
+            ? ''
+            : `Impact from ${selected.title}. ${impact.components} ${impact.components === 1 ? 'component' : 'components'}, ${impact.tests} ${impact.tests === 1 ? 'test' : 'tests'}.`}
+        </p>
         <button
           className="sample-sheet-toggle"
           type="button"
@@ -358,11 +384,7 @@ function WorkflowPanel({
                 </li>
               ))}
           </ul>
-          <div
-            className="sample-result"
-            aria-live={trace.automatic ? 'off' : 'polite'}
-            aria-atomic="true"
-          >
+          <div className="sample-result">
             <p>
               <strong>
                 {awaitingRehearsal
@@ -397,7 +419,7 @@ function WorkflowPanel({
                   </button>
                 ))}
               </div>
-              <div className="sample-test-detail" id={reviewPanelId} aria-live="polite">
+              <div className="sample-test-detail" id={reviewPanelId}>
                 {reviewing && review && (
                   <>
                     <TestHeading ref={reviewHeading} tabIndex={-1}>

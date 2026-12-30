@@ -1,3 +1,4 @@
+import { orbitWithKeys } from './orbitKeyboard.js'
 import { useEffect, useRef, useState } from 'react'
 import {
   BoxGeometry,
@@ -66,9 +67,7 @@ export default function SampleImpactScene({
       return
     }
     const canvas = renderer.domElement
-    if (interactive) {
-      canvas.setAttribute('aria-label', 'Interactive 3D map. Use list view for keyboard controls.')
-    }
+    canvas.setAttribute('aria-hidden', 'true')
     element.prepend(canvas)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     const scene = new Scene()
@@ -227,6 +226,13 @@ export default function SampleImpactScene({
       lost = true
       setUnavailable(true)
     }
+    function keyboardOrbit(event) {
+      if (orbitWithKeys(event, controls)) {
+        lastInput = performance.now()
+        request()
+      }
+    }
+    element.addEventListener('keydown', keyboardOrbit)
     canvas.addEventListener('webglcontextlost', onLoss)
     document.addEventListener('visibilitychange', request)
 
@@ -248,7 +254,12 @@ export default function SampleImpactScene({
         traceDuration = Math.max(0, ...current.depth.values()) * stepDuration
       }
       const elapsed = now - traceStart
-      controls.autoRotate = idle && !pointerOver && !pointerStart && now - lastInput > 4000
+      controls.autoRotate =
+        idle &&
+        !element.matches(':focus-within') &&
+        !pointerOver &&
+        !pointerStart &&
+        now - lastInput > 4000
       controls.update(Math.min(0.05, (now - previousFrame) / 1000))
       previousFrame = now
       let order = 0
@@ -290,6 +301,7 @@ export default function SampleImpactScene({
       resize.disconnect()
       controls.dispose()
       document.removeEventListener('visibilitychange', request)
+      element.removeEventListener('keydown', keyboardOrbit)
       canvas.removeEventListener('webglcontextlost', onLoss)
       canvas.removeEventListener('pointerdown', pointerDown)
       canvas.removeEventListener('pointerenter', pointerEnter)
@@ -319,6 +331,11 @@ export default function SampleImpactScene({
     <div
       className="sample-scene"
       ref={host}
+      tabIndex={interactive ? 0 : undefined}
+      role={interactive ? 'group' : undefined}
+      aria-label={
+        interactive ? '3D dependency map. Use arrow keys to rotate, or Home to reset.' : undefined
+      }
       data-ready={ready && !unavailable ? '' : undefined}
       hidden={unavailable}
     >

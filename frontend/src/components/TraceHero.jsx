@@ -221,13 +221,13 @@ function TraceArt({ changed }) {
             <Icon size={15} aria-hidden="true" />
             {label}
           </button>
-          {active === index && (
-            <div className="trace-detail" role="status">
-              {details[index]}
-            </div>
-          )}
+          {active === index && <div className="trace-detail">{details[index]}</div>}
         </div>
       ))}
+
+      <p className="visually-hidden" role="status" aria-atomic="true">
+        {active === null ? '' : details[active]}
+      </p>
 
       <div className="trace-art-controls">
         <button

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 
 import { boundMapPosition, defaultNodePosition, NODE_KINDS } from '../lib/architecture.js'
@@ -9,6 +9,12 @@ const HEIGHT = 420
 const WORLD_SCALE = 11
 const NODE_WIDTH = 142
 const NODE_HEIGHT = 48
+const arrows = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+}
 
 function toCanvas(point) {
   return { x: WIDTH / 2 + point.x * WORLD_SCALE, y: HEIGHT / 2 + point.z * WORLD_SCALE }
@@ -41,6 +47,7 @@ export default function ArchitectureCanvas({
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [dragging, setDragging] = useState(null)
   const viewportRef = useRef(null)
+  const helpId = useId()
 
   const connections = useMemo(() => model.connections ?? [], [model.connections])
   const tests = useMemo(() => model.tests ?? [], [model.tests])
@@ -95,6 +102,32 @@ export default function ArchitectureCanvas({
   function pointerScale() {
     const rect = viewportRef.current?.querySelector('svg')?.getBoundingClientRect()
     return rect && rect.width > 0 ? rect.width / WIDTH : 1
+  }
+
+  function panCanvas(event) {
+    const direction = arrows[event.key]
+    if (!direction || event.target !== event.currentTarget) return
+    event.preventDefault()
+    const [x, y] = direction
+    setPan((value) => ({ x: value.x - x * 40, y: value.y - y * 40 }))
+  }
+
+  function revealFocusedNode(event) {
+    if (!event.currentTarget.matches(':focus-visible')) return
+    const canvas = viewportRef.current.querySelector('svg').getBoundingClientRect()
+    const node = event.currentTarget.getBoundingClientRect()
+    if (
+      node.left >= canvas.left &&
+      node.right <= canvas.right &&
+      node.top >= canvas.top &&
+      node.bottom <= canvas.bottom
+    )
+      return
+    const scale = pointerScale()
+    setPan((value) => ({
+      x: value.x + (canvas.x + canvas.width / 2 - node.x - node.width / 2) / scale,
+      y: value.y + (canvas.y + canvas.height / 2 - node.y - node.height / 2) / scale,
+    }))
   }
 
   function onPointerDown(event, nodeId) {
@@ -194,7 +227,16 @@ export default function ArchitectureCanvas({
           )}
         </div>
       </div>
+      <p id={helpId} className="note">
+        Use the arrow keys to pan the canvas. Press Enter or Space to inspect a component.
+        {onMove && ' Use the arrow keys on a component to move it.'}
+      </p>
       <div
+        role="region"
+        aria-label="Architecture canvas viewport"
+        aria-describedby={helpId}
+        tabIndex={0}
+        onKeyDown={panCanvas}
         className={`arch-canvas-viewport${dragging?.type === 'pan' ? ' is-panning' : ''}`}
         ref={viewportRef}
         onPointerMove={onPointerMove}
@@ -203,8 +245,8 @@ export default function ArchitectureCanvas({
       >
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          role="img"
-          aria-label="Interactive dependency canvas"
+          role="group"
+          aria-label="Architecture components"
           onPointerDown={onBackgroundPointerDown}
         >
           <g
@@ -243,10 +285,15 @@ export default function ArchitectureCanvas({
                   data-kind={node.kind}
                   onPointerDown={(event) => onPointerDown(event, node.id)}
                   onClick={() => onSelect?.(node.id)}
+                  onFocus={revealFocusedNode}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault()
                       onSelect?.(node.id)
+                    } else if (onMove && arrows[event.key]) {
+                      event.preventDefault()
+                      const [x, y] = arrows[event.key]
+                      moveNode(node.id, x * WORLD_SCALE * zoom, y * WORLD_SCALE * zoom)
                     }
                   }}
                 >
@@ -275,13 +322,13 @@ export default function ArchitectureCanvas({
       </div>
       <div className="arch-impact-panel" aria-label="Impact preview">
         <h4>Impact preview</h4>
-        {selectedNode ? (
+        <p className="note" role="status" aria-atomic="true">
+          {selectedNode
+            ? `${selectedNode.name} connects to ${impacted.size} downstream ${impacted.size === 1 ? 'component' : 'components'} and ${impactedTests.length} planned ${impactedTests.length === 1 ? 'test' : 'tests'}.`
+            : 'Select a component to inspect its impact.'}
+        </p>
+        {selectedNode && (
           <>
-            <p className="note">
-              {selectedNode.name} connects to {impacted.size} downstream{' '}
-              {impacted.size === 1 ? 'component' : 'components'} and {impactedTests.length} planned{' '}
-              {impactedTests.length === 1 ? 'test' : 'tests'}.
-            </p>
             {impacted.size > 0 ? (
               <ul aria-label="Downstream components">
                 {[...impacted].map((id) => (
@@ -301,8 +348,6 @@ export default function ArchitectureCanvas({
               </ul>
             )}
           </>
-        ) : (
-          <p className="arch-impact-empty">Select a component to inspect its impact.</p>
         )}
       </div>
     </div>

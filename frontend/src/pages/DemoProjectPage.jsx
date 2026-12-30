@@ -40,6 +40,8 @@ const referenceSections = new Set([
 ])
 const { proposedMinutes } = waitlistRehearsal
 const proposedHold = String(proposedMinutes)
+const approvedHoldStatus = `Choose ${proposedMinutes} minutes to see the impact.`
+const proposedHoldStatus = `Review ${components.length} components and ${tests.length} tests.`
 
 const steps = [
   { id: 'waitlist-rehearsal', label: 'Change the hold', Icon: Clock3 },
@@ -83,7 +85,7 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
       <h3 id="demo-decision-title">Make the decision</h3>
       {decision ? (
         <>
-          <p role="status" ref={result} tabIndex={-1}>
+          <p ref={result} tabIndex={-1}>
             {approved
               ? `Sample change approved. ${nextBaseline} seals ${changedRequirement.key} v${changedRequirement.version + 1} with the ${proposedHold}-minute hold. The other requirements retain their approved versions.`
               : `Sample change returned for review. ${baseline.id} remains approved with the ${waitlistRehearsal.approvedMinutes}-minute hold.`}
@@ -108,7 +110,13 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
               Start your project brief <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
-          {copyState === 'copied' && <p role="status">Decision summary copied.</p>}
+          <p
+            aria-live="polite"
+            aria-atomic="true"
+            className={copyState === 'copied' ? undefined : 'visually-hidden'}
+          >
+            {copyState === 'copied' ? 'Decision summary copied.' : ''}
+          </p>
           {copyState === 'manual' && (
             <label>
               Copy the decision summary
@@ -176,7 +184,7 @@ function ImpactItems({ items, icon: Icon, checks = false }) {
           <li key={id}>
             <Icon size={17} aria-hidden="true" />
             <div>
-              <h4>{title}</h4>
+              <h5>{title}</h5>
               <p>{detail}</p>
               {review && (
                 <details className="demo-test-checks">
@@ -258,6 +266,7 @@ export default function DemoProjectPage() {
   const [ready, setReady] = useState(false)
   const [sampleDecision, setDecision] = useState(null)
   const [explorerOpened, setExplorerOpened] = useState(false)
+  const [holdStatus, setHoldStatus] = useState(approvedHoldStatus)
   const shortened = ready && params.get('hold') === proposedHold
   const decision = shortened ? sampleDecision : null
   const pilotRun = params.get('pilot')
@@ -265,6 +274,14 @@ export default function DemoProjectPage() {
 
   useEffect(() => setReady(true), [])
   useEffect(() => beginPilot(pilotRun), [pilotRun])
+  useEffect(() => {
+    // Announce after the review panels update so assistive technology can distinguish the status.
+    const timer = window.setTimeout(
+      () => setHoldStatus(shortened ? proposedHoldStatus : approvedHoldStatus),
+      200,
+    )
+    return () => window.clearTimeout(timer)
+  }, [shortened])
 
   function changeHold(next) {
     if (next === shortened) return
@@ -298,10 +315,8 @@ export default function DemoProjectPage() {
             </p>
             <h2 id="demo-hold-title">Change the waitlist hold</h2>
             <WaitlistHoldOptions shortened={shortened} onChange={changeHold} />
-            <p className="demo-rehearsal-status" role="status">
-              {shortened
-                ? `Review ${components.length} components and ${tests.length} tests.`
-                : `Choose ${proposedMinutes} minutes to see the impact.`}
+            <p className="demo-rehearsal-status" role="status" aria-atomic="true">
+              {holdStatus}
             </p>
             <a className="demo-rehearsal-link" href="#impact">
               Open the change review <ArrowRight size={16} aria-hidden="true" />
@@ -410,7 +425,8 @@ export default function DemoProjectPage() {
           />
         </section>
 
-        <div className="demo-references">
+        <section className="demo-references" aria-labelledby="demo-reference-title">
+          <h2 id="demo-reference-title">Sample project reference</h2>
           <SampleReference hash={hash} />
           <details
             className="demo-disclosure demo-map-disclosure"
@@ -426,13 +442,14 @@ export default function DemoProjectPage() {
               <div className="experience-map-layout">
                 <SampleMapExplorer
                   rehearsal={{ shortened, onChange: changeHold }}
+                  headingLevel={3}
                   preferListOnPhone
                   showRehearsalControls={false}
                 />
               </div>
             )}
           </details>
-        </div>
+        </section>
 
         <footer className="demo-project-footer" aria-labelledby="demo-next-title">
           <div>

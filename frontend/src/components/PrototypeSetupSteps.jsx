@@ -15,7 +15,7 @@ export default function PrototypeSetupSteps({ projectId, section, baseline, revi
 
   return (
     <nav className="panel stack" aria-label="Prototype setup">
-      <h2 className="panel-title">Prototype setup</h2>
+      <p className="panel-title">Prototype setup</p>
       <ol className="prototype-setup-steps">
         {steps.map(([slug, label], index) => (
           <li key={slug} aria-current={index === current ? 'step' : undefined}>

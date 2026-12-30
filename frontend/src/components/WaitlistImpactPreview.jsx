@@ -49,7 +49,7 @@ export default function WaitlistImpactPreview({ shortened, setShortened }) {
             setShortened(value)
           }}
         />
-        <p className="waitlist-preview-status" role="status">
+        <p className="waitlist-preview-status" role="status" aria-atomic="true">
           {shortened
             ? `Review ${impact.components} components and rerun ${impact.tests} tests.`
             : `Choose ${waitlistRehearsal.proposedMinutes} minutes to see what needs review.`}

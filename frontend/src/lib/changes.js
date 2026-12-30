@@ -7,3 +7,10 @@ export const changeStatus = {
   applied: ['Applied', 'approved'],
   rejected: ['Rejected', 'danger'],
 }
+
+/** @param {ApiModels['ImpactSnapshot']['impacts']} impacts */
+export function changeImpactSummary(impacts) {
+  const components = impacts.filter(({ artifact_type }) => artifact_type === 'component').length
+  const tests = impacts.filter(({ artifact_type }) => artifact_type === 'test').length
+  return `${components} ${components === 1 ? 'component' : 'components'} and ${tests} ${tests === 1 ? 'test' : 'tests'} to review.`
+}

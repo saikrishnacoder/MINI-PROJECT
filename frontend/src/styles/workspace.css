@@ -296,11 +296,6 @@
   stroke: var(--accent);
 }
 
-.arch-canvas-node:focus-visible rect {
-  stroke: var(--focus);
-  stroke-width: 2.4;
-}
-
 .arch-canvas-node.is-selected rect {
   fill: var(--accent-soft);
   stroke: var(--accent);
@@ -310,6 +305,13 @@
 .arch-canvas-node.is-impacted rect {
   stroke: var(--accent);
   stroke-dasharray: 4 3;
+}
+
+.arch-canvas-node:focus-visible rect {
+  stroke: var(--focus);
+  stroke-width: 3;
+  stroke-dasharray: none;
+  vector-effect: non-scaling-stroke;
 }
 
 .arch-canvas-node text {
@@ -1287,4 +1289,10 @@ dialog::backdrop {
 
 .palette-body:focus-visible {
   outline-offset: -3px;
+}
+
+.arch-canvas-viewport:focus-visible,
+.architecture-map-canvas:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -4px;
 }

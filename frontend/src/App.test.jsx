@@ -314,7 +314,9 @@ describe('App', () => {
 
     await user.click(proposed)
     expect(proposed).toBeChecked()
-    expect(rehearsal.getByRole('status')).toHaveTextContent('Review 3 components and 2 tests.')
+    await waitFor(() =>
+      expect(rehearsal.getByRole('status')).toHaveTextContent('Review 3 components and 2 tests.'),
+    )
     const clock = impact.getByRole('slider', { name: 'Time since the offer' })
     expect(clock).toHaveAttribute('aria-valuetext', expect.stringMatching(/^14:59.*still hold/))
     await user.click(impact.getByRole('button', { name: '15:00 · At expiry' }))
@@ -397,12 +399,12 @@ describe('App', () => {
     expect(impact.getByText('Offer store')).toBeVisible()
     expect(impact.getByText('Confirm only once')).toBeVisible()
     await user.click(impact.getByRole('button', { name: 'Send back for review' }))
-    expect(impact.getByRole('status')).toHaveTextContent('BL-01 remains approved')
+    expect(impact.getByText(/BL-01 remains approved/)).toHaveFocus()
     await user.click(impact.getByRole('button', { name: 'Reset sample decision' }))
     expect(impact.getByRole('button', { name: 'Approve sample change' })).toHaveFocus()
     await user.click(impact.getByRole('button', { name: 'Approve sample change' }))
     expect(impact.getByText(/Sample change approved/)).toHaveFocus()
-    expect(impact.getByRole('status')).toHaveTextContent('BL-02 seals REQ-003 v2')
+    expect(impact.getByText(/Sample change approved/)).toHaveTextContent('BL-02 seals REQ-003 v2')
     expect(impact.getByRole('link', { name: 'Start your project brief' })).toHaveAttribute(
       'href',
       '/start',

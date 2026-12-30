@@ -1077,3 +1077,18 @@
     display: block;
   }
 }
+
+.sample-node-picker {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.sample-node-picker select {
+  max-width: 100%;
+}
+
+.sample-scene:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -4px;
+}
