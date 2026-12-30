@@ -52,8 +52,8 @@ try {
   })
   const page = await context.newPage()
   const button = (name) => page.getByRole('button', { name, exact: true })
-  const checkHeadings = async (target) => {
-    const heading = target.locator('main').getByRole('heading', { level: 1 })
+  const checkHeadings = async (target, name = undefined) => {
+    const heading = target.locator('main').getByRole('heading', { level: 1, name, exact: true })
     // Resolve the accessible heading and read its outline in the same browser operation.
     const outline = await heading.evaluate((title) =>
       Array.from(title.closest('main').querySelectorAll('h1, h2, h3, h4, h5, h6'))
@@ -365,7 +365,7 @@ try {
   await button(`Remove saved idea: ${idea}`).waitFor()
   await checkPage('Saved ideas in list view')
   await page.getByRole('link', { name: `View idea: ${idea}` }).click()
-  await checkHeadings(page)
+  await checkHeadings(page, idea)
   await page.getByRole('link', { name: 'Open this template' }).click()
   assert.equal(await page.locator('#start-title').inputValue(), idea)
 
