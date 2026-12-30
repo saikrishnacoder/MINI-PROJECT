@@ -11,12 +11,6 @@ export const publicPages = {
     image: mapImage,
     title: 'Software Requirements & Change Impact | Tenor',
     description:
-      'Choose your role to explore a sample software project, review requirements, trace changes, or make an approval decision.',
-  },
-  '/welcome': {
-    image: mapImage,
-    title: 'Product Overview | Tenor',
-    description:
       'Turn a project brief into software requirements. Review scope, approve baselines, and trace changes to architecture and tests in Tenor.',
   },
   '/product': {

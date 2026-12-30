@@ -16,7 +16,7 @@
         { "handle": "filesystem" },
         { "src": "^/$", "dest": "/index.html" },
         {
-          "src": "^/(demo|welcome|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/?$",
+          "src": "^/(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/?$",
           "dest": "/$1/index.html"
         },
         { "src": "^/ideas/([^/]+)/?$", "dest": "/ideas/$1/index.html", "check": true },
@@ -44,12 +44,12 @@
       "permanent": true
     },
     {
-      "source": "/:page(demo|welcome|product|ideas|funding|privacy|start)/index.html",
+      "source": "/:page(demo|product|ideas|funding|privacy|start)/index.html",
       "destination": "/:page",
       "permanent": true
     },
     {
-      "source": "/:page(demo|welcome|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/",
+      "source": "/:page(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/",
       "destination": "/:page",
       "permanent": true
     },

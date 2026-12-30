@@ -17,7 +17,7 @@ def responses():
     html = f"""
     <meta name="tenor-release" content="{SHA}" />
     <script type="module" crossorigin src="{ASSET}"></script>
-    <section class="role-landing"><h1 id="role-title">Choose your role.</h1></section>
+    <section class="trace-hero"><h1 id="experience-title">Tenor</h1></section>
     """.encode()
     api = {
         "content-type": "application/json; charset=utf-8",

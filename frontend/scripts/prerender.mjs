@@ -21,9 +21,9 @@ const origin = siteOrigin(loadEnv('production', cwd(), 'VITE_SITE_URL').VITE_SIT
 const template = await readFile(resolve(directory, 'index.html'), 'utf8')
 const metadataBlock = /<!-- tenor:metadata -->[\s\S]*?<!-- \/tenor:metadata -->/
 const appRoot = '<div id="root"></div>'
-const hydratedPages = new Set(['/', '/welcome', '/demo', '/privacy'])
+const hydratedPages = new Set(['/', '/demo', '/privacy'])
 const builtPublicPages = { ...publicPages, ...ideaPageMetadata }
-const mapPages = new Set(['/welcome', '/product'])
+const mapPages = new Set(['/', '/product', '/demo'])
 const headingFont = (await readdir(resolve(directory, 'assets'))).find((filename) =>
   /^fraunces-latin-opsz-normal-.*\.woff2$/.test(filename),
 )
@@ -55,7 +55,7 @@ function documentFor(path, content = '') {
     `<meta name="description" content="${description}" />`,
     `<meta name="robots" content="${page.robots}" />`,
   ]
-  if (path === '/welcome') {
+  if (path === '/') {
     metadata.push(
       '<link rel="preload" as="image" href="/trace-poster.webp" fetchpriority="high" />',
     )
