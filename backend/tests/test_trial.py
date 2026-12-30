@@ -161,7 +161,6 @@ def test_trial_surfaces_constraints_and_questions_missing_from_the_provider(
             "A slot may be confirmed only once.": "Reject a second confirmation of the same slot.",
             "A resident may borrow at most two tools at a time.": "Reject a third active loan.",
             "The system must never charge fees.": "Trying to pay creates no charge.",
-            "Staff must check eligibility before approving the loan.": "Block ineligible approval.",
         }
         sources = json.loads(prompt)
         assert rule in sources
@@ -182,7 +181,17 @@ def test_trial_surfaces_constraints_and_questions_missing_from_the_provider(
     review = response.json()["review"]
     constraints = {item["source"]: item["acceptance_check"] for item in review["constraints"]}
     assert {item["source"] for item in case["constraints"]} <= constraints.keys()
-    assert all(bool(constraints[item["source"]]) == repair for item in case["constraints"])
+    prerequisite = "Staff must check eligibility before approving the loan."
+    assert all(
+        bool(constraints[item["source"]]) == repair
+        for item in case["constraints"]
+        if item["source"] != prerequisite
+    )
+    if prerequisite in constraints:
+        assert constraints[prerequisite] == (
+            "Attempt the action ‘approving the loan’ before completing ‘check eligibility’. "
+            "Verify that the action is blocked."
+        )
     assert calls == [trial._SYSTEM, trial._CHECK_SYSTEM]
     assert case["questions"] == [item["source"] for item in review["open_questions"]]
     assert not set(case["questions"]).intersection(constraints)

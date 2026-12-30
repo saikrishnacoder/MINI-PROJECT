@@ -27,6 +27,10 @@ _DEADLINE = re.compile(
     r"\b(?:expires? after|within|no later than)\s+(\d+)[\s-]*(?:seconds?|minutes?|hours?|days?)\b",
     re.IGNORECASE,
 )
+_PREREQUISITE = re.compile(
+    r"^.+?\s+(?:must|shall)\s+(?!not\b)(.+?)\s+before\s+([a-z]+ing\b.*)$",
+    re.IGNORECASE,
+)
 
 
 def _span(text: str) -> str:
@@ -43,6 +47,18 @@ def _usable_check(source: str, check: str | None) -> str | None:
     if (deadline := _DEADLINE.search(source)) and not re.search(rf"\b{deadline[1]}\b", check):
         return None
     return check
+
+
+def _prerequisite_check(source: str) -> str | None:
+    match = _PREREQUISITE.fullmatch(_span(source).rstrip(".!;"))
+    if not match:
+        return None
+    prerequisite, action = match.groups()
+    check = (
+        f"Attempt the action ‘{action}’ before completing ‘{prerequisite}’. "
+        "Verify that the action is blocked."
+    )
+    return check if len(check) <= 400 else None
 
 
 def fill_constraint_checks(
@@ -128,8 +144,12 @@ def review_design(brief: str, proposed: TrialDesignReview | None) -> TrialDesign
         if source.endswith(("?", "？")) or _UNCERTAIN.search(source):
             questions.setdefault(key, TrialOpenQuestion(question=source, source=source))
             constraints.pop(key, None)
-        elif _LIMIT.search(source):
-            constraints.setdefault(key, TrialConstraint(source=source))
+        else:
+            prerequisite_check = _prerequisite_check(source)
+            if prerequisite_check or _LIMIT.search(source):
+                constraint = constraints.setdefault(key, TrialConstraint(source=source))
+                if prerequisite_check and not constraint.acceptance_check:
+                    constraint.acceptance_check = prerequisite_check
 
     return TrialDesignReview(
         assumptions=assumptions,

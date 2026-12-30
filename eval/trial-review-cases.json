@@ -13,9 +13,9 @@
     "title": "Community tool lending",
     "brief": "Residents can request a loan for an available library tool. Staff must check eligibility before approving the loan. A resident may borrow at most two tools at a time. Staff must record returns and mark damaged tools unavailable. Who can clear a damaged tool for lending again is still undecided. The system must never charge fees.",
     "constraints": [
-      { "source": "Staff must check eligibility before approving the loan.", "check": ["eligib|requirement", "verif|before|reject|block|den|fail|refus|prevent|not"] },
       { "source": "A resident may borrow at most two tools at a time.", "check": ["two|third|three|2|3", "reject|block|den|fail|refus|prevent|not allow|not approve|cannot"] },
-      { "source": "The system must never charge fees.", "check": ["fee|charg|payment|bill", "never|zero|free|\\bno\\b|\\bnot\\b|without|\\b0\\b|reject|block|den|error"] }
+      { "source": "The system must never charge fees.", "check": ["fee|charg|payment|bill", "never|zero|free|\\bno\\b|\\bnot\\b|without|\\b0\\b|reject|block|den|error"] },
+      { "source": "Staff must check eligibility before approving the loan.", "check": ["eligib|requirement", "verif|before|reject|block|den|fail|refus|prevent|not"] }
     ],
     "questions": ["Who can clear a damaged tool for lending again is still undecided."]
   }
