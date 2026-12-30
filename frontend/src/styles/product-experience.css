@@ -170,7 +170,7 @@
     var(--experience-panel);
 }
 
-.waitlist-preview h2 {
+.waitlist-preview h3 {
   font-size: clamp(1.15rem, 2.5vw, 1.65rem);
   letter-spacing: -0.025em;
 }
@@ -222,7 +222,7 @@
   background: var(--experience-bg);
 }
 
-.waitlist-preview-trace h3 {
+.waitlist-preview-trace h4 {
   font-size: 0.8rem;
 }
 
@@ -332,8 +332,95 @@
 .sample-scene canvas:active {
   cursor: grabbing;
 }
-.sample-graph:has(.sample-scene[data-ready]) .sample-static {
+.sample-graph:has(.sample-scene[data-ready]) :is(.sample-map-2d, .sample-static) {
   visibility: hidden;
+}
+
+.sample-graph:has(.sample-map-2d) {
+  height: clamp(20rem, 46svh, 31rem);
+}
+
+.sample-map-2d {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.sample-map-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-bottom: 1px solid var(--experience-line);
+  background: var(--experience-bg);
+}
+
+.sample-map-controls p {
+  color: var(--experience-muted);
+  font-size: 0.82rem;
+}
+
+.sample-map-zoom {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.sample-map-zoom button {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--experience-line);
+  border-radius: 0.45rem;
+  background: var(--experience-panel);
+}
+
+.sample-map-zoom button[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sample-map-viewport {
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+.sample-map-canvas {
+  position: relative;
+  /* At the smallest scale, adjacent nodes still have room for separate touch targets. */
+  width: calc(clamp(520px, 100%, 780px) * var(--sample-zoom));
+  margin-inline: auto;
+  aspect-ratio: 672 / 270;
+}
+
+.sample-map-node {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  translate: -50% -50%;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+}
+
+.sample-map-node:hover {
+  border-color: var(--experience-link);
+}
+
+.sample-map-canvas .sample-static-node text {
+  transform: translateY(10px);
+}
+
+.sample-map-viewport:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.sample-map-node:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 /* Reserve the same space before and after the media query hook runs. */
@@ -397,9 +484,6 @@
   fill: var(--experience-link);
   opacity: 0;
 }
-.sample-static-node {
-  cursor: pointer;
-}
 .sample-static-node :is(rect, circle, path) {
   fill: var(--node-color);
   stroke: var(--experience-node-outline);
@@ -434,7 +518,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem 0.6rem;
+  gap: 8px 0.6rem;
 }
 
 .sample-legend {
@@ -463,7 +547,8 @@
 .sample-requirements button,
 .sample-topology button {
   display: inline-flex;
-  min-height: 2.5rem;
+  min-width: 48px;
+  min-height: 48px;
   align-items: center;
   gap: 0.45rem;
   padding: 0.45rem 0.65rem;
@@ -479,7 +564,7 @@
 .sample-topology button:hover,
 .sample-baseline button:hover,
 .sample-proposal:hover,
-.sample-explorer :is([aria-selected='true'], [aria-pressed='true']) {
+.sample-explorer :is([aria-selected='true'], [aria-pressed='true']):not(.sample-map-node) {
   background: var(--experience-end);
   border-color: var(--experience-link);
 }
@@ -498,7 +583,7 @@
   gap: 0.7rem;
   padding: clamp(0.85rem, 2vw, 1.4rem);
 }
-.sample-side h2 {
+.sample-workflow-title {
   font-size: 1.35rem;
   font-weight: 700;
 }
@@ -511,7 +596,7 @@
 }
 .sample-requirements li + li,
 .sample-topology li + li {
-  margin-top: 0.28rem;
+  margin-top: 8px;
 }
 .sample-requirements button,
 .sample-topology button {
@@ -571,7 +656,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem 0.65rem;
+  gap: 8px 0.65rem;
   min-width: 0;
   margin: 0;
   padding: 0.45rem 0.55rem 0.55rem;
@@ -588,11 +673,12 @@
 .sample-hold-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
+  gap: 8px;
 }
 
 .sample-hold-options label {
   display: grid;
+  min-height: 48px;
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 0 0.45rem;
@@ -626,7 +712,8 @@
 .sample-replay,
 .sample-test-actions button {
   display: inline-flex;
-  min-height: 2.45rem;
+  min-width: 48px;
+  min-height: 48px;
   align-items: center;
   gap: 0.45rem;
   padding: 0.4rem 0.6rem;
@@ -644,13 +731,13 @@
   background: var(--experience-end);
 }
 
-.sample-test-reviews h3 {
+.sample-tests-title {
   margin-bottom: 0.35rem;
 }
 
 .sample-test-actions {
   display: grid;
-  gap: 0.3rem;
+  gap: 8px;
 }
 
 .sample-test-actions svg {
@@ -705,7 +792,7 @@
   border-radius: 0.65rem;
   background: var(--experience-panel);
 }
-.sample-topology h3 {
+.sample-topology-title {
   margin-bottom: 0.4rem;
 }
 .sample-topology small {
@@ -960,10 +1047,12 @@
   .experience-footer-content {
     grid-template-columns: minmax(0, 1fr);
   }
-  .experience-footer a:not(.tenor-brand),
-  .sample-graph:not(:has(.sample-scene)) {
+  .experience-footer a:not(.tenor-brand) {
     height: auto;
     aspect-ratio: 672 / 270;
+  }
+  .sample-graph:has(.sample-map-2d) {
+    height: clamp(17rem, 36svh, 20rem);
   }
   .sample-static-node text {
     font-size: 16px;

@@ -177,7 +177,7 @@ export default function HomeStory() {
         <div className="home-story-copy">
           <div className="home-kicker">
             <span />
-            The journey of a change
+            How it works
           </div>
           <AnimatedHeadline
             as="h2"

@@ -41,7 +41,7 @@ export default function WaitlistImpactPreview({ shortened, setShortened }) {
           <span />
           Interactive example
         </div>
-        <h2 id="waitlist-preview-title">Change the waitlist hold</h2>
+        <h3 id="waitlist-preview-title">Change the waitlist hold</h3>
         <WaitlistHoldOptions
           shortened={shortened}
           onChange={(value) => {
@@ -85,7 +85,7 @@ export default function WaitlistImpactPreview({ shortened, setShortened }) {
                 <Icon size={17} aria-hidden="true" />
               </span>
               <div>
-                <h3>{label}</h3>
+                <h4>{label}</h4>
                 <p>
                   {kind === 'requirement'
                     ? requirement

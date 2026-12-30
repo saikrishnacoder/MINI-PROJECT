@@ -85,7 +85,9 @@ describe('HomePage', () => {
       'aria-selected',
       'true',
     )
-    expect(screen.getByRole('heading', { name: 'Neighborhood service requests' })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { level: 4, name: 'Neighborhood service requests' }),
+    ).toBeVisible()
     expect(
       screen.getByRole('img', { name: /neighborhood service requests impact map/i }),
     ).toBeVisible()
@@ -127,5 +129,5 @@ it('reveals the real trace with the keyboard and keeps it in sync without WebGL'
   await user.click(hero.getByRole('button', { name: 'Tests' }))
   expect(hero.getByRole('status')).toHaveTextContent('Release expired offer · Confirm only once')
   expect(hero.queryByRole('button', { name: 'Pause animation' })).toBeNull()
-  expect(hero.getByRole('link', { name: 'Explore demo' })).toHaveAttribute('href', '/demo')
+  expect(hero.getByRole('link', { name: 'Try the live demo' })).toHaveAttribute('href', '/demo')
 })

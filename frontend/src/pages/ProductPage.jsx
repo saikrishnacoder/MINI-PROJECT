@@ -195,7 +195,7 @@ export default function ProductPage() {
             </summary>
             {explorerOpened && (
               <div className="experience-map-layout">
-                <SampleMapExplorer preferListOnPhone />
+                <SampleMapExplorer headingLevel={3} preferListOnPhone />
               </div>
             )}
           </details>

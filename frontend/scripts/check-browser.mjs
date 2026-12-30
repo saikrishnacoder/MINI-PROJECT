@@ -86,6 +86,8 @@ try {
   for (const { key, value } of headers) assert.equal(await home.headerValue(key), value, key)
   const sculpture = page.locator('.trace-art')
   await sculpture.click()
+  await button('Activate live network').waitFor()
+  await button('Activate live network').click()
   await button('Reset to sculpture').waitFor()
   await button('Reset to sculpture').press('Enter')
   await button('Activate live network').waitFor()
@@ -98,6 +100,117 @@ try {
   await page.keyboard.press('Escape')
   assert.equal(await button('Requirement').getAttribute('aria-expanded'), 'false')
   await checkPage('Mobile homepage')
+  const hero = page.locator('.trace-hero')
+  assert.equal(await page.locator('main h1').count(), 1)
+  assert.equal(
+    (await hero.locator('.trace-actions a').first().textContent()).trim(),
+    'Try the live demo',
+  )
+  assert.equal(
+    await hero.getByRole('link', { name: 'Try the live demo' }).getAttribute('href'),
+    '/demo',
+  )
+  assert.deepEqual(
+    await page
+      .locator('main h2')
+      .evaluateAll((headings) => headings.slice(0, 6).map((heading) => heading.id)),
+    [
+      'problem-title',
+      'solution-title',
+      'story-title',
+      'walkthrough-title',
+      'trust-title',
+      'faq-title',
+    ],
+  )
+  assert.equal(
+    await page.locator('#waitlist-preview-title').evaluate((heading) => heading.tagName),
+    'H3',
+  )
+
+  const touchContext = await browser.newContext({
+    baseURL,
+    ignoreHTTPSErrors: true,
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  })
+  await touchContext.route('**/*', (route) =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+  )
+  try {
+    const touchPage = await touchContext.newPage()
+    await touchPage.goto('/')
+    const map = touchPage.getByRole('region', { name: 'Sample architecture map' })
+    const viewport = map.getByRole('region', { name: 'Dependency map viewport' })
+    const zoomIn = map.getByRole('button', { name: 'Zoom in' })
+    await viewport.scrollIntoViewIfNeeded()
+    const originalWidth = await viewport.evaluate((element) => element.scrollWidth)
+    await zoomIn.tap()
+    assert.ok(
+      await viewport.evaluate((element, width) => element.scrollWidth > width, originalWidth),
+    )
+    const zoomOut = map.getByRole('button', { name: 'Zoom out' })
+    await zoomOut.tap()
+    assert.equal(await viewport.evaluate((element) => element.scrollWidth), originalWidth)
+
+    const nodes = await viewport.getByRole('button').all()
+    const boxes = await Promise.all(nodes.map((node) => node.boundingBox()))
+    for (const [index, box] of boxes.entries()) {
+      assert.ok(box.width >= 48 && box.height >= 48, 'Map node target must be at least 48 × 48')
+      for (const other of boxes.slice(index + 1)) {
+        const gapX = Math.max(other.x - box.x - box.width, box.x - other.x - other.width)
+        const gapY = Math.max(other.y - box.y - box.height, box.y - other.y - other.height)
+        assert.ok(Math.max(gapX, gapY) >= 8, 'Map node targets must have at least 8px separation')
+      }
+    }
+
+    const component = map.getByRole('button', { name: 'Inspect Booking portal' })
+    const selected = map.locator('.sample-map-node[aria-pressed="true"]')
+    const previousSelection = await selected.getAttribute('aria-label')
+    const panel = await viewport.boundingBox()
+    const input = await touchContext.newCDPSession(touchPage)
+    const start = await component.boundingBox()
+    const x = Math.min(start.x + start.width / 2, panel.x + panel.width - 8)
+    const y = start.y + start.height / 2
+    await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    for (const distance of [24, 48, 72, 96]) {
+      await input.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x - distance, y }],
+      })
+    }
+    await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await touchPage.waitForFunction(
+      () => globalThis.document.querySelector('.sample-map-viewport').scrollLeft > 0,
+    )
+    assert.equal(await selected.getAttribute('aria-label'), previousSelection)
+    await component.tap()
+    assert.equal(await component.getAttribute('aria-pressed'), 'true')
+
+    const listToggle = map.getByRole('button', { name: 'List view' })
+    await listToggle.tap()
+    const list = map.getByRole('list', { name: 'Components and tests' })
+    const items = await list.getByRole('button').all()
+    const rows = await Promise.all(items.map((item) => item.boundingBox()))
+    for (const [index, row] of rows.entries()) {
+      assert.ok(row.width >= 48 && row.height >= 48, 'List target must be at least 48 × 48')
+      if (index > 0) assert.ok(row.y - rows[index - 1].y - rows[index - 1].height >= 8)
+    }
+    await list.getByRole('button', { name: /Waitlist service/ }).tap()
+    await map.getByText('Trace from Waitlist service.', { exact: true }).waitFor()
+  } finally {
+    await touchContext.close()
+  }
+  await page.setViewportSize({ width: 1280, height: 844 })
+  const workflows = page.getByRole('tablist', { name: 'Sample workflows' })
+  await workflows.scrollIntoViewIfNeeded()
+  const tabBounds = await workflows.boundingBox()
+  const listBounds = await button('List view').boundingBox()
+  assert.ok(listBounds.y - (tabBounds.y + tabBounds.height) >= 8, 'Tabs need a separate row')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => globalThis.scrollTo(0, 0))
+
   await button('Open menu').click()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Escape')
