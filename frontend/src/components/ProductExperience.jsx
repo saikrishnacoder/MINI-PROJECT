@@ -27,6 +27,7 @@ const defaultSteps = [
 
 export default function ProductExperience({
   demo = false,
+  embedded = false,
   rehearsal = undefined,
   accountSignedIn = false,
   preferListOnPhone = false,
@@ -39,6 +40,7 @@ export default function ProductExperience({
   const [signedIn, setSignedIn] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef(null)
+  const Content = embedded ? 'div' : 'main'
   const tryChangeTarget = demo ? '#waitlist-rehearsal' : null
   useEffect(() => {
     setSignedIn(Boolean(getSessionEmail()))
@@ -46,55 +48,61 @@ export default function ProductExperience({
 
   return (
     <div className="product-experience" data-home={Boolean(homeHero)}>
-      <header className="product-experience-nav" id="top" tabIndex={-1}>
-        <TenorBrand />
-        <nav
-          aria-label="Main navigation"
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && menuOpen) {
-              setMenuOpen(false)
-              menuButton.current?.focus()
-            }
-          }}
-        >
-          <button
-            type="button"
-            className="experience-action experience-menu-toggle"
-            ref={menuButton}
-            aria-expanded={menuOpen}
-            aria-controls="experience-menu"
-            onClick={() => setMenuOpen(!menuOpen)}
+      {!embedded && (
+        <header className="product-experience-nav" id="top" tabIndex={-1}>
+          <TenorBrand />
+          <nav
+            aria-label="Main navigation"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && menuOpen) {
+                setMenuOpen(false)
+                menuButton.current?.focus()
+              }
+            }}
           >
-            <Menu size={17} aria-hidden="true" /> Menu
-          </button>
-          <div className="experience-nav-links" id="experience-menu" data-open={menuOpen}>
-            {homeHero && (
-              <Link className="home-product-link" to="/product" onClick={() => setMenuOpen(false)}>
-                Product
-              </Link>
-            )}
-            <Link to="#workflow" onClick={() => setMenuOpen(false)}>
-              How it works
-            </Link>
-            <Link to="/ideas" onClick={() => setMenuOpen(false)}>
-              Startup ideas
-            </Link>
-            <Link
-              to={signedIn || accountSignedIn ? '/projects' : '/login'}
-              onClick={() => setMenuOpen(false)}
+            <button
+              type="button"
+              className="experience-action experience-menu-toggle"
+              ref={menuButton}
+              aria-expanded={menuOpen}
+              aria-controls="experience-menu"
+              onClick={() => setMenuOpen(!menuOpen)}
             >
-              {signedIn || accountSignedIn ? 'My projects' : 'Sign in'}
+              <Menu size={17} aria-hidden="true" /> Menu
+            </button>
+            <div className="experience-nav-links" id="experience-menu" data-open={menuOpen}>
+              {homeHero && (
+                <Link
+                  className="home-product-link"
+                  to="/product"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Product
+                </Link>
+              )}
+              <Link to="#workflow" onClick={() => setMenuOpen(false)}>
+                How it works
+              </Link>
+              <Link to="/ideas" onClick={() => setMenuOpen(false)}>
+                Startup ideas
+              </Link>
+              <Link
+                to={signedIn || accountSignedIn ? '/projects' : '/login'}
+                onClick={() => setMenuOpen(false)}
+              >
+                {signedIn || accountSignedIn ? 'My projects' : 'Sign in'}
+              </Link>
+            </div>
+            <Link className="experience-action" to={projectStartPath}>
+              Start a project {homeHero && <ArrowUpRight size={16} aria-hidden="true" />}
             </Link>
-          </div>
-          <Link className="experience-action" to={projectStartPath}>
-            Start a project {homeHero && <ArrowUpRight size={16} aria-hidden="true" />}
-          </Link>
-        </nav>
-      </header>
-      <main id="main-content" tabIndex={-1}>
+          </nav>
+        </header>
+      )}
+      <Content id={embedded ? undefined : 'main-content'} tabIndex={embedded ? undefined : -1}>
         {homeHero ?? (
           <section className="experience-hero" aria-labelledby="experience-title">
             <div className="experience-intro">
@@ -145,7 +153,7 @@ export default function ProductExperience({
           </Link>
         </section>
         {!demo && children}
-      </main>
+      </Content>
       <footer className="experience-footer">
         <div className="experience-footer-content">
           <div className="experience-footer-brand">

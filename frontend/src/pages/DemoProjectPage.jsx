@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Box, FileText, FlaskConical, GitPullRequest, LockKeyhole } from 'lucide-react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import StatusLabel from '../components/StatusLabel.jsx'
 import ProductExperience from '../components/ProductExperience.jsx'
 import { demoProject } from '../lib/demoProject.js'
-import { beginPilot, trackPilotStep } from '../lib/pilotAnalytics.js'
 import { projectStartPath, sampleProjectPath } from '../lib/projectStart.js'
 import { waitlistRehearsal } from '../lib/sampleWorkflows.js'
 import { phoneWidthQuery, useMedia } from '../lib/useMedia.js'
@@ -38,17 +37,22 @@ const affectedItems = [
   })),
 ]
 
-function SampleDecision({ shortened, onPreview, decision, onDecision }) {
+function SampleDecision({ shortened, onPreview, decision, comment, onDecision }) {
   const [copyState, setCopyState] = useState('')
   const approved = decision === 'approved'
   const result = useRef(null)
   const approve = useRef(null)
-  const reset = useRef(false)
+  const focusAfterDecision = useRef(false)
   useEffect(() => {
-    if (decision) result.current?.focus()
-    else if (reset.current) approve.current?.focus()
-    reset.current = false
+    setCopyState('')
+    if (focusAfterDecision.current) (decision ? result : approve).current?.focus()
+    focusAfterDecision.current = false
   }, [decision])
+
+  function decide(status) {
+    focusAfterDecision.current = true
+    onDecision(status)
+  }
   const summary = [
     `Tenor sample decision · ${change.id} · ${decision === 'approved' ? 'Approved' : 'Returned for review'}`,
     `${changedRequirement.key} v${changedRequirement.version}: ${changedRequirement.detail}`,
@@ -58,6 +62,7 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
       : `Result: ${baseline.id} remains the approved scope.`,
     `Components to review: ${components.map(({ title }) => title).join(', ')}.`,
     `Tests to rerun: ${tests.map(({ title }) => title).join(', ')}.`,
+    ...(comment ? [`Reviewer comment: ${comment}`] : []),
   ].join('\n')
 
   async function copySummary() {
@@ -80,19 +85,12 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
               : `Sample change returned for review. ${baseline.id} remains approved with the ${waitlistRehearsal.approvedMinutes}-minute hold.`}
           </p>
           {approved && <p>The two tests still need rerunning before release.</p>}
+          {comment && <p>Reviewer comment: {comment}</p>}
           <div className="form-actions">
             <button type="button" className="button" onClick={copySummary}>
               Copy decision summary
             </button>
-            <button
-              type="button"
-              className="button"
-              onClick={() => {
-                reset.current = true
-                onDecision(null)
-                setCopyState('')
-              }}
-            >
+            <button type="button" className="button" onClick={() => decide(null)}>
               Reset sample decision
             </button>
             <Link className="button button--primary" to={projectStartPath}>
@@ -124,11 +122,11 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
               type="button"
               className="button button--primary"
               ref={approve}
-              onClick={() => onDecision('approved')}
+              onClick={() => decide('approved')}
             >
               Approve sample change
             </button>
-            <button type="button" className="button" onClick={() => onDecision('returned')}>
+            <button type="button" className="button" onClick={() => decide('returned')}>
               Send back for review
             </button>
           </div>
@@ -142,34 +140,17 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
   )
 }
 
-export default function DemoProjectPage() {
+export default function DemoProjectPage({ shortened, changeHold, decision, comment, onDecision }) {
   const { hash } = useLocation()
-  const [params, setParams] = useSearchParams()
-  const [ready, setReady] = useState(false)
-  const [decision, setDecision] = useState(null)
   const phone = useMedia(phoneWidthQuery)
-  const shortened = ready && params.get('hold') === proposedHold
-  const pilotRun = params.get('pilot')
-
-  useEffect(() => setReady(true), [])
-  useEffect(() => beginPilot(pilotRun), [pilotRun])
-
-  function changeHold(next) {
-    if (next) trackPilotStep('pilot_demo_toggled')
-    setDecision(null)
-    setParams(
-      (previous) => {
-        const updated = new URLSearchParams(previous)
-        if (next) updated.set('hold', proposedHold)
-        else updated.delete('hold')
-        return updated
-      },
-      { replace: true, preventScrollReset: true },
-    )
-  }
 
   return (
-    <ProductExperience demo rehearsal={{ shortened, onChange: changeHold }} preferListOnPhone>
+    <ProductExperience
+      demo
+      embedded
+      rehearsal={{ shortened, onChange: changeHold }}
+      preferListOnPhone
+    >
       <section
         className="demo-project studio-wrap demo-project-main"
         aria-labelledby="example-report-title"
@@ -315,7 +296,8 @@ export default function DemoProjectPage() {
                 shortened={shortened}
                 onPreview={() => changeHold(true)}
                 decision={decision}
-                onDecision={setDecision}
+                comment={comment}
+                onDecision={onDecision}
               />
             </div>
           </section>

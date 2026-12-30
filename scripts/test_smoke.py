@@ -42,12 +42,12 @@ class ApiSmokeTests(unittest.TestCase):
             fetch.assert_called_once()
 
     def test_homepage_checks_actual_hero_with_reordered_classes(self):
-        heading = '<h1 id="experience-title">Know what changes.</h1>'
-        for classes in ("trace-hero", "trace-hero home-hero", "home-hero trace-hero"):
+        heading = '<h1 id="role-title">Choose your role.</h1>'
+        for classes in ("role-landing", "role-landing role-wrap", "role-wrap role-landing"):
             check_homepage(f'<section class="{classes}">{heading}</section>')
         for html in (
-            '<section class="trace-hero"></section>' + heading,
-            f'<section class="trace-hero-copy">{heading}</section>',
+            '<section class="role-landing"></section>' + heading,
+            f'<section class="role-landing-copy">{heading}</section>',
             "<main>Tenor</main>",
         ):
             with self.assertRaises(AssertionError):

@@ -84,6 +84,8 @@ try {
   const home = await page.goto('/')
   assert.equal(home.status(), 200)
   for (const { key, value } of headers) assert.equal(await home.headerValue(key), value, key)
+  await checkPage('Mobile role selector')
+  await page.getByRole('link', { name: 'Product overview' }).click()
   const sculpture = page.locator('.trace-art')
   await sculpture.click()
   await button('Reset to sculpture').waitFor()
@@ -109,7 +111,7 @@ try {
     .click()
   await page.locator('#trust-title:focus').waitFor()
   await page.goBack()
-  await page.waitForURL(origin + '/')
+  await page.waitForURL(origin + '/welcome')
 
   await page.getByRole('radio', { name: '15 minutes Proposed' }).check()
   await page.locator('a[href="/demo?hold=15"]').first().waitFor()

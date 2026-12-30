@@ -11,13 +11,13 @@ import PageTransition from '../components/PageTransition.jsx'
 import { demoProjectPath } from '../lib/demoProject.js'
 import { PROJECT_SECTIONS, projectRoutePattern } from '../lib/projectSections.js'
 import { homeRedirect, projectStartPath } from '../lib/projectStart.js'
-import HomePage from '../pages/HomePage.jsx'
+import DemoEntryPage from '../pages/DemoEntryPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 
 const LoginPage = lazy(() => import('../pages/LoginPage.jsx'))
 const RegisterPage = lazy(() => import('../pages/RegisterPage.jsx'))
 const ProductPage = lazy(() => import('../pages/ProductPage.jsx'))
-const DemoProjectPage = lazy(() => import('../pages/DemoProjectPage.jsx'))
+const HomePage = lazy(() => import('../pages/HomePage.jsx'))
 const AccountPage = lazy(() => import('../pages/AccountPage.jsx'))
 const ArchitectureTracePage = lazy(() => import('../pages/ArchitectureTracePage.jsx'))
 const ChangesPage = lazy(() => import('../pages/ChangesPage.jsx'))
@@ -129,7 +129,7 @@ function HomeEntry() {
       />
     )
   }
-  return <HomePage />
+  return <DemoEntryPage />
 }
 
 function ProjectRedirect({ legacy = false }) {
@@ -155,12 +155,13 @@ export default function AppRoutes() {
     <PageTransition>
       <Routes>
         <Route caseSensitive path="/" element={<HomeEntry />} />
+        <Route caseSensitive path={demoProjectPath} element={<DemoEntryPage />} />
         <Route
           caseSensitive
-          path={demoProjectPath}
+          path="/welcome"
           element={
-            <Suspense fallback={<PendingPage label="Loading the sample…" />}>
-              <DemoProjectPage />
+            <Suspense fallback={<PendingPage label="Loading the product overview…" />}>
+              <HomePage />
             </Suspense>
           }
         />

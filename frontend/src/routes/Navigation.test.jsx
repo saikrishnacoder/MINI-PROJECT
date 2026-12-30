@@ -89,8 +89,8 @@ it('marks exactly one section current on bookmarks with a trailing slash', async
 })
 
 it('focuses the heading of a linked section even when its content is lazy', async () => {
-  const user = visit('/')
-  const nav = screen.getByRole('navigation', { name: 'Primary' })
-  await user.click(nav.querySelector('[href="/#resources"]'))
+  const user = visit('/welcome')
+  const nav = await screen.findByRole('navigation', { name: 'Primary' })
+  await user.click(nav.querySelector('[href="/welcome#resources"]'))
   await waitFor(() => expect(document.getElementById('trust-title')).toHaveFocus())
 })
