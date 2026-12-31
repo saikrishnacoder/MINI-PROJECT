@@ -82,6 +82,11 @@ try {
     const findings = await page.evaluate(async (includeBestPractice) => {
       const { document, innerWidth, axe } = globalThis
       await document.fonts.ready
+      await Promise.all(
+        [...document.querySelectorAll('.page-transition-enter')]
+          .flatMap((transition) => transition.getAnimations())
+          .map((animation) => animation.finished.catch(() => {})),
+      )
       const dialog = document.querySelector('dialog[open]')
       if (dialog && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         if (globalThis.getComputedStyle(dialog).animationName !== 'none') {
