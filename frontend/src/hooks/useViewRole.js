@@ -9,14 +9,18 @@ let unsavedRole
 // The prerender has no saved preference. Enable the control once React can read it.
 const getServerRole = () => null
 
-function getRole() {
+function getSelectedRole() {
   if (unsavedRole) return unsavedRole
   try {
     const role = window.localStorage.getItem(storageKey)
-    return Object.hasOwn(viewRoles, role) ? role : defaultRole
+    return Object.hasOwn(viewRoles, role) ? role : null
   } catch {
-    return defaultRole
+    return null
   }
+}
+
+function getRole() {
+  return getSelectedRole() ?? defaultRole
 }
 
 function subscribe(listener) {
@@ -44,5 +48,6 @@ function selectRole(role) {
 
 export default function useViewRole() {
   const role = useSyncExternalStore(subscribe, getRole, getServerRole)
-  return { role, selectRole }
+  const selectedRole = useSyncExternalStore(subscribe, getSelectedRole, getServerRole)
+  return { role, selectedRole, selectRole }
 }

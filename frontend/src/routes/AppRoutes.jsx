@@ -6,6 +6,7 @@ import { getSessionNotice } from '../api/client.js'
 import useProject from '../hooks/useProject.js'
 
 import { sessionQuery, useSessionEmail } from '../hooks/useSession.js'
+import useViewRole from '../hooks/useViewRole.js'
 import { demoRoles, roleDemoPath } from '../lib/viewRoles.js'
 import ErrorScreen from '../components/ErrorScreen.jsx'
 import PageTransition from '../components/PageTransition.jsx'
@@ -121,6 +122,7 @@ function PendingPage({ nested = false, session = false, label = 'Loading workspa
 
 function HomeEntry() {
   const { hash, search, state } = useLocation()
+  const { role, selectedRole } = useViewRole()
   const pathname = homeRedirect({ hash, search, state })
   if (pathname) {
     return (
@@ -130,6 +132,10 @@ function HomeEntry() {
         replace
       />
     )
+  }
+  if (role === null) return <PendingPage label="Loading your view…" />
+  if (selectedRole) {
+    return <Navigate to={{ pathname: roleDemoPath(selectedRole), search, hash }} replace />
   }
   return <DemoEntryPage />
 }
