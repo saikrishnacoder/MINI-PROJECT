@@ -7,6 +7,10 @@ from functools import partial
 from json import dumps
 from time import perf_counter, sleep
 
+from dataset import CRITERIA, Gold, normalized
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from app.ai.client import AIProviderError, AIProviderRateLimit
 from app.ai.runner import AIOutputRejected, AIResponseError, run_task
 from app.models.ai import AIExecution
@@ -25,9 +29,6 @@ from app.services import (
     suggestions,
     trial_design,
 )
-from dataset import CRITERIA, Gold, normalized
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 PROVIDER_ERRORS = (AIProviderError, AIOutputRejected, AIResponseError)
 
@@ -51,12 +52,8 @@ def _run_with_quota_retry[T](call: Callable[[], T]) -> T:
         return call()
 
 
-def _project(
-    session: Session, actor: User, title: str, design: dict | None = None
-) -> Project:
-    project = Project(
-        owner_id=actor.id, title=title, trial_design=design, ai_enabled=True
-    )
+def _project(session: Session, actor: User, title: str, design: dict | None = None) -> Project:
+    project = Project(owner_id=actor.id, title=title, trial_design=design, ai_enabled=True)
     session.add(project)
     session.flush()
     session.add(ProjectMember(project_id=project.id, user_id=actor.id, role="owner"))
@@ -107,16 +104,12 @@ def _intake(
         for item in output.items
         if item.provenance in {"explicit", "open_question"}
     }
-    explicitly_grounded = [
-        item for item in output.items if item.provenance == "explicit"
-    ]
+    explicitly_grounded = [item for item in output.items if item.provenance == "explicit"]
     staged = not requirements.list_current(session, project.id)
     matching = next(
         (
             suggestion_id
-            for suggestion_id, item in zip(
-                result.suggestion_ids, output.items, strict=True
-            )
+            for suggestion_id, item in zip(result.suggestion_ids, output.items, strict=True)
             if ("explicit", normalized(item.source_quote or "")) in expected
             and item.provenance == "explicit"
         ),
@@ -147,15 +140,12 @@ def _intake(
         "candidates": len(output.items),
         "candidates_with_source": sum(bool(item.source_quote) for item in output.items),
         "unsupported_explicit_quotes": sum(
-            not item.source_quote
-            or normalized(item.source_quote) not in normalized(text)
+            not item.source_quote or normalized(item.source_quote) not in normalized(text)
             for item in explicitly_grounded
         ),
         "staged_without_requirement_write": staged,
         "human_promotion_preserved_key": promoted,
-        "signature": sorted(
-            json_key(item.model_dump(mode="json")) for item in output.items
-        ),
+        "signature": sorted(json_key(item.model_dump(mode="json")) for item in output.items),
     }
 
 
@@ -186,16 +176,12 @@ def _audit(
     semantic = set()
     for version_id, key in keys.items():
         try:
-            result = _measure(
-                samples, partial(audit.run_ai, session, project.id, version_id)
-            )
+            result = _measure(samples, partial(audit.run_ai, session, project.id, version_id))
             output = session.get(AIExecution, result.execution_id).output
             # The UI deduplicates matching rule and AI evidence on insert.
             # Score the grounded execution output before that deduplication.
             semantic.update((key, finding["type"]) for finding in output["findings"])
-            signatures.extend(
-                f"{key}:{json_key(finding)}" for finding in output["findings"]
-            )
+            signatures.extend(f"{key}:{json_key(finding)}" for finding in output["findings"])
             session.commit()
         except PROVIDER_ERRORS as exc:
             session.rollback()
@@ -218,9 +204,7 @@ def _audit(
     )
     by_source: dict[str, set] = {"rule": set(), "ai": semantic}
     for finding in rows:
-        by_source[finding.source].add(
-            (keys[finding.requirement_version_id], finding.type)
-        )
+        by_source[finding.source].add((keys[finding.requirement_version_id], finding.type))
     expected = {(item.requirement, item.type) for item in labels.audit.defects}
     negatives = len(keys) * len(CRITERIA) - len(expected)
     return {
@@ -268,9 +252,7 @@ def _baseline(session: Session, project: Project, actor: User, labels: Gold):
     )
 
 
-def _reviewed_flow(
-    session: Session, project: Project, actor: User, labels: Gold
-) -> dict:
+def _reviewed_flow(session: Session, project: Project, actor: User, labels: Gold) -> dict:
     baseline = _baseline(session, project, actor, labels)
     original_hash = baseline.hash
     original = deepcopy(baseline.manifest)
@@ -279,15 +261,11 @@ def _reviewed_flow(
         session,
         project.id,
         actor.id,
-        SaveArchitectureRevision(
-            baseline_id=baseline.id, expected_revision=0, model=model
-        ),
+        SaveArchitectureRevision(baseline_id=baseline.id, expected_revision=0, model=model),
     )
     coverage = architecture.get_coverage(session, revision)
     component_links = {
-        (item.key, artifact.name)
-        for item in coverage.requirements
-        for artifact in item.components
+        (item.key, artifact.name) for item in coverage.requirements for artifact in item.components
     }
     test_links = {
         (item.key, artifact.name)
@@ -300,9 +278,7 @@ def _reviewed_flow(
     }
     gold = labels.gold
     proposal = gold.change
-    target = next(
-        item for item in coverage.requirements if item.key == proposal.requirement
-    )
+    target = next(item for item in coverage.requirements if item.key == proposal.requirement)
     change = changes.create_change(
         session,
         project.id,
@@ -355,17 +331,13 @@ def _reviewed_flow(
             "reviewed_keys": _counts(
                 set(gold.requirement_keys), {item.key for item in coverage.requirements}
             ),
-            "components": _counts(
-                set(gold.components), {node.name for node in model.nodes}
-            ),
+            "components": _counts(set(gold.components), {node.name for node in model.nodes}),
             "component_trace": _counts(set(gold.component_links), component_links),
             "test_trace": _counts(set(gold.test_links), test_links),
             "change_impact": _counts(expected_impact, actual_impact),
         },
         "diagrams": diagrams,
-        "justified_components": sum(
-            bool(node.requirement_version_ids) for node in model.nodes
-        ),
+        "justified_components": sum(bool(node.requirement_version_ids) for node in model.nodes),
         "total_components": len(model.nodes),
         "verified_baselines": sum(
             baselines.verify_baseline(session, project.id, baseline_id).valid
@@ -379,9 +351,7 @@ def _reviewed_flow(
 
 def run_case(session: Session, case: tuple[str, str, Gold], repeat: int) -> dict:
     case_id, text, labels = case
-    actor = User(
-        email=f"{uuid.uuid4().hex}@benchmark.invalid", hashed_password="unusable"
-    )
+    actor = User(email=f"{uuid.uuid4().hex}@benchmark.invalid", hashed_password="unusable")
     session.add(actor)
     session.flush()
     intake = _project(session, actor, f"{labels.title} intake")

@@ -47,6 +47,7 @@ SEMANTIC_TASK = "audit_requirement"
 NFR_TASK = "audit_project_nfr"
 PEER_LIMIT = 12
 PEER_TEXT_LIMIT = 320
+FINDING_BATCH_SIZE = 500
 
 
 class AuditConflict(ValueError):
@@ -83,15 +84,17 @@ def _rule_row(item: RuleFinding) -> dict:
 
 
 def _save(session: Session, rows: list[dict]) -> int:
-    if not rows:
-        return 0
-    statement = (
-        insert(AuditFinding)
-        .values(rows)
-        .on_conflict_do_nothing(constraint="uq_audit_finding_fingerprint")
-        .returning(AuditFinding.id)
-    )
-    return len(session.scalars(statement).all())
+    saved = 0
+    # Keep INSERT parameter counts bounded while committing the entire audit together.
+    for offset in range(0, len(rows), FINDING_BATCH_SIZE):
+        statement = (
+            insert(AuditFinding)
+            .values(rows[offset : offset + FINDING_BATCH_SIZE])
+            .on_conflict_do_nothing(constraint="uq_audit_finding_fingerprint")
+            .returning(AuditFinding.id)
+        )
+        saved += len(session.scalars(statement).all())
+    return saved
 
 
 def run_rules(session: Session, project_id: uuid.UUID) -> int:
@@ -118,7 +121,7 @@ def _recommendations(session: Session, execution_id: uuid.UUID) -> list[ProjectN
 
 
 def summary(session: Session, project_id: uuid.UUID) -> AuditSummary:
-    quality = evaluate_rules(_current_items(session, project_id)).quality
+    quality = evaluate_rules(_current_items(session, project_id), include_findings=False).quality
     execution_id = session.scalar(
         select(AIExecution.id)
         .where(AIExecution.project_id == project_id, AIExecution.task == NFR_TASK)
@@ -577,9 +580,23 @@ def list_findings(
     ):
         if value is not None:
             query = query.where(column == value)
+    rows = session.execute(
+        query.order_by(AuditFinding.created_at.desc(), AuditFinding.id.desc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    if not rows:
+        return []
     current = _current_items(session, project_id)
     current_ids = {item.version.id for item in current}
-    live_rules = evaluate_rules(current).findings
+    rule_version_ids = {
+        version.id
+        for finding, _, version in rows
+        if finding.source == "rule" and finding.fingerprint is not None
+    } & current_ids
+    live_rules = (
+        evaluate_rules(current, version_ids=rule_version_ids).findings if rule_version_ids else []
+    )
     live_keys = {(item.version_id, _rule_row(item)["fingerprint"]) for item in live_rules}
     return [
         _response(
@@ -593,11 +610,7 @@ def list_findings(
                 or (version.id, row.fingerprint) in live_keys
             ),
         )
-        for row, requirement, version in session.execute(
-            query.order_by(AuditFinding.created_at.desc(), AuditFinding.id.desc())
-            .offset(offset)
-            .limit(limit)
-        )
+        for row, requirement, version in rows
     ]
 
 

@@ -175,6 +175,27 @@
   font-weight: 600;
 }
 
+.app-bar--project {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.app-bar-project-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-1);
+  font-weight: 500;
+}
+
+.app-bar-project-status .status-label {
+  text-transform: capitalize;
+}
+
 .app-bar-tools,
 .app-bar-user {
   display: flex;
@@ -692,23 +713,41 @@
   padding-inline-start: 19px;
 }
 .workspace-progress {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1rem;
+  display: grid;
+  flex: 0 0 100%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
+  color: var(--muted);
+  font-size: var(--text-2);
+  text-align: center;
+}
+
+.workspace-progress li {
+  border-top: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) 0;
 }
 
 .workspace-progress li[aria-current='step'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 .app-main :is(a, button, input, textarea, select, [tabindex], [id]) {
   scroll-margin-top: calc(var(--bar-height) + var(--space-4));
 }
+
+@media (min-width: 861px) {
+  .app-bar--project ~ .page :is(a, button, input, textarea, select, [tabindex], [id]) {
+    scroll-margin-top: calc(var(--bar-height) + 4rem);
+  }
+}
+
 @media (max-width: 600px) {
   .app-bar {
     position: static;

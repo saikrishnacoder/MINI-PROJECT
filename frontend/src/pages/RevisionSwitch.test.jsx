@@ -11,7 +11,7 @@ import PrototypePage from './PrototypePage.jsx'
 
 const project = { id: 'sample', role: 'developer' }
 const requirement = {
-  key: 'REQ-01',
+  key: 'REQ-001',
   version_id: 'requirement-1',
   version_number: 1,
   text: 'Offer a slot',

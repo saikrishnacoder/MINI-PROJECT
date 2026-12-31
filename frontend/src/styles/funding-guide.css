@@ -1,0 +1,396 @@
+.funding-guide {
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 5rem);
+}
+
+.funding-guide :is(h2[id], [id^='funding-']) {
+  scroll-margin-top: 6rem;
+}
+
+.funding-guide .funding-intro {
+  margin-bottom: 0;
+}
+
+.funding-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.funding-checklist-link {
+  padding-block: 0.35rem;
+  color: var(--home-gold-bright);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.funding-milestones {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.funding-summary .funding-milestones a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0.68rem 0.8rem;
+  border: 1px solid #f4cd7c38;
+  border-radius: 0.75rem;
+  background: #f4cd7c09;
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.funding-milestones a:is(:hover, :focus-visible) {
+  border-color: #f4cd7ca0;
+  background: #f4cd7c17;
+}
+
+.funding-milestone-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.6rem;
+  background: #f4cd7c1c;
+  color: #f4cd7c;
+}
+
+.funding-milestones strong {
+  display: block;
+  color: #fff5e3;
+}
+
+.funding-milestones strong + span {
+  display: block;
+  color: #e5c991;
+  font-size: 0.86rem;
+}
+
+.funding-types,
+.funding-programs,
+.funding-resource-section {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.funding-guide
+  :is(
+    .funding-types,
+    .funding-programs-heading,
+    .funding-guide-preparation,
+    .funding-resource-section
+  )
+  h2 {
+  margin: 0;
+  font: 560 clamp(1.85rem, 4vw, 3.1rem) / 1.12 var(--tenor-display);
+  letter-spacing: -0.035em;
+}
+
+.funding-types-grid,
+.funding-resource-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.funding-guide .funding-guide-route {
+  padding: clamp(1rem, 2.2vw, 1.45rem);
+  background: var(--surface);
+}
+
+.funding-types-grid p,
+.funding-programs-heading > p {
+  margin: 0;
+  color: var(--home-muted);
+  line-height: 1.55;
+}
+
+.funding-types-grid .funding-stage {
+  color: var(--home-ink);
+  font-weight: 680;
+}
+
+.funding-programs-heading {
+  display: grid;
+  max-width: 65ch;
+  gap: 0.45rem;
+}
+
+.funding-filters {
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(0.8rem, 2.2vw, 1.25rem);
+  border: 1px solid var(--home-line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.funding-guide .funding-guide-tabs {
+  margin: 0;
+}
+
+.funding-type-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+}
+
+.funding-type-control label {
+  font-weight: 720;
+}
+
+.funding-type-control select {
+  width: fit-content;
+  min-height: 2.7rem;
+  max-width: 100%;
+}
+
+.funding-type-control p {
+  margin: 0 0 0 auto;
+  color: var(--home-muted);
+}
+
+.funding-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.45rem;
+  padding: 1.25rem;
+  border: 1px dashed var(--home-line);
+  border-radius: 1rem;
+}
+
+.funding-empty a {
+  color: var(--home-gold-bright);
+  text-decoration: underline;
+}
+
+.funding-guide-categories {
+  gap: 1.35rem;
+}
+
+.funding-guide-category {
+  gap: 1.25rem;
+}
+
+.funding-sector-advice {
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--home-line);
+}
+
+.funding-guide .funding-program {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  border-color: var(--home-line);
+}
+
+.funding-guide .funding-program h3 {
+  margin: 0;
+  font: 590 clamp(1.3rem, 2.2vw, 1.8rem) / 1.15 var(--tenor-display);
+  letter-spacing: -0.022em;
+}
+
+.funding-guide .funding-program dl {
+  gap: 0.8rem;
+  margin: 0;
+}
+
+.funding-guide .funding-program dd {
+  line-height: 1.5;
+}
+
+.funding-program-amount {
+  padding: 0.7rem 0.85rem;
+  border-inline-start: 2px solid var(--home-gold-bright);
+  border-radius: 0 0.55rem 0.55rem 0;
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--home-gold-soft), transparent 80%),
+    var(--home-gold-soft);
+}
+
+.funding-guide .funding-program-amount dd {
+  color: var(--home-ink);
+  font: 580 clamp(1.15rem, 2vw, 1.55rem) / 1.16 var(--tenor-display);
+  letter-spacing: -0.02em;
+}
+
+.funding-application {
+  border-block: 1px solid var(--home-line);
+}
+
+.funding-application summary {
+  padding-block: 0.75rem;
+  color: var(--home-gold-bright);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.funding-program .funding-application dl {
+  padding-block-end: 0.8rem;
+}
+
+.funding-source-links {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: auto;
+}
+
+.funding-guide .funding-source {
+  display: grid;
+  width: 100%;
+  position: relative;
+  grid-template-areas: 'publisher' 'title' 'detail';
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.18rem 0.35rem;
+  padding: 0.66rem 0.76rem;
+  border: 1px solid var(--home-line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--home-ink);
+  text-decoration: none;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.funding-resource-grid .funding-source {
+  padding: 0.95rem;
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--home-gold-soft), transparent 85%), var(--surface);
+}
+
+.funding-guide .funding-source:is(:hover, :focus-within) {
+  border-color: var(--home-gold-bright);
+  background-color: var(--home-gold-soft);
+  box-shadow: 0 3px 12px #120c0920;
+}
+
+.funding-source-publisher {
+  grid-area: publisher;
+  padding-inline-end: 1.35rem;
+  color: var(--home-muted);
+  font-size: 0.79rem;
+  overflow-wrap: anywhere;
+}
+
+.funding-guide .funding-source-title {
+  grid-area: title;
+  width: fit-content;
+  padding-inline-end: 1.35rem;
+  color: var(--home-ink);
+  font-weight: 730;
+  text-decoration: none;
+}
+
+.funding-source-title::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.75rem;
+  content: '';
+}
+
+.funding-source:is(:hover, :focus-within) .funding-source-title {
+  color: var(--home-gold-bright);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.funding-source-detail {
+  grid-area: detail;
+  margin: 0;
+  color: var(--home-muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.funding-source .funding-link-arrow {
+  position: absolute;
+  inset-block-start: 0.78rem;
+  inset-inline-end: 0.75rem;
+  color: var(--home-gold-bright);
+}
+
+.funding-link-arrow {
+  transition: transform 160ms ease;
+}
+
+.funding-milestones a:is(:hover, :focus-visible) .funding-link-arrow {
+  transform: translateX(0.18rem);
+}
+
+.funding-source:is(:hover, :focus-within) .funding-link-arrow {
+  transform: translate(0.13rem, -0.13rem);
+}
+
+.funding-guide .funding-guide-preparation {
+  margin: 0;
+}
+
+.funding-guide .funding-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 2rem;
+  margin-block: 0.3rem;
+  padding-inline-start: 1.35rem;
+}
+
+.funding-checklist li::marker {
+  color: var(--home-gold-bright);
+  font-weight: 750;
+}
+
+.funding-checklist p {
+  margin: 0.25rem 0 0;
+}
+
+.funding-extra .funding-guide-route > p {
+  margin: 0;
+}
+
+@media (max-width: 950px) {
+  .funding-types-grid,
+  .funding-resource-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .funding-types-grid,
+  .funding-resource-grid,
+  .funding-guide .funding-checklist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .funding-type-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .funding-type-control p {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .funding-guide :is(.funding-source, .funding-link-arrow, .funding-milestones a) {
+    transition: none;
+  }
+
+  .funding-guide
+    :is(a:is(:hover, :focus-visible), .funding-source:is(:hover, :focus-within))
+    .funding-link-arrow {
+    transform: none;
+  }
+}

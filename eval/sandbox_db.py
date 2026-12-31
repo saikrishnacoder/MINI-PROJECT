@@ -24,13 +24,9 @@ def isolated_database(provider: str):
     settings = Settings(_env_file=BACKEND / ".env")
     active_provider = settings.llm_provider if provider == "configured" else provider
     if active_provider == "groq" and not settings.groq_api_key.strip():
-        raise MissingProviderKey(
-            "Set GROQ_API_KEY in backend/.env or the backend environment."
-        )
+        raise MissingProviderKey("Set GROQ_API_KEY in backend/.env or the backend environment.")
     if active_provider == "gemini" and not settings.gemini_api_key.strip():
-        raise MissingProviderKey(
-            "Set GEMINI_API_KEY in backend/.env or the backend environment."
-        )
+        raise MissingProviderKey("Set GEMINI_API_KEY in backend/.env or the backend environment.")
     base = make_url(settings.database_url)
     if base.host not in {
         "localhost",
@@ -39,9 +35,7 @@ def isolated_database(provider: str):
     } or not base.drivername.startswith("postgresql"):
         raise ValueError("Evaluation requires a local PostgreSQL connection.")
     if base.query:
-        raise ValueError(
-            "Use a direct local PostgreSQL URL without connection overrides."
-        )
+        raise ValueError("Use a direct local PostgreSQL URL without connection overrides.")
     name = f"tenor_eval_{uuid.uuid4().hex}"
     target = base.set(database=name).render_as_string(hide_password=False)
     admin = create_engine(base.set(database="postgres"), isolation_level="AUTOCOMMIT")

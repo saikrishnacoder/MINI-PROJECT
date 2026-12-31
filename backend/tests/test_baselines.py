@@ -37,7 +37,7 @@ def register() -> tuple[str, dict[str, str]]:
     return user.json()["id"], {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
-def test_salon_intake_review_and_seal_b1() -> None:
+def seal_salon_intake():
     owner_id, owner = register()
     editor_id, editor = register()
     project = client.post(
@@ -101,6 +101,9 @@ def test_salon_intake_review_and_seal_b1() -> None:
     blocked = client.get(f"{baselines}/candidate", headers=owner).json()
     assert blocked["hash"] is None
     assert any("Resolve the intake question" in message for message in blocked["blockers"])
+    denied = client.post(baselines, headers=owner, json={"expected_hash": "0" * 64})
+    assert denied.status_code == 409, denied.text
+    assert client.get(baselines, headers=owner).json() == []
     answer = client.post(
         f"{question_path}/resolve", headers=editor, json={"answer": "Use a 20% deposit."}
     )
@@ -137,12 +140,16 @@ def test_salon_intake_review_and_seal_b1() -> None:
     assert sealed["manifest"] == current["manifest"]
     assert sealed["manifest"]["budget_limit"] == "180000.00"
     assert sealed["manifest"]["clarifications"][0]["answer"] == "Use a 20% deposit."
+    return path, owner, editor, requirement_paths, sealed
 
+
+def test_salon_intake_review_and_seal_b1() -> None:
+    path, owner, editor, requirement_paths, sealed = seal_salon_intake()
     saved = client.patch(
         requirement_paths[0], headers=editor, json={"expected_version": 3, "text": "Future scope."}
     )
     assert saved.status_code == 200, saved.text
-    assert client.get(baselines, headers=editor).json() == [sealed]
+    assert client.get(f"{path}/baselines", headers=editor).json() == [sealed]
 
     with (
         pytest.raises(IntegrityError, match="outside the sealed baseline manifest"),

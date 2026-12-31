@@ -147,6 +147,19 @@ describe('registration journey', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('rejects a repetitive password before calling the API', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await fillRegistration(user, { password: 'aaaaaaaa', confirm: 'aaaaaaaa' })
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(
+      screen.getByText('Use at least 4 different characters and avoid excessive repetition.'),
+    ).toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('flags every required field when the form is submitted empty', async () => {
     const user = userEvent.setup()
     await renderApp()

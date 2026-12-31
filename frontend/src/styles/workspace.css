@@ -10,6 +10,113 @@
     var(--bg);
 }
 
+.app-shell .page-header:has(h1) {
+  align-items: center;
+  margin-bottom: 0;
+  padding: clamp(1rem, 3vw, 1.8rem);
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 55%
+    ),
+    var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.app-shell--plain .page > .page-header:has(h1) {
+  margin-bottom: var(--space-5);
+}
+
+.app-shell .page-header h1 {
+  font:
+    570 clamp(1.95rem, 3.5vw, 3.2rem)/1.04 'Fraunces Variable',
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.app-shell .page-header-description {
+  margin-top: 0.55rem;
+  font-size: clamp(0.85rem, 1.5vw, 0.97rem);
+}
+
+.app-shell .sidebar {
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 22rem),
+    var(--surface);
+}
+
+.app-shell .sidebar-brand {
+  font-family: 'Bricolage Grotesque Variable', var(--font-text);
+  font-size: 1.35rem;
+  letter-spacing: -0.055em;
+}
+
+.app-shell .nav-link[aria-current='page'] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 0.4rem;
+}
+
+.app-shell .button--primary {
+  border-radius: 0.65rem;
+}
+
+.app-shell .panel-title {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.app-shell .page-state {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 87%, var(--bg));
+}
+
+.app-shell .project-next-action {
+  gap: 0.7rem;
+  padding: clamp(1rem, 3vw, 1.7rem);
+  border-color: #bd96565e;
+  background:
+    radial-gradient(ellipse at 100% 0%, #6d4a274f, transparent 65%),
+    linear-gradient(#f3cd810e 1px, transparent 1px) 0 0 / 36px 36px,
+    linear-gradient(90deg, #f3cd810e 1px, transparent 1px) 0 0 / 36px 36px,
+    #14110e;
+  color: #f8f4eb;
+}
+
+.app-shell .project-next-action h2 {
+  font:
+    560 clamp(1.55rem, 2.8vw, 2.1rem)/1.1 'Fraunces Variable',
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+
+.app-shell .project-next-action :is(p, .field-error) {
+  max-width: 55ch;
+  color: #d7c9b6;
+}
+
+.app-shell .project-next-button {
+  border-color: var(--public-gold);
+  background: var(--public-gold);
+  color: var(--public-black);
+}
+
+.app-shell .project-next-button:hover {
+  background: var(--public-gold-hover);
+}
+
+.app-shell .project-next-action :focus-visible {
+  outline-color: var(--public-gold-hover);
+}
+
 .app-bar .theme-switcher {
   display: inline-flex;
   align-items: center;
@@ -189,11 +296,6 @@
   stroke: var(--accent);
 }
 
-.arch-canvas-node:focus-visible rect {
-  stroke: var(--focus);
-  stroke-width: 2.4;
-}
-
 .arch-canvas-node.is-selected rect {
   fill: var(--accent-soft);
   stroke: var(--accent);
@@ -203,6 +305,13 @@
 .arch-canvas-node.is-impacted rect {
   stroke: var(--accent);
   stroke-dasharray: 4 3;
+}
+
+.arch-canvas-node:focus-visible rect {
+  stroke: var(--focus);
+  stroke-width: 3;
+  stroke-dasharray: none;
+  vector-effect: non-scaling-stroke;
 }
 
 .arch-canvas-node text {
@@ -1180,4 +1289,10 @@ dialog::backdrop {
 
 .palette-body:focus-visible {
   outline-offset: -3px;
+}
+
+.arch-canvas-viewport:focus-visible,
+.architecture-map-canvas:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -4px;
 }

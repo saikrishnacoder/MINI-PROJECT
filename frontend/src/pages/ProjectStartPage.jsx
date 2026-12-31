@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client.js'
-import { useSessionEmail } from '../hooks/useSession.js'
 import FormField from '../components/FormField.jsx'
 import ProjectStartStepper from '../components/ProjectStartStepper.jsx'
-import { TenorBrand } from '../components/TenorBrand.jsx'
+import SiteFrame from '../components/SiteFrame.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import ViewRoleSwitcher from '../components/ViewRoleSwitcher.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
 import useViewRole from '../hooks/useViewRole.js'
 import { briefCharacterCount, briefRules, briefSchema, designSchema } from '../lib/brief.js'
+import { fundingCategoryFor, fundingPath } from '../lib/fundingCategories.js'
 import {
   projectStartPath,
+  sampleProjectPath,
   projectTrialPath,
   readProjectDraft,
   saveProjectDraft,
@@ -99,7 +100,6 @@ function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
   useEffect(() => {
     if (focusIdea) ideaPicker.current?.focus()
   }, [focusIdea])
-  const signedIn = Boolean(useSessionEmail())
 
   const inFlight = useRef(false)
   const generate = useMutation({
@@ -201,29 +201,38 @@ function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
     })
   }
 
+  const fundingCategory = fundingCategoryFor(
+    startupIdeas.find(({ slug }) => slug === draft.ideaSlug)?.category,
+  )
+
   return (
-    <div className="studio brief-studio">
-      <header className="studio-nav studio-wrap view-role-header">
-        <TenorBrand />
-        <nav aria-label="Main navigation">
-          <Link to="/product">How Tenor works</Link>
-          <Link to="/ideas">Startup ideas</Link>
-          {signedIn && (
-            <Button asChild variant="outline" size="small">
-              <Link to="/projects">
-                <ArrowLeft size={15} aria-hidden="true" /> My projects
-              </Link>
-            </Button>
-          )}
-          <ViewRoleSwitcher role={role} onChange={selectRole} />
-        </nav>
-      </header>
+    <SiteFrame
+      className="studio brief-studio"
+      headerControl={<ViewRoleSwitcher role={role} onChange={selectRole} />}
+    >
       <main className="brief-studio-layout studio-wrap" id="main-content" tabIndex={-1}>
         <section className="brief-studio-intro" aria-labelledby="project-start-heading">
           <h1 id="project-start-heading">Start with a clear brief.</h1>
           <p>
             {briefFocus?.guidance ?? 'Describe who will use the project and what they need to do.'}
           </p>
+          <p className="brief-funding-link">
+            <Link to={fundingPath(fundingCategory?.id)}>
+              {fundingCategory
+                ? 'Funding for ' + fundingCategory.label
+                : 'Explore India startup funding'}
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </p>
+          <details className="brief-example">
+            <summary>See an example brief</summary>
+            <p>
+              When an appointment is cancelled, clinic staff need to offer it to someone on the
+              waitlist. Each slot can be booked once. An expired offer should release it for the
+              next customer.
+            </p>
+            <Link to={sampleProjectPath}>Open the sample project</Link>
+          </details>
         </section>
         <form
           ref={formRef}
@@ -388,6 +397,6 @@ function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
           emphasizedOutcome={briefFocus?.outcome}
         />
       </main>
-    </div>
+    </SiteFrame>
   )
 }

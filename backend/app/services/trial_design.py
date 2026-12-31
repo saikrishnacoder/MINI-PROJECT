@@ -35,8 +35,17 @@ def _source(position: int) -> str:
     return f"Trial design · step {position + 1}"
 
 
-def _origins(session: Session, project_id: uuid.UUID, count: int) -> dict[str, uuid.UUID]:
+def _constraint_source(position: int) -> str:
+    return f"Trial design · constraint {position + 1}"
+
+
+def _origins(
+    session: Session, project_id: uuid.UUID, design: ProjectTrialDesign
+) -> dict[str, uuid.UUID]:
     """Use original versions so later requirement edits cannot detach the import link."""
+    sources = [_source(index) for index in range(len(design.workflow))]
+    if design.review:
+        sources.extend(_constraint_source(index) for index in range(len(design.review.constraints)))
     rows = session.execute(
         select(RequirementVersion.source, Requirement.id)
         .join(Requirement, RequirementVersion.requirement_id == Requirement.id)
@@ -44,9 +53,9 @@ def _origins(session: Session, project_id: uuid.UUID, count: int) -> dict[str, u
             Requirement.project_id == project_id,
             RequirementVersion.version_number == 1,
             RequirementVersion.provenance == "imported",
-            RequirementVersion.source.in_([_source(index) for index in range(count)]),
+            RequirementVersion.source.in_(sources),
         )
-        .order_by(Requirement.created_at, Requirement.id)
+        .order_by(Requirement.created_at, Requirement.key)
     )
     origins = {}
     for source, requirement_id in rows:
@@ -57,7 +66,7 @@ def _origins(session: Session, project_id: uuid.UUID, count: int) -> dict[str, u
 def draft_requirements(session: Session, project_id: uuid.UUID, actor: User) -> int:
     project = lock_project(session, project_id)
     design = _design(project)
-    origins = _origins(session, project_id, len(design.workflow))
+    origins = _origins(session, project_id, design)
     created = 0
     for index, step in enumerate(design.workflow):
         source = _source(index)
@@ -76,6 +85,22 @@ def draft_requirements(session: Session, project_id: uuid.UUID, actor: User) -> 
             acceptance_criterion=step.acceptance_check,
         )
         created += 1
+    for index, constraint in enumerate(design.review.constraints if design.review else []):
+        source = _constraint_source(index)
+        if source in origins:
+            continue
+        create_requirement(
+            session,
+            project_id=project_id,
+            actor=actor,
+            text=constraint.source,
+            type="constraint",
+            provenance="imported",
+            source=source,
+            rationale="Copied from the project brief during scope review.",
+            acceptance_criterion=constraint.acceptance_check,
+        )
+        created += 1
     return created
 
 
@@ -87,7 +112,7 @@ def draft_architecture(
     if project is None:
         raise LookupError("Project not found.")
     design = _design(project)
-    origins = _origins(session, project_id, len(design.workflow))
+    origins = _origins(session, project_id, design)
     scope = {item.requirement_id: item for item in manifest.requirements}
     nodes: dict[str, ArchitectureNode] = {}
     step_nodes: dict[int, uuid.UUID] = {}
@@ -125,6 +150,18 @@ def draft_architecture(
         raise TrialDraftUnavailable(
             "Seal a baseline containing a reviewed requirement from the trial design first."
         )
+    for index, _ in enumerate(design.review.constraints if design.review else []):
+        requirement = scope.get(origins.get(_constraint_source(index)))
+        if requirement:
+            tests.append(
+                PlannedTest(
+                    id=uuid.uuid5(baseline_id, f"trial-constraint-test:{index}"),
+                    name=f"Verify {requirement.key}",
+                    procedure=f"Exercise the approved constraint: {requirement.text[:3800]}",
+                    expected_result=requirement.acceptance_criterion,
+                    requirement_version_ids=[requirement.version_id],
+                )
+            )
 
     connections = {
         (node_id, previous)

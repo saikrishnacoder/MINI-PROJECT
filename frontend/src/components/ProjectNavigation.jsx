@@ -3,6 +3,7 @@ import { ArrowLeft, Menu, X, Check } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import { projectSection, visibleSections } from '../lib/projectSections.js'
+import { sectionPresentation } from '../lib/sectionPresentation.js'
 import NavigationDialog from './NavigationDialog.jsx'
 import { TenorBrand } from './TenorBrand.jsx'
 
@@ -32,21 +33,25 @@ function SectionLinks({ projectId, role, onNavigate = undefined }) {
           </p>
           {sections
             .filter((section) => section.group === group)
-            .map(({ slug, label }) => (
-              <NavLink
-                key={slug}
-                className="nav-link"
-                to={`/projects/${projectId}/${slug}`}
-                onClick={onNavigate}
-              >
-                {({ isActive }) => (
-                  <>
-                    {label}
-                    {isActive && <Check size={15} aria-hidden="true" />}
-                  </>
-                )}
-              </NavLink>
-            ))}
+            .map(({ slug, label }) => {
+              const [Icon] = sectionPresentation[slug]
+              return (
+                <NavLink
+                  key={slug}
+                  className="nav-link"
+                  to={`/projects/${projectId}/${slug}`}
+                  onClick={onNavigate}
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon aria-hidden="true" size={16} />
+                      <span>{label}</span>
+                      {isActive && <Check size={15} aria-hidden="true" />}
+                    </>
+                  )}
+                </NavLink>
+              )
+            })}
         </div>
       ))}
     </nav>

@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useMatch, useParams, useSearchParams } from 'react-router-dom'
+import { ClipboardList } from 'lucide-react'
 
 import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
 import CopilotPanel from '../components/CopilotPanel.jsx'
 import PageState from '../components/PageState.jsx'
 import PrototypeSetupSteps from '../components/PrototypeSetupSteps.jsx'
-import StatusLabel from '../components/StatusLabel.jsx'
 import ProjectNavigation from '../components/ProjectNavigation.jsx'
 import { inPrototypeSetup } from '../lib/prototypeSetup.js'
 
@@ -40,6 +40,7 @@ export default function ProjectLayout() {
       <div className="app-main">
         <AppHeader
           context={project?.title ?? 'Project'}
+          project={project}
           projectRole={project?.role}
           onOpenCopilot={project ? () => setCopilotOpen(true) : undefined}
         />
@@ -91,29 +92,14 @@ export default function ProjectLayout() {
 
             {!hasInspector && (
               <aside aria-label="Project facts">
-                <div className="panel">
-                  <h2 className="panel-title">Project facts</h2>
+                <section className="panel project-facts-card" aria-labelledby="project-facts-title">
+                  <header>
+                    <ClipboardList size={19} aria-hidden="true" />
+                    <h2 className="panel-title" id="project-facts-title">
+                      Project facts
+                    </h2>
+                  </header>
                   <dl className="facts">
-                    {project.workflow_stage && (
-                      <div className="fact">
-                        <dt>Workflow stage</dt>
-                        <dd>
-                          <StatusLabel>{project.workflow_stage}</StatusLabel>
-                        </dd>
-                      </div>
-                    )}
-                    <div className="fact">
-                      <dt>Status</dt>
-                      <dd>
-                        <StatusLabel
-                          variant={
-                            ['active', 'released'].includes(project.status) ? 'approved' : 'draft'
-                          }
-                        >
-                          {project.status}
-                        </StatusLabel>
-                      </dd>
-                    </div>
                     <div className="fact">
                       <dt>Budget limit</dt>
                       <dd className="mono">
@@ -137,7 +123,7 @@ export default function ProjectLayout() {
                       </dd>
                     </div>
                   </dl>
-                </div>
+                </section>
               </aside>
             )}
           </div>

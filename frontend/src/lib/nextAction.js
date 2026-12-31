@@ -1,5 +1,27 @@
 import { changeSetupSearch } from './changeSetup.js'
 
+export function clientApproval(project) {
+  if (project.role !== 'approver' || project.status !== 'active') return null
+
+  const action = project.next_action
+  if (action?.kind === 'seal_scope') {
+    return {
+      section: 'baselines',
+      title: 'Baseline ready for approval',
+      description: 'Review the proposed scope, then approve it or return it with comments.',
+    }
+  }
+  if (action?.kind === 'review_change' && action.change_id) {
+    return {
+      section: 'impact',
+      changeId: action.change_id,
+      title: 'Change ready for approval',
+      description: 'Review what would change and which components and tests are affected.',
+    }
+  }
+  return null
+}
+
 export function nextStep(project, hasWorkflow) {
   const kind = project.next_action?.kind ?? 'prepare_scope'
   const change = project.next_action?.change_id

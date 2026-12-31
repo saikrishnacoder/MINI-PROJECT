@@ -1,3 +1,4 @@
+import { orbitWithKeys } from './orbitKeyboard.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AmbientLight,
@@ -74,6 +75,7 @@ export default function ArchitectureScene({
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     const canvas = renderer.domElement
+    canvas.setAttribute('aria-hidden', 'true')
     host.appendChild(canvas)
 
     const scene = new Scene()
@@ -351,6 +353,10 @@ export default function ArchitectureScene({
     }
     const observer = new ResizeObserver(resize)
     observer.observe(host)
+    function keyboardOrbit(event) {
+      orbitWithKeys(event, controls, resetRef.current)
+    }
+    host.addEventListener('keydown', keyboardOrbit)
     controls.addEventListener('change', render)
     canvas.addEventListener('pointerdown', begin, true)
     canvas.addEventListener('pointermove', move)
@@ -366,6 +372,7 @@ export default function ArchitectureScene({
       linksRef.current = null
       resetRef.current = null
       clearWireRef.current = null
+      host.removeEventListener('keydown', keyboardOrbit)
       controls.dispose()
       observer.disconnect()
       if (frame !== undefined) cancelAnimationFrame(frame)
@@ -401,11 +408,14 @@ export default function ArchitectureScene({
         ref={hostRef}
         className="architecture-map-canvas"
         hidden={unavailable}
-        aria-hidden="true"
+        role="group"
+        aria-label="3D architecture map. Use arrow keys to rotate, or Home to fit the map."
+        tabIndex={0}
       >
         {showLabels &&
           model.nodes.map(({ id, name }) => (
             <span
+              aria-hidden="true"
               className="architecture-marker"
               data-selected={id === selected ? '' : undefined}
               key={id}

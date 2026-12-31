@@ -18,7 +18,7 @@ def create_model(path, _headers, baseline, *, previous=None):
         model_data = previous["model"]
         model_data["nodes"][0]["responsibility"] = "An updated reviewed responsibility."
     else:
-        booking, deposit = baseline["manifest"]["requirements"]
+        booking, deposit, *remaining = baseline["manifest"]["requirements"]
         service, ui, test = (str(uuid.uuid4()) for _ in range(3))
         model_data = {
             "nodes": [
@@ -34,7 +34,10 @@ def create_model(path, _headers, baseline, *, previous=None):
                     "name": "Checkout page",
                     "kind": "ui",
                     "responsibility": "Collect the deposit.",
-                    "requirement_version_ids": [deposit["version_id"]],
+                    "requirement_version_ids": [
+                        deposit["version_id"],
+                        *(r["version_id"] for r in remaining),
+                    ],
                 },
             ],
             "connections": [{"source_id": ui, "target_id": service, "label": "Reads bookings"}],
@@ -152,6 +155,34 @@ def test_rejected_change_does_not_hide_an_earlier_pending_review():
     assert client.get(path, headers=owner).json()["next_action"] == {
         "kind": "review_change",
         "change_id": first["id"],
+    }
+
+
+def test_client_lands_on_pending_approval_ahead_of_a_newer_draft():
+    _, owner = register()
+    approver_id, approver = register()
+    project_id, baseline, _ = create_scope(owner, "Client review")
+    with SessionLocal.begin() as session:
+        session.add(
+            ProjectMember(
+                project_id=uuid.UUID(project_id),
+                user_id=uuid.UUID(approver_id),
+                role="approver",
+            )
+        )
+    path = f"/api/v1/projects/{project_id}"
+    architecture = create_model(path, owner, baseline)
+    pending = _propose(path, owner, baseline, architecture)
+    _analyze(f"{path}/changes/{pending['id']}", owner)
+    newer = _propose(path, owner, baseline, architecture)
+
+    assert client.get(path, headers=approver).json()["next_action"] == {
+        "kind": "review_change",
+        "change_id": pending["id"],
+    }
+    assert client.get(path, headers=owner).json()["next_action"] == {
+        "kind": "analyze_change",
+        "change_id": newer["id"],
     }
 
 

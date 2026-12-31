@@ -31,7 +31,7 @@ export function loadGuestMap() {
         requirement_version_ids: [id],
       })),
       connections: [
-        { source_id: 'REQ-02', target_id: 'REQ-03', label: 'Schedule pickup reminder' },
+        { source_id: 'REQ-002', target_id: 'REQ-003', label: 'Schedule pickup reminder' },
       ],
       tests: [],
     },

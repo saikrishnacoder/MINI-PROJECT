@@ -15,7 +15,9 @@ from app.services.baselines import governance_blockers, preview_baseline
 from app.services.requirements import list_current
 
 
-def project_workflow(session: Session, project_id: uuid.UUID) -> tuple[str, ProjectNextAction]:
+def project_workflow(
+    session: Session, project_id: uuid.UUID, *, prioritize_approval: bool = False
+) -> tuple[str, ProjectNextAction]:
     baseline_id = session.scalar(
         select(Baseline.id)
         .where(Baseline.project_id == project_id, Baseline.sealed_by_id.is_not(None))
@@ -23,6 +25,19 @@ def project_workflow(session: Session, project_id: uuid.UUID) -> tuple[str, Proj
         .limit(1)
     )
     if baseline_id is not None:
+        review_priority = []
+        if prioritize_approval:
+            latest_revision = (
+                select(ArchitectureRevision.id)
+                .where(ArchitectureRevision.baseline_id == baseline_id)
+                .order_by(ArchitectureRevision.number.desc())
+                .limit(1)
+                .scalar_subquery()
+            )
+            ready_to_review = (ChangeRequest.status == "analyzed") & (
+                ChangeRequest.architecture_revision_id == latest_revision
+            )
+            review_priority.append(ready_to_review.desc().nulls_last())
         # A newer closed decision must not hide work still pending on this scope.
         latest = session.execute(
             select(ChangeRequest.id, ChangeRequest.status)
@@ -33,6 +48,7 @@ def project_workflow(session: Session, project_id: uuid.UUID) -> tuple[str, Proj
                 | (ChangeRequest.result_baseline_id == baseline_id),
             )
             .order_by(
+                *review_priority,
                 ChangeRequest.status.in_(("applied", "rejected")),
                 ChangeRequest.number.desc().nulls_last(),
                 ChangeRequest.created_at.desc(),

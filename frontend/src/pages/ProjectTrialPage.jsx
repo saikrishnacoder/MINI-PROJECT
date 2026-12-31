@@ -10,7 +10,7 @@ import ManualRequirementTree from '../components/ManualRequirementTree.jsx'
 import ProjectStartStepper from '../components/ProjectStartStepper.jsx'
 import TrialDesignEditor from '../components/TrialDesignEditor.jsx'
 import TrialDesignViews from '../components/TrialDesignViews.jsx'
-import { TenorBrand } from '../components/TenorBrand.jsx'
+import SiteFrame from '../components/SiteFrame.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { trackEvent } from '../lib/analytics.js'
 import { changeSetupSearch } from '../lib/changeSetup.js'
@@ -54,16 +54,17 @@ function SampleProject() {
   const design = designTrial({ title: idea.title, brief: sampleWorkflow.join('\n') })
 
   return (
-    <div className="studio">
-      <header className="studio-nav studio-wrap">
-        <TenorBrand />
-        <Link to={projectStartPath}>Write your own brief</Link>
-      </header>
+    <SiteFrame className="studio">
       <main className="project-start project-trial studio-wrap" id="main-content" tabIndex={-1}>
-        <section className="project-start-intro" aria-labelledby="sample-title">
-          <h1 id="sample-title">{idea.title}</h1>
-          <p>{idea.problem}</p>
-          <section className="project-trial-brief" aria-label="Sample workflow">
+        <section className="project-start-intro trial-intro" aria-labelledby="sample-title">
+          <div>
+            <h1 id="sample-title">{idea.title}</h1>
+            <p>{idea.problem}</p>
+            <Link className="tenor-back-link" to={projectStartPath}>
+              Write your own brief <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+          <section className="project-trial-brief detail-dark-panel" aria-label="Sample workflow">
             <h2>Proposed workflow</h2>
             <ol className="workspace-list">
               {sampleWorkflow.map((step) => (
@@ -74,7 +75,7 @@ function SampleProject() {
         </section>
         <TrialDesignViews design={design} />
       </main>
-    </div>
+    </SiteFrame>
   )
 }
 
@@ -143,6 +144,10 @@ function ProjectTrial() {
     setEditingDesign(false)
   }
 
+  function updateReview(review) {
+    applyDesign({ ...design, review })
+  }
+
   async function submit(event) {
     event.preventDefault()
     if (creating || editingDesign || checkingSession) return
@@ -191,41 +196,38 @@ function ProjectTrial() {
   }
 
   return (
-    <div className="studio">
-      <header className="studio-nav studio-wrap">
-        <TenorBrand />
-        <Button asChild variant="outline" size="small">
-          <Link to={projectStartPath}>
-            <ArrowLeft size={15} aria-hidden="true" /> Edit brief
-          </Link>
-        </Button>
-      </header>
+    <SiteFrame className="studio">
       <main
         className={`project-start project-trial studio-wrap${manualRequirements ? ' project-trial--manual' : ''}`}
         id="main-content"
         tabIndex={-1}
       >
+        <Link className="tenor-back-link" to={projectStartPath}>
+          <ArrowLeft size={15} aria-hidden="true" /> Edit brief
+        </Link>
         <ProjectStartStepper
           step={editingDesign ? 'Draft' : 'Save'}
           state={editingDesign ? 'editing' : saveState}
           manualRequirements={manualRequirements}
         />
-        <section className="project-start-intro" aria-labelledby="trial-heading">
-          <h1 id="trial-heading">
-            {manualRequirements ? 'Write requirements manually' : 'Review your brief'}
-          </h1>
-          <p>
-            {manualRequirements
-              ? 'Shape your requirements as a simple tree. Your project and drafts will be saved together.'
-              : 'Explore a draft of your system, then try how people would use it.'}
-          </p>
-          {!manualRequirements && draft.designOrigin === 'gemini' && (
-            <p className="note">This design started with Gemini.</p>
-          )}
-          {!manualRequirements && draft.designOrigin === 'basic' && (
-            <p className="note">Tenor drafted this design locally from your brief.</p>
-          )}
-          <section className="project-trial-brief" aria-label="Your brief">
+        <section className="project-start-intro trial-intro" aria-labelledby="trial-heading">
+          <div>
+            <h1 id="trial-heading">
+              {manualRequirements ? 'Write requirements manually' : 'Review your brief'}
+            </h1>
+            <p>
+              {manualRequirements
+                ? 'Shape your requirements as a simple tree. Your project and drafts will be saved together.'
+                : 'Explore a draft of your system, then try how people would use it.'}
+            </p>
+            {!manualRequirements && draft.designOrigin === 'gemini' && (
+              <p className="note">This design started with Gemini.</p>
+            )}
+            {!manualRequirements && draft.designOrigin === 'basic' && (
+              <p className="note">Tenor drafted this design locally from your brief.</p>
+            )}
+          </div>
+          <section className="project-trial-brief detail-dark-panel" aria-label="Your brief">
             <h2>{draft.title}</h2>
             <p>{draft.brief}</p>
           </section>
@@ -272,6 +274,7 @@ function ProjectTrial() {
           <TrialDesignViews
             design={design}
             onEdit={creating ? undefined : () => setEditingDesign(true)}
+            onReviewChange={creating ? undefined : updateReview}
           />
         )}
         <form className="project-start-form form" onSubmit={submit}>
@@ -291,6 +294,11 @@ function ProjectTrial() {
                 ? 'Your design opens in Overview. Your brief and notes are ready in Intake.'
                 : 'Save the design in your project and carry the brief and notes into Intake.'}
           </p>
+          {design?.review?.constraints.some(({ acceptance_check }) => !acceptance_check) && (
+            <p className="trial-scope-gap">
+              Some constraints still need acceptance checks. You can save this as a draft.
+            </p>
+          )}
           {message && (
             <p className="inline-message inline-message--error" role="alert">
               {message}
@@ -316,6 +324,6 @@ function ProjectTrial() {
           </Button>
         </form>
       </main>
-    </div>
+    </SiteFrame>
   )
 }

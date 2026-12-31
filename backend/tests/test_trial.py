@@ -1,6 +1,7 @@
 """Guest generation sends redacted input and accepts only grounded designs."""
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -15,6 +16,9 @@ from app.schemas.projects import BRIEF_RULES, TrialDesignRequest
 PATH = "/api/v1/trial/design"
 HEADERS = {"X-Tenor-Request": "1"}
 VALID = {"title": "Book rooms", "brief": "Members need to reserve a recording room online."}
+REVIEW_CASES = json.loads(
+    (Path(__file__).resolve().parents[2] / "eval" / "trial-review-cases.json").read_text()
+)
 
 
 def test_guest_trial_validates_sources_and_redacts_input(monkeypatch):
@@ -64,6 +68,135 @@ def test_guest_trial_validates_sources_and_redacts_input(monkeypatch):
         response = client.post("/api/v1/trial/design", json=payload, headers=headers)
         assert response.status_code == 502
         assert step["source"] not in response.text
+
+
+def test_a_rule_based_on_an_open_decision_is_only_a_proposal(monkeypatch):
+    settings = get_settings().model_copy(
+        update={"llm_provider": "gemini", "gemini_api_key": "synthetic-key"}
+    )
+    monkeypatch.setattr(trial, "get_settings", lambda: settings)
+    source = "The team has not decided how to notify people."
+    invented_rule = "An offer must include a unique confirmation link."
+    output = {
+        "version": 1,
+        "goal": "Contact someone about an opening.",
+        "users": ["Staff"],
+        "success_check": "Staff can contact a person.",
+        "workflow": [
+            {
+                "actor": "Staff",
+                "action": "contact the next person",
+                "source": source,
+                "kind": "notification",
+                "component": "Offers",
+                "record": "Offer",
+                "rule": invented_rule,
+                "acceptance_check": "An offer is sent.",
+            }
+        ],
+    }
+    monkeypatch.setattr(trial, "complete", lambda *_: json.dumps(output))
+    with TestClient(create_app(), headers=HEADERS) as client:
+        response = client.post(PATH, json={"title": "Waitlist", "brief": source})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["workflow"][0]["rule"] == source
+    assert result["review"]["open_questions"][0]["source"] == source
+    assert result["review"]["assumptions"] == [
+        {"statement": invented_rule, "source": source, "decision": None}
+    ]
+
+
+@pytest.mark.parametrize("case", REVIEW_CASES, ids=[case["title"] for case in REVIEW_CASES])
+@pytest.mark.parametrize("repair", [False, True])
+def test_trial_surfaces_constraints_and_questions_missing_from_the_provider(
+    monkeypatch, case, repair
+):
+    settings = get_settings().model_copy(
+        update={"llm_provider": "gemini", "gemini_api_key": "synthetic-key"}
+    )
+    monkeypatch.setattr(trial, "get_settings", lambda: settings)
+    rule = case["constraints"][0]["source"]
+    output = {
+        "version": 1,
+        "goal": "Support controlled access.",
+        "users": ["Staff"],
+        "success_check": "Staff can manage one request.",
+        "workflow": [
+            {
+                "actor": "Staff",
+                "action": "review the request",
+                "source": case["brief"].split(". ")[0],
+                "kind": "task",
+                "component": "Requests",
+                "record": "Request",
+                "rule": "Review an incoming request.",
+                "acceptance_check": "Staff can open the request.",
+            }
+        ],
+        "review": {
+            "constraints": [
+                {
+                    "source": rule,
+                    "acceptance_check": "Reject confirmation at 16 minutes."
+                    if "15 minutes" in rule
+                    else rule,
+                },
+                {"source": case["questions"][0], "acceptance_check": "A default is selected."},
+            ],
+            "assumptions": [
+                {"statement": "Suggest manual review.", "source": rule, "decision": "confirmed"},
+                {"statement": "Require a deposit.", "source": "Users must pay a deposit."},
+            ],
+        },
+    }
+    calls = []
+
+    def generate(system, prompt, *_args):
+        calls.append(system)
+        if system == trial._SYSTEM or not repair:
+            return json.dumps(output)
+        exact_checks = {
+            "An offer expires after 15 minutes.": "At 15 minutes, an unconfirmed offer expires.",
+            "A slot may be confirmed only once.": "Reject a second confirmation of the same slot.",
+            "A resident may borrow at most two tools at a time.": "Reject a third active loan.",
+            "The system must never charge fees.": "Trying to pay creates no charge.",
+        }
+        sources = json.loads(prompt)
+        assert rule in sources
+        assert case["questions"][0] not in sources
+        return json.dumps(
+            {
+                "constraints": [
+                    {"source": source, "acceptance_check": exact_checks[source]}
+                    for source in sources
+                ]
+            }
+        )
+
+    monkeypatch.setattr(trial, "complete", generate)
+    with TestClient(create_app(), headers=HEADERS) as client:
+        response = client.post(PATH, json={key: case[key] for key in ("title", "brief")})
+    assert response.status_code == 200, response.text
+    review = response.json()["review"]
+    constraints = {item["source"]: item["acceptance_check"] for item in review["constraints"]}
+    assert {item["source"] for item in case["constraints"]} <= constraints.keys()
+    prerequisite = "Staff must check eligibility before approving the loan."
+    assert all(
+        bool(constraints[item["source"]]) == repair
+        for item in case["constraints"]
+        if item["source"] != prerequisite
+    )
+    if prerequisite in constraints:
+        assert constraints[prerequisite] == (
+            "Attempt the action ‘approving the loan’ before completing ‘check eligibility’. "
+            "Verify that the action is blocked."
+        )
+    assert calls == [trial._SYSTEM, trial._CHECK_SYSTEM]
+    assert case["questions"] == [item["source"] for item in review["open_questions"]]
+    assert not set(case["questions"]).intersection(constraints)
+    assert review["unverified_suggestions"] == 1
+    assert [item["decision"] for item in review["assumptions"]] == [None]
 
 
 @pytest.mark.parametrize(

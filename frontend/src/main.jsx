@@ -19,6 +19,7 @@ import './styles/tables.css'
 import './styles/forms.css'
 import './styles/ui.css'
 import './styles/workspace.css'
+import './styles/detail-surfaces.css'
 
 watchSessionChanges(() => queryClient.clear())
 installErrorTracking()

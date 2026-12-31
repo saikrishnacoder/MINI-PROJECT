@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client.js'
+import { changeImpactSummary } from '../lib/changes.js'
 import ChangeImpactReport from './ChangeImpactReport.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import FormField from './FormField.jsx'
@@ -37,6 +38,11 @@ export function ChangeReview({
   }, [hasReport, projectId])
   return (
     <>
+      <p className="visually-hidden" role="status" aria-atomic="true">
+        {viewedRun
+          ? `Proposal revision ${viewedRun.snapshot.proposal_revision}. ${changeImpactSummary(viewedRun.snapshot.impacts)}`
+          : ''}
+      </p>
       {viewedRun?.decision && (
         <ChangeDecisionSummary
           key={viewedRun.id}

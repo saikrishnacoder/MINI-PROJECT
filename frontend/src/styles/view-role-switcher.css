@@ -1,17 +1,3 @@
-.view-role-header,
-.view-role-header nav {
-  flex-wrap: wrap;
-}
-
-.view-role-header {
-  row-gap: 0.25rem;
-  padding-block: 0.35rem;
-}
-
-.view-role-header nav {
-  row-gap: 0.35rem;
-}
-
 .view-role-switcher {
   position: relative;
   display: inline-flex;
@@ -50,8 +36,14 @@
   color: var(--muted);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 1000px) {
   .view-role-prefix {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .view-role-header .home-login {
     display: none;
   }
 }

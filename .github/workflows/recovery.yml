@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: '23 3,15 * * *'
   workflow_dispatch:
+    inputs:
+      preflight_only:
+        description: Check recovery configuration without exporting production rows
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,22 +32,27 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/recovery-tools
       - name: Exercise the encrypted recovery path on synthetic data
+        id: restore
         shell: bash
         run: |
           pg_dump --version
           python -m unittest discover -s scripts -p 'test_recovery.py'
           python scripts/recovery.py drill | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record synthetic restore status
+        if: always()
+        shell: bash
+        run: echo "Synthetic restore status — ${{ steps.restore.outcome }}" >> "$GITHUB_STEP_SUMMARY"
       - name: Report production coverage
         if: vars.TENOR_BACKUP_ENABLED != 'true'
         run: |
           echo "::warning::Production backup storage is not configured for this workflow."
-          echo "Production capture is disabled. See docs/recovery.md." >> "$GITHUB_STEP_SUMMARY"
+          echo "Production capture is disabled. See docs/database.md." >> "$GITHUB_STEP_SUMMARY"
 
   offsite-backup:
     needs: restore-drill
     if: >-
       github.ref == 'refs/heads/main' && github.event_name != 'push' &&
-      vars.TENOR_BACKUP_ENABLED == 'true'
+      (vars.TENOR_BACKUP_ENABLED == 'true' || inputs.preflight_only)
     environment: recovery
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -53,15 +63,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: ./.github/actions/recovery-tools
-      - name: Capture, test restore and encrypt
-        shell: bash
-        env:
-          TENOR_BACKUP_DATABASE_URL: ${{ secrets.TENOR_BACKUP_DATABASE_URL }}
-          TENOR_BACKUP_RECIPIENT: ${{ secrets.TENOR_BACKUP_RECIPIENT }}
-        run: |
-          python scripts/recovery.py capture "$RUNNER_TEMP/tenor.age" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Store ciphertext and verify the downloaded copy
+      - name: Check required storage settings
         shell: bash
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -73,8 +75,44 @@ jobs:
           : "${AWS_SECRET_ACCESS_KEY:?Missing storage secret}"
           : "${AWS_DEFAULT_REGION:?Missing region}"
           : "${TENOR_BACKUP_BUCKET:?Missing private bucket}"
+          aws sts get-caller-identity --no-cli-pager >/dev/null
+      - uses: ./.github/actions/recovery-tools
+      - name: Verify recovery recipient and read-only database access
+        id: preflight
+        env:
+          TENOR_BACKUP_DATABASE_URL: ${{ secrets.TENOR_BACKUP_DATABASE_URL }}
+          TENOR_BACKUP_RECIPIENT: ${{ secrets.TENOR_BACKUP_RECIPIENT }}
+        run: python scripts/recovery.py preflight
+      - name: Capture, test restore and encrypt
+        if: ${{ !inputs.preflight_only }}
+        id: capture
+        shell: bash
+        env:
+          TENOR_BACKUP_DATABASE_URL: ${{ secrets.TENOR_BACKUP_DATABASE_URL }}
+          TENOR_BACKUP_RECIPIENT: ${{ secrets.TENOR_BACKUP_RECIPIENT }}
+        run: |
+          python scripts/recovery.py capture "$RUNNER_TEMP/tenor.age" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Store ciphertext and verify the downloaded copy
+        if: ${{ !inputs.preflight_only }}
+        id: verify_copy
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
+          TENOR_BACKUP_BUCKET: ${{ vars.TENOR_BACKUP_BUCKET }}
+        run: |
           object="tenor/$(date -u +%Y/%m/%d/%H%M%S)-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.age"
           target="s3://$TENOR_BACKUP_BUCKET/$object"
           aws s3 cp "$RUNNER_TEMP/tenor.age" "$target" --only-show-errors
           aws s3 cp "$target" - --only-show-errors | cmp -s - "$RUNNER_TEMP/tenor.age"
           echo "Offsite encrypted copy verified. Object \`$object\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record production backup status
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "Production backup preflight — ${{ steps.preflight.outcome }}"
+            echo "Capture and restore status — ${{ steps.capture.outcome }}"
+            echo "Offsite copy verification — ${{ steps.verify_copy.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"

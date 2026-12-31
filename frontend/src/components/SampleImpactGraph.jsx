@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useId, useState } from 'react'
+import { Minus, Plus } from 'lucide-react'
 import useSceneVisibility from '../hooks/useSceneVisibility.js'
 
 const Scene = lazy(() =>
@@ -8,16 +9,22 @@ const Scene = lazy(() =>
 )
 const columns = { requirement: 91, component: 310, test: 529 }
 
-function StaticMap({ workflow, impact, selected, onSelect, stepDuration }) {
+const mapBounds = { left: -26, width: 672, height: 270 }
+
+function getMapPoints(workflow) {
   const points = new Map()
   for (const [kind, x] of Object.entries(columns)) {
     const group = workflow.nodes.filter((node) => node.kind === kind)
     group.forEach(({ id }, i) => points.set(id, { x, y: 130 + (i - (group.length - 1) / 2) * 81 }))
   }
+  return points
+}
+
+function StaticMap({ workflow, impact, selected, points, stepDuration }) {
   return (
     <svg
       className="sample-static"
-      viewBox="-26 0 672 270"
+      viewBox={`${mapBounds.left} 0 ${mapBounds.width} ${mapBounds.height}`}
       aria-label={`${workflow.title} impact map`}
       role="img"
     >
@@ -55,7 +62,6 @@ function StaticMap({ workflow, impact, selected, onSelect, stepDuration }) {
             data-selected={id === selected}
             transform={`translate(${x} ${y})`}
             style={{ '--trace-delay': `${(depth ?? 0) * stepDuration}ms` }}
-            onClick={onSelect ? () => onSelect(id) : undefined}
           >
             {kind === 'requirement' ? (
               <rect x="-14" y="-12" width="28" height="24" rx="3" />
@@ -74,6 +80,70 @@ function StaticMap({ workflow, impact, selected, onSelect, stepDuration }) {
   )
 }
 
+function InteractiveMap({ mapProps, onSelect, version }) {
+  const [zoom, setZoom] = useState(1)
+  const helpId = useId()
+  const { points, selected, workflow } = mapProps
+  const canvasStyle = /** @type {import('react').CSSProperties} */ ({ '--sample-zoom': zoom })
+
+  return (
+    <div className="sample-map-2d">
+      <div className="sample-map-controls">
+        <div className="sample-map-zoom" role="group" aria-label="Map zoom">
+          <button
+            type="button"
+            aria-label="Zoom out"
+            aria-disabled={zoom === 1}
+            onClick={() => setZoom((value) => Math.max(1, value - 0.25))}
+          >
+            <Minus size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            aria-disabled={zoom === 2}
+            onClick={() => setZoom((value) => Math.min(2, value + 0.25))}
+          >
+            <Plus size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <output aria-label="Zoom level" className="visually-hidden">
+          {Math.round(zoom * 100)}%
+        </output>
+        <p id={helpId}>Swipe or use the arrow keys to pan. Select a node to inspect it.</p>
+      </div>
+      <div
+        className="sample-map-viewport"
+        role="region"
+        tabIndex={0}
+        aria-label="Dependency map viewport"
+        aria-describedby={helpId}
+      >
+        <div className="sample-map-canvas" style={canvasStyle}>
+          <StaticMap key={version} {...mapProps} />
+          {workflow.nodes.map(({ id, title }) => {
+            const { x, y } = points.get(id)
+            return (
+              <button
+                key={id}
+                className="sample-map-node"
+                type="button"
+                aria-label={`Inspect ${title}`}
+                aria-pressed={selected === id}
+                style={{
+                  left: `${((x - mapBounds.left) / mapBounds.width) * 100}%`,
+                  top: `${(y / mapBounds.height) * 100}%`,
+                }}
+                onClick={() => onSelect(id)}
+              />
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function SampleImpactGraph({
   workflow,
   impact,
@@ -86,7 +156,7 @@ export default function SampleImpactGraph({
   className = 'sample-graph',
 }) {
   const scene = useSceneVisibility(show3D)
-  const sceneProps = { workflow, impact, selected, onSelect, stepDuration }
+  const mapProps = { workflow, impact, selected, points: getMapPoints(workflow), stepDuration }
   return (
     <div
       ref={scene.ref}
@@ -94,10 +164,21 @@ export default function SampleImpactGraph({
       aria-hidden={onSelect ? undefined : true}
       style={{ '--packet-duration': `${stepDuration}ms` }}
     >
-      <StaticMap key={version} {...sceneProps} />
+      {onSelect ? (
+        <InteractiveMap mapProps={mapProps} onSelect={onSelect} version={version} />
+      ) : (
+        <StaticMap key={version} {...mapProps} />
+      )}
       {scene.load && (
         <Suspense fallback={null}>
-          <Scene {...sceneProps} playing={playing} />
+          <Scene
+            workflow={workflow}
+            impact={impact}
+            selected={selected}
+            onSelect={onSelect}
+            stepDuration={stepDuration}
+            playing={playing}
+          />
         </Suspense>
       )}
     </div>

@@ -114,40 +114,14 @@ const faqs = [
   },
 ]
 
-export function HomeComparison() {
-  const [mode, setMode] = useState('after')
+export function HomeOverview() {
   return (
-    <section className="home-compare home-section" id="compare" aria-labelledby="compare-title">
-      <div className="home-section-head">
-        <div className="home-kicker">
-          <span />
-          Before and after
-        </div>
-        <AnimatedHeadline
-          as="h2"
-          id="compare-title"
-          text="From cross-team chase to one clear path."
-          className="home-section-title"
-        />
-        <p className="home-section-lede">
-          The difference is not more process. It is seeing the whole change before the work scatters
-          across tabs, tickets, and meetings.
-        </p>
-      </div>
-      <div className="compare-switch" role="group" aria-label="Compare the workflow">
-        <button type="button" aria-pressed={mode === 'before'} onClick={() => setMode('before')}>
-          Without Tenor
-        </button>
-        <button type="button" aria-pressed={mode === 'after'} onClick={() => setMode('after')}>
-          With Tenor
-        </button>
-      </div>
-      <Reveal className="compare-stage" data-mode={mode}>
-        <article className="compare-side" data-side="before" data-active={mode === 'before'}>
+    <div className="home-compare home-section" id="compare">
+      <Reveal className="compare-stage">
+        <section className="compare-side" data-side="before" aria-labelledby="problem-title">
           <div className="compare-head">
-            <span className="compare-tag">Before</span>
-            <h3>Without Tenor</h3>
-            <p>Change starts as a sentence, then turns into a search party.</p>
+            <span className="compare-tag">The problem</span>
+            <h2 id="problem-title">A small edit can hide a lot of work.</h2>
           </div>
           <ul>
             {comparison.map((row) => (
@@ -157,15 +131,14 @@ export function HomeComparison() {
               </li>
             ))}
           </ul>
-        </article>
+        </section>
         <div className="compare-divider" aria-hidden="true">
           <ArrowRight size={18} />
         </div>
-        <article className="compare-side" data-side="after" data-active={mode === 'after'}>
+        <section className="compare-side" data-side="after" aria-labelledby="solution-title">
           <div className="compare-head">
-            <span className="compare-tag">After</span>
-            <h3>With Tenor</h3>
-            <p>One trace connects the change to what proves it is safe.</p>
+            <span className="compare-tag">The solution</span>
+            <h2 id="solution-title">See what a change affects before you approve it.</h2>
           </div>
           <ul>
             {comparison.map((row) => (
@@ -175,13 +148,14 @@ export function HomeComparison() {
               </li>
             ))}
           </ul>
-        </article>
+        </section>
       </Reveal>
-    </section>
+      <HomeUseCases />
+    </div>
   )
 }
 
-export function HomeUseCases() {
+function HomeUseCases() {
   const [active, setActive] = useState(0)
   const tabs = useRef([])
   const current = useCases[active]
@@ -197,19 +171,8 @@ export function HomeUseCases() {
     tabs.current[next]?.focus()
   }
   return (
-    <section className="home-cases home-section" id="use-cases" aria-labelledby="cases-title">
-      <div className="home-section-head">
-        <div className="home-kicker">
-          <span />
-          Industry use cases
-        </div>
-        <AnimatedHeadline
-          as="h2"
-          id="cases-title"
-          text="Built for teams who cannot afford blind spots."
-          className="home-section-title"
-        />
-      </div>
+    <details className="home-cases" id="use-cases">
+      <summary>See how different teams use Tenor</summary>
       <div className="case-tabs" role="tablist" aria-label="Team use cases">
         {useCases.map(({ id, label, Icon }, index) => (
           <button
@@ -239,7 +202,7 @@ export function HomeUseCases() {
         aria-labelledby={`case-tab-${current.id}`}
       >
         <div className="case-panel-copy">
-          <h3>{current.title}</h3>
+          <p className="case-panel-title">{current.title}</p>
           <p>{current.text}</p>
           <Link className="case-panel-link" to="/demo">
             Open the sample project <ArrowRight size={15} aria-hidden="true" />
@@ -254,7 +217,7 @@ export function HomeUseCases() {
           ))}
         </ol>
       </Reveal>
-    </section>
+    </details>
   )
 }
 
@@ -262,14 +225,10 @@ export function HomeTrust() {
   return (
     <section className="home-trust home-section" id="resources" aria-labelledby="trust-title">
       <div className="home-section-head">
-        <div className="home-kicker">
-          <span />
-          Integrations and security
-        </div>
         <AnimatedHeadline
           as="h2"
           id="trust-title"
-          text="Connected where it counts. Honest about what is next."
+          text="Integrations and security"
           className="home-section-title"
         />
       </div>
@@ -332,14 +291,10 @@ export function HomeFaq() {
   return (
     <section className="home-faq home-section" id="faq" aria-labelledby="faq-title">
       <div className="home-section-head">
-        <div className="home-kicker">
-          <span />
-          Questions, answered
-        </div>
         <AnimatedHeadline
           as="h2"
           id="faq-title"
-          text="What you might want to know first."
+          text="Frequently asked questions"
           className="home-section-title"
         />
       </div>
@@ -417,8 +372,6 @@ export function HomeFooter() {
 export default function HomeLowerSections() {
   return (
     <>
-      <HomeComparison />
-      <HomeUseCases />
       <HomeTrust />
       <HomeFaq />
       <HomeFinalCta />

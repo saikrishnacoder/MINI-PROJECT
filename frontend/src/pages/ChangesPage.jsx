@@ -11,7 +11,7 @@ import FormField from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import PrototypeIssueSource from '../components/PrototypeIssueSource.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
-import { changeCode, changeStatus } from '../lib/changes.js'
+import { changeCode, changeImpactSummary, changeStatus } from '../lib/changes.js'
 import { ChangeReview } from '../components/ChangeReview.jsx'
 import { AppliedChange } from '../components/AppliedChange.jsx'
 import { trackPilotStep } from '../lib/pilotAnalytics.js'
@@ -62,6 +62,13 @@ export default function ChangesPage({ impact = false }) {
     staleTime: 0,
   })
   const request = detail.data
+  const clientReview =
+    impact &&
+    project?.role === 'approver' &&
+    request?.status === 'analyzed' &&
+    request.current_run &&
+    (!selection.has('run') || selection.get('run') === request.current_run.id) &&
+    !request.stale_reason
   const feedback = request?.prototype_issue
   const activeBaseline = baselineQuery.data?.at(-1)
   const source = baselineQuery.data?.find((item) => item.id === request?.source_baseline_id)
@@ -241,13 +248,27 @@ export default function ChangesPage({ impact = false }) {
     <div className="section-stack">
       {draftSwitch.dialog}
       <PageHeader
-        title={impact ? 'Impact analysis' : 'Change requests'}
+        showRelated={!clientReview}
+        title={
+          clientReview
+            ? 'Change ready for approval'
+            : impact
+              ? 'Impact analysis'
+              : 'Change requests'
+        }
         description={
           impact
             ? 'Review the frozen proposal, trace paths, and coverage gaps before approval.'
             : 'Propose additions, edits, and removals against the current sealed baseline and its reviewed architecture.'
         }
       />
+      {!impact && (
+        <p className="visually-hidden" role="status" aria-atomic="true">
+          {request?.current_run
+            ? `Impact for ${changeCode(request.number)}. ${changeImpactSummary(request.current_run.snapshot.impacts)}`
+            : ''}
+        </p>
+      )}
       {list.isPending && <p role="status">Loading change requests…</p>}
       {list.isError && <p role="alert">{list.error.message}</p>}
       {issueId && issueQuery.isPending && <p role="status">Loading the flagged prototype issue…</p>}

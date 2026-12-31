@@ -17,13 +17,13 @@ export const publicPages = {
     image: mapImage,
     title: 'Requirements Management and Traceability | Tenor',
     description:
-      'See how Tenor connects requirements, acceptance criteria, architecture, and tests so teams can review the impact of proposed changes.',
+      'Tour Tenor’s requirements, approved baselines, and change reviews. See which components and tests a proposed change affects before your team approves it.',
   },
   '/demo': {
     image: mapImage,
     title: 'Interactive Change Impact Demo | Tenor',
     description:
-      'Shorten a sample waitlist hold from 30 to 15 minutes and trace the impact on software components and tests in a 3D map. No signup needed.',
+      'Shorten a sample waitlist hold from 30 to 15 minutes, check the expiry rule, review affected components and tests, and approve a sample baseline.',
   },
   '/ideas': {
     title: 'Startup Ideas with Workflows and Pilot Plans | Tenor',
@@ -31,9 +31,9 @@ export const publicPages = {
       'Explore practical startup ideas with example workflows and pilot plans. Turn an idea into an editable project brief.',
   },
   '/funding': {
-    title: 'Startup Funding in India by Project Category | Tenor',
+    title: 'Startup Funding in India: Grants, Loans & Pilots | Tenor',
     description:
-      'Find Indian startup funding by project category. Compare paid pilots, grants, loans, investment, and procurement and see how to prepare.',
+      'Filter Indian startup grants, loans, equity, and cloud credits by sector. Compare funding limits and eligibility, then open official application links.',
   },
   '/privacy': {
     title: 'Privacy | Tenor',

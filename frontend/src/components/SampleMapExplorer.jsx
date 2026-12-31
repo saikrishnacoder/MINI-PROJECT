@@ -18,13 +18,14 @@ import SampleImpactGraph from './SampleImpactGraph.jsx'
 import WaitlistHoldOptions from './WaitlistHoldOptions.jsx'
 
 const kindLabels = { requirement: 'Requirement', component: 'Component', test: 'Test' }
+const headingTags = /** @type {const} */ (['h2', 'h3', 'h4', 'h5', 'h6'])
 
-function TopologyList({ workflow, impact, selected, onSelect }) {
+function TopologyList({ workflow, impact, selected, onSelect, Heading }) {
   const names = new Map(workflow.nodes.map(({ id, title }) => [id, title]))
   return (
     <div className="sample-topology">
       <div>
-        <h3>Components and tests</h3>
+        <Heading className="sample-topology-title">Components and tests</Heading>
         <ul aria-label="Components and tests">
           {workflow.nodes
             .filter(({ kind }) => kind !== 'requirement')
@@ -45,7 +46,7 @@ function TopologyList({ workflow, impact, selected, onSelect }) {
         </ul>
       </div>
       <div>
-        <h3>Directed links</h3>
+        <Heading className="sample-topology-title">Directed links</Heading>
         <ul aria-label="Directed links">
           {workflow.links.map(({ from, to }) => (
             <li key={`${from}:${to}`}>
@@ -128,6 +129,7 @@ function WorkflowPanel({
   rehearsal,
   defaultToList,
   showRehearsalControls = true,
+  headingLevel,
 }) {
   const [trace, setTrace] = useState({ id: workflow.nodes[0].id, version: 0, automatic: false })
   const [proposed, setProposed] = useState(null)
@@ -143,18 +145,21 @@ function WorkflowPanel({
   const reduceMotion = useMedia('(prefers-reduced-motion: reduce)')
   const motionAllowed = useMedia('(prefers-reduced-motion: no-preference)')
   const list = listPreference ?? defaultToList
-  const allow3D = afterPaint && motionAllowed && !reduceMotion
+  const finePointer = useMedia('(pointer: fine)')
+  const allow3D = afterPaint && motionAllowed && !reduceMotion && finePointer
+  const [WorkflowHeading, DetailHeading, TestHeading] = headingTags.slice(headingLevel - 2)
   const use3D = !list && allow3D && optIn
   const selected = workflow.nodes.find(({ id }) => id === trace.id) ?? workflow.nodes[0]
   const rehearse = Boolean(rehearsal)
   const hold = waitlistRehearsal.requirementId
   const shortened = rehearsal?.shortened ?? false
+  const awaitingRehearsal = rehearse && !shortened && trace.id === hold
   const impact = useMemo(
     () =>
-      rehearse && !shortened && trace.id === hold
+      awaitingRehearsal
         ? demoProject.approvedImpact
         : traceSampleImpact(workflow.nodes, workflow.links, trace.id),
-    [rehearse, shortened, hold, trace, workflow],
+    [awaitingRehearsal, trace, workflow],
   )
   const activeProposal = shortened ? hold : proposed
   const baseline = useSampleBaseline(workflow, activeProposal)
@@ -285,6 +290,27 @@ function WorkflowPanel({
               <Box size={16} aria-hidden="true" /> 3D view
             </button>
           )}
+          {shortened && !showRehearsalControls && (
+            <button className="sample-replay" type="button" onClick={() => select(hold)}>
+              <RotateCcw size={15} aria-hidden="true" /> Replay ripple
+            </button>
+          )}
+          {use3D && (
+            <label className="sample-node-picker">
+              Inspect a node
+              <select
+                className="field-control"
+                value={reviewTest ?? trace.id}
+                onChange={(event) => selectFromMap(event.target.value)}
+              >
+                {workflow.nodes.map(({ id, title }) => (
+                  <option key={id} value={id}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {use3D && !rehearse && (
             <button type="button" onClick={() => setPlaying(!playing)}>
               {playing ? (
@@ -310,6 +336,7 @@ function WorkflowPanel({
             selected={reviewTest ?? trace.id}
             impact={impact}
             onSelect={selectFromMap}
+            Heading={WorkflowHeading}
           />
         ) : (
           <SampleImpactGraph
@@ -324,6 +351,16 @@ function WorkflowPanel({
         )}
       </div>
       <section className="sample-side" aria-label="Explore impact">
+        <p
+          className="visually-hidden"
+          role="status"
+          aria-atomic="true"
+          aria-live={trace.automatic ? 'off' : 'polite'}
+        >
+          {awaitingRehearsal || reviewTest
+            ? ''
+            : `Impact from ${selected.title}. ${impact.components} ${impact.components === 1 ? 'component' : 'components'}, ${impact.tests} ${impact.tests === 1 ? 'test' : 'tests'}.`}
+        </p>
         <button
           className="sample-sheet-toggle"
           type="button"
@@ -334,7 +371,7 @@ function WorkflowPanel({
           Impact details <span aria-hidden="true">{mobileSheet ? '−' : '+'}</span>
         </button>
         <div className="sample-side-content" id={`${panelId}-details`} data-expanded={mobileSheet}>
-          <h2>{workflow.title}</h2>
+          <WorkflowHeading className="sample-workflow-title">{workflow.title}</WorkflowHeading>
           <ul className="sample-requirements" aria-label="Approved requirements">
             {workflow.nodes
               .filter(({ kind }) => kind === 'requirement')
@@ -347,15 +384,12 @@ function WorkflowPanel({
                 </li>
               ))}
           </ul>
-          <div
-            className="sample-result"
-            aria-live={trace.automatic ? 'off' : 'polite'}
-            aria-atomic="true"
-          >
+          <div className="sample-result">
             <p>
               <strong>
-                {impact.components} {impact.components === 1 ? 'component' : 'components'},{' '}
-                {impact.tests} {impact.tests === 1 ? 'test' : 'tests'}
+                {awaitingRehearsal
+                  ? `Choose ${waitlistRehearsal.proposedMinutes} minutes to see the impact.`
+                  : `${impact.components} ${impact.components === 1 ? 'component' : 'components'}, ${impact.tests} ${impact.tests === 1 ? 'test' : 'tests'}`}
               </strong>
             </p>
             <p>Trace from {selected.title}.</p>
@@ -370,7 +404,7 @@ function WorkflowPanel({
           </div>
           {affectedTests.length > 0 && (
             <div className="sample-test-reviews">
-              <h3>Tests to review</h3>
+              <DetailHeading className="sample-tests-title">Tests to review</DetailHeading>
               <div className="sample-test-actions">
                 {affectedTests.map(({ id, title }) => (
                   <button
@@ -385,12 +419,12 @@ function WorkflowPanel({
                   </button>
                 ))}
               </div>
-              <div className="sample-test-detail" id={reviewPanelId} aria-live="polite">
+              <div className="sample-test-detail" id={reviewPanelId}>
                 {reviewing && review && (
                   <>
-                    <h4 ref={reviewHeading} tabIndex={-1}>
+                    <TestHeading ref={reviewHeading} tabIndex={-1}>
                       {reviewing.title}
-                    </h4>
+                    </TestHeading>
                     <p>{review.reason}</p>
                     <dl>
                       {review.checks.map(({ when, expected }) => (
@@ -448,6 +482,7 @@ export default function SampleMapExplorer({
   rehearsal = undefined,
   preferListOnPhone = false,
   showRehearsalControls = true,
+  headingLevel = 2,
 }) {
   const [index, setIndex] = useState(defaultWorkflowIndex)
   const [playing, setPlaying] = useState(true)
@@ -470,12 +505,7 @@ export default function SampleMapExplorer({
   }
 
   return (
-    <section
-      className="sample-explorer"
-      id={rehearsal ? 'waitlist-rehearsal' : undefined}
-      tabIndex={rehearsal ? -1 : undefined}
-      aria-label="Sample architecture map"
-    >
+    <section className="sample-explorer" aria-label="Sample architecture map">
       <div className="sample-tabs" role="tablist" aria-label="Sample workflows">
         {sampleWorkflows.map(({ slug, tab }, position) => (
           <button
@@ -506,6 +536,7 @@ export default function SampleMapExplorer({
         defaultToList={preferListOnPhone && phone}
         rehearsal={workflow.slug === waitlistRehearsal.workflowSlug ? rehearsal : undefined}
         showRehearsalControls={showRehearsalControls}
+        headingLevel={headingLevel}
       />
     </section>
   )

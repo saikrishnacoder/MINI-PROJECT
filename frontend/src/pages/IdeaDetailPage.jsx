@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Gauge, MapPin, Users, Wallet } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
-import { TenorBrand } from '../components/TenorBrand.jsx'
+import SiteFrame from '../components/SiteFrame.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { trackIdeaEvent } from '../lib/analytics.js'
 import { fundingCategoryFor, fundingPath } from '../lib/fundingCategories.js'
@@ -24,52 +24,70 @@ export default function IdeaDetailPage() {
   const funding = fundingCategoryFor(idea.category)
 
   return (
-    <div className="studio">
-      <header className="studio-nav studio-wrap">
-        <TenorBrand />
-        <Button asChild variant="outline" size="small">
-          <Link to="/ideas">
-            <ArrowLeft size={15} aria-hidden="true" /> All ideas
-          </Link>
-        </Button>
-      </header>
+    <SiteFrame className="studio">
       <main className="studio-wrap idea-detail" id="main-content" tabIndex={-1}>
-        <header className="idea-detail-heading">
-          <p className="project-idea-category">{idea.category}</p>
-          <h1>{idea.title}</h1>
-          <p>{idea.problem}</p>
-          <Button asChild>
-            <Link to={`${projectStartPath}?idea=${idea.slug}`} state={{ fromIdeaPage: idea.slug }}>
-              Open this template <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </Button>
-        </header>
-        <div className="idea-detail-grid">
-          <section className="idea-detail-panel" aria-labelledby="idea-workflow">
+        <Link className="tenor-back-link" to="/ideas">
+          <ArrowLeft size={15} aria-hidden="true" /> All ideas
+        </Link>
+        <div className="tenor-feature">
+          <header className="idea-detail-heading">
+            <p className="project-idea-category">{idea.category}</p>
+            <h1>{idea.title}</h1>
+            <p>{idea.problem}</p>
+            <Button asChild>
+              <Link
+                to={`${projectStartPath}?idea=${idea.slug}`}
+                state={{ fromIdeaPage: idea.slug }}
+              >
+                Open this template <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </Button>
+          </header>
+          <section className="tenor-feature-panel" aria-labelledby="idea-workflow">
             <h2 id="idea-workflow">First workflow</h2>
-            <ol>
+            <ol className="idea-workflow-list">
               {idea.workflow.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
           </section>
-          <div className="idea-detail-panel">
-            <section aria-labelledby="idea-audience">
-              <h2 id="idea-audience">Who it serves</h2>
-              <p>{idea.audience}</p>
-            </section>
-            <section aria-labelledby="idea-pilot">
-              <h2 id="idea-pilot">First pilot</h2>
-              <p>{idea.pilot}</p>
-            </section>
-            <section aria-labelledby="idea-measure">
-              <h2 id="idea-measure">What to measure</h2>
-              <p>{idea.measure}</p>
-            </section>
-          </div>
+        </div>
+        <nav className="idea-evaluation-links" aria-label="Evaluate this idea">
+          <a href="#idea-pilot">Pilot plan</a>
+          <a href="#idea-measure">Success measures</a>
+          {funding && <a href="#idea-funding-title">Funding routes</a>}
+        </nav>
+        <div className="idea-detail-content">
+          <section className="idea-detail-panel" aria-labelledby="idea-audience">
+            <span className="detail-icon">
+              <Users size={21} aria-hidden="true" />
+            </span>
+            <h2 id="idea-audience">Who it serves</h2>
+            <p>{idea.audience}</p>
+          </section>
+          <section className="idea-detail-panel" aria-labelledby="idea-pilot">
+            <span className="detail-icon">
+              <MapPin size={21} aria-hidden="true" />
+            </span>
+            <h2 id="idea-pilot">First pilot</h2>
+            <p>{idea.pilot}</p>
+          </section>
+          <section className="idea-detail-panel" aria-labelledby="idea-measure">
+            <span className="detail-icon">
+              <Gauge size={21} aria-hidden="true" />
+            </span>
+            <h2 id="idea-measure">What to measure</h2>
+            <p>{idea.measure}</p>
+          </section>
         </div>
         {funding && (
-          <section className="idea-detail-panel idea-funding" aria-labelledby="idea-funding-title">
+          <section
+            className="idea-detail-panel idea-funding idea-funding-feature"
+            aria-labelledby="idea-funding-title"
+          >
+            <span className="detail-icon">
+              <Wallet size={22} aria-hidden="true" />
+            </span>
             <h2 id="idea-funding-title">Funding the first pilot</h2>
             {idea.businessModel && (
               <div>
@@ -89,6 +107,6 @@ export default function IdeaDetailPage() {
           </section>
         )}
       </main>
-    </div>
+    </SiteFrame>
   )
 }

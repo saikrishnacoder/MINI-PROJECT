@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowDown,
   ArrowRight,
   Box,
   FileText,
@@ -222,57 +221,57 @@ function TraceArt({ changed }) {
             <Icon size={15} aria-hidden="true" />
             {label}
           </button>
-          {active === index && (
-            <div className="trace-detail" role="status">
-              {details[index]}
-            </div>
-          )}
+          {active === index && <div className="trace-detail">{details[index]}</div>}
         </div>
       ))}
 
-      <button
-        className="trace-network-toggle"
-        type="button"
-        aria-pressed={live}
-        onClick={() => {
-          setActive(null)
-          setLive((value) => !value)
-        }}
-      >
-        <span className="trace-network-action">
+      <p className="visually-hidden" role="status" aria-atomic="true">
+        {active === null ? '' : details[active]}
+      </p>
+
+      <div className="trace-art-controls">
+        <button
+          className="trace-network-action"
+          type="button"
+          aria-pressed={live}
+          onClick={() => {
+            setActive(null)
+            setLive((value) => !value)
+          }}
+        >
           {live ? (
             <RotateCcw size={15} aria-hidden="true" />
           ) : (
             <Waypoints size={15} aria-hidden="true" />
           )}
           {live ? 'Reset to sculpture' : 'Activate live network'}
-        </span>
-      </button>
-
-      {eligible && (
-        <button
-          className="trace-pause"
-          type="button"
-          aria-label={
-            load && !ready
-              ? 'Loading animation'
-              : !ready || paused
-                ? 'Play animation'
-                : 'Pause animation'
-          }
-          aria-busy={load && !ready}
-          onClick={() => {
-            if (!requested) setRequested(true)
-            else if (ready) setPaused((value) => !value)
-          }}
-        >
-          {!ready || paused ? (
-            <Play size={14} fill="currentColor" />
-          ) : (
-            <Pause size={14} fill="currentColor" />
-          )}
         </button>
-      )}
+
+        {eligible && (
+          <button
+            className="trace-pause"
+            type="button"
+            aria-label={
+              load && !ready
+                ? 'Loading animation'
+                : !ready || paused
+                  ? 'Play animation'
+                  : 'Pause animation'
+            }
+            aria-busy={load && !ready}
+            onClick={() => {
+              if (!requested) setRequested(true)
+              else if (ready) setPaused((value) => !value)
+            }}
+          >
+            {!ready || paused ? (
+              <Play size={14} fill="currentColor" />
+            ) : (
+              <Pause size={14} fill="currentColor" />
+            )}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -293,24 +292,17 @@ export default function TraceHero({ changed }) {
         />
         <p className="trace-title-tail hero-enter hero-enter-2">Before you build.</p>
         <p className="trace-lede hero-enter hero-enter-3">
-          Follow one requirement through every component and test it touches. Click the sculpture to
-          turn a waiting change into a live dependency network.
+          Trace a requirement change to the components and tests your team needs to review.
         </p>
         <div className="trace-actions hero-enter hero-enter-4">
-          <MagneticLink to={projectStartPath} className="experience-action trace-action-primary">
-            Start Free <ArrowRight size={18} aria-hidden="true" />
+          <MagneticLink to={demoProjectPath} className="experience-action trace-action-primary">
+            Try the live demo <ArrowRight size={18} aria-hidden="true" />
           </MagneticLink>
-          <a href="#waitlist-preview" className="experience-action trace-action-secondary">
-            Try a change <ArrowDown size={17} aria-hidden="true" />
-          </a>
-          <Link to={demoProjectPath} className="experience-action trace-action-secondary">
-            <Play size={14} aria-hidden="true" fill="currentColor" />
-            Explore demo
+          <Link to={projectStartPath} className="experience-action trace-action-secondary">
+            Start a project
           </Link>
         </div>
-        <p className="trace-footnote hero-enter hero-enter-5">
-          No setup. Explore the waitlist sample project first, then make it yours.
-        </p>
+        <p className="trace-footnote hero-enter hero-enter-5">No account needed for the demo.</p>
       </div>
       <TraceArt changed={changed} />
     </section>

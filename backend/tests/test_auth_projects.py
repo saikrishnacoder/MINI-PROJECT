@@ -113,6 +113,57 @@ def test_register_rejects_duplicate_email(users: dict[str, dict[str, str]]) -> N
     assert response.status_code == 409
 
 
+def test_register_rejects_nul_in_name_and_weak_password() -> None:
+    for suffix, body in (
+        ("name-nul", {"password": "correct horse battery", "full_name": "Ada\0Lovelace"}),
+        ("weak-password", {"password": "aaaaaaaa"}),
+    ):
+        response = client.post(
+            "/api/v1/auth/register",
+            json={"email": f"{suffix}-{datetime.now(UTC).timestamp()}@example.com", **body},
+        )
+        assert response.status_code == 422
+
+
+def test_project_title_is_trimmed_and_blank_titles_are_not_created() -> None:
+    _, headers = register()
+    before = client.get("/api/v1/projects", headers=headers).json()
+
+    blank = client.post("/api/v1/projects", json={"title": " \t\n "}, headers=headers)
+    assert blank.status_code == 422
+    assert client.get("/api/v1/projects", headers=headers).json() == before
+
+    created = client.post("/api/v1/projects", json={"title": "  Trimmed title  "}, headers=headers)
+    assert created.status_code == 201, created.text
+    assert created.json()["title"] == "Trimmed title"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"title": "Project\0 title"},
+        {"description": "Project brief\0 text", "title": "NUL brief"},
+        {
+            "title": "Nested requirement",
+            "initial_requirements": [{"text": "Cannot persist\0 this", "type": "functional"}],
+        },
+    ],
+)
+def test_create_project_rejects_nul_text(users, body) -> None:
+    response = client.post("/api/v1/projects", json=body, headers=_auth(users["alice"]["token"]))
+    assert response.status_code == 422
+
+
+def test_patch_project_rejects_nul_text_without_saving(users, alice_project) -> None:
+    headers = _auth(users["alice"]["token"])
+    path = f"/api/v1/projects/{alice_project['id']}"
+    before = client.get(path, headers=headers).json()
+
+    response = client.patch(path, json={"description": "Invalid\0 text"}, headers=headers)
+    assert response.status_code == 422
+    assert client.get(path, headers=headers).json() == before
+
+
 def test_wrong_password_and_unknown_email_same_message() -> None:
     wrong_password = client.post(
         "/api/v1/auth/login",
@@ -272,6 +323,87 @@ def test_user_b_cannot_list_user_a_project(
     assert response.status_code == 200
     assert [project["id"] for project in response.json()] == []
     assert alice_project["id"] not in [project["id"] for project in response.json()]
+
+
+def test_trial_review_is_saved_and_constraints_import_as_separate_drafts():
+    _, owner = register()
+    source = "A slot may be confirmed only once."
+    scenario = "Attempt a second confirmation and verify that the original booking stays unchanged."
+    design = {
+        "version": 1,
+        "goal": "Manage offers.",
+        "users": ["Staff"],
+        "success_check": None,
+        "workflow": [
+            {
+                "actor": "Staff",
+                "action": "confirm an offer",
+                "source": source,
+                "kind": "booking",
+                "component": "Offers",
+                "record": "Offer",
+                "rule": "Confirm the offer.",
+                "acceptance_check": "Confirm an active offer and see that it is booked.",
+            }
+        ],
+        "review": {
+            "assumptions": [
+                {"statement": "Use a shared queue.", "source": source, "decision": "deferred"}
+            ],
+            "open_questions": [
+                {"question": "Who confirms?", "source": source, "answer": "Clinic staff."}
+            ],
+            "constraints": [{"source": source, "acceptance_check": scenario}],
+        },
+    }
+    created = client.post(
+        "/api/v1/projects", headers=owner, json={"title": "Slots", "trial_design": design}
+    )
+    assert created.status_code == 201, created.text
+    path = f"/api/v1/projects/{created.json()['id']}"
+    saved = client.get(path, headers=owner).json()["trial_design"]["review"]
+    assert saved["assumptions"][0]["decision"] == "deferred"
+    assert saved["open_questions"][0]["answer"] == "Clinic staff."
+    assert client.post(f"{path}/requirements/from-trial", headers=owner).json() == {
+        "created_count": 2
+    }
+    assert client.post(f"{path}/requirements/from-trial", headers=owner).json() == {
+        "created_count": 0
+    }
+    requirements = client.get(f"{path}/requirements", headers=owner).json()
+    constraint = next(item for item in requirements if item["type"] == "constraint")
+    assert constraint["current_version"]["text"] == source
+    assert constraint["current_version"]["acceptance_criterion"] == scenario
+    assert constraint["current_version"]["validation_status"] == "unvalidated"
+    for item in requirements:
+        assert (
+            client.post(
+                f"{path}/requirements/{item['id']}/versions/1/confirm", headers=owner
+            ).status_code
+            == 200
+        )
+    candidate = client.get(f"{path}/baselines/candidate", headers=owner).json()
+    baseline = client.post(
+        f"{path}/baselines", headers=owner, json={"expected_hash": candidate["hash"]}
+    ).json()
+    model = client.get(
+        f"{path}/architecture/revisions/trial-draft",
+        headers=owner,
+        params={"baseline_id": baseline["id"]},
+    ).json()
+    constraint_version = next(
+        item["version_id"]
+        for item in baseline["manifest"]["requirements"]
+        if item["requirement_id"] == constraint["id"]
+    )
+    assert (
+        next(
+            test
+            for test in model["tests"]
+            if test["requirement_version_ids"] == [constraint_version]
+        )["expected_result"]
+        == scenario
+    )
 
 
 def test_project_pages_are_bounded_and_membership_scoped(users, alice_project) -> None:

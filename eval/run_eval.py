@@ -26,8 +26,7 @@ def _parse(diagrams: list[str]) -> list[dict]:
     )
     if process.returncode:
         raise RuntimeError(
-            "Mermaid check failed. Run npm ci --prefix eval and retry.\n"
-            + process.stderr
+            "Mermaid check failed. Run npm ci --prefix eval and retry.\n" + process.stderr
         )
     results = json.loads(process.stdout)
     if len(results) != len(diagrams):
@@ -38,9 +37,7 @@ def _parse(diagrams: list[str]) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument(
-        "--examples", action="store_true", help="Use only the bundled examples."
-    )
+    parser.add_argument("--examples", action="store_true", help="Use only the bundled examples.")
     parser.add_argument(
         "--provider",
         choices=["fake", "gemini", "groq", "configured"],
@@ -68,27 +65,21 @@ def main() -> None:
         cases = [case for case in cases if case[0] in args.case]
     dataset_hash = hashlib.sha256(
         json.dumps(
-            [
-                (name, brief, case.model_dump(mode="json"))
-                for name, brief, case in cases
-            ],
+            [(name, brief, case.model_dump(mode="json")) for name, brief, case in cases],
             sort_keys=True,
         ).encode()
     ).hexdigest()
-    smoke = _parse(
-        ["flowchart LR\n    A[Start] --> B[End]", "flowchart LR\n    A --> |"]
-    )
+    smoke = _parse(["flowchart LR\n    A[Start] --> B[End]", "flowchart LR\n    A --> |"])
     if [item["parsed"] for item in smoke] != [True, False]:
-        raise RuntimeError(
-            "Mermaid parser failed its valid and invalid control checks."
-        )
+        raise RuntimeError("Mermaid parser failed its valid and invalid control checks.")
 
     sys.path.insert(0, str(BACKEND))
     os.chdir(BACKEND)
     results = []
     with isolated_database(args.provider) as (sessions, settings):
-        from app.ai.client import complete, model_name
         from benchmark import run_case
+
+        from app.ai.client import complete, model_name
 
         if settings.llm_provider in {"gemini", "groq"}:
             try:
@@ -97,9 +88,7 @@ def main() -> None:
                     "Set ready to true.",
                 )
             except RuntimeError as exc:
-                parser.exit(
-                    1, f"{settings.llm_provider} connectivity check failed: {exc}\n"
-                )
+                parser.exit(1, f"{settings.llm_provider} connectivity check failed: {exc}\n")
         model = model_name(settings)
         metadata = {
             "briefs": len(cases),
@@ -119,9 +108,7 @@ def main() -> None:
             if position % 5 == 0 or position == len(cases):
                 print(f"Completed {position}/{len(cases)} briefs.", flush=True)
 
-    sources = [
-        source for row in results for source in row["workflow"]["diagrams"].values()
-    ]
+    sources = [source for row in results for source in row["workflow"]["diagrams"].values()]
     parsed = iter(_parse(sources))
     for row in results:
         flow = row["workflow"]

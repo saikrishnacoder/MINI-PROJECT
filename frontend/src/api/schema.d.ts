@@ -3453,6 +3453,7 @@ export interface components {
             success_check: string | null;
             /** Workflow */
             workflow: components["schemas"]["TrialWorkflowStep"][];
+            review?: components["schemas"]["TrialDesignReview"] | null;
         };
         /** ProposedDifference */
         ProposedDifference: {
@@ -4659,12 +4660,61 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** TrialAssumption */
+        TrialAssumption: {
+            /** Statement */
+            statement: string;
+            /** Source */
+            source: string;
+            /** Decision */
+            decision?: ("confirmed" | "deferred") | null;
+        };
+        /** TrialConstraint */
+        TrialConstraint: {
+            /** Source */
+            source: string;
+            /** Acceptance Check */
+            acceptance_check?: string | null;
+        };
         /** TrialDesignRequest */
         TrialDesignRequest: {
             /** Title */
             title: string;
             /** Brief */
             brief: string;
+        };
+        /** TrialDesignReview */
+        TrialDesignReview: {
+            /** Assumptions */
+            assumptions?: components["schemas"]["TrialAssumption"][];
+            /** Open Questions */
+            open_questions?: components["schemas"]["TrialOpenQuestion"][];
+            /** Constraints */
+            constraints?: components["schemas"]["TrialConstraint"][];
+            /**
+             * Unverified Suggestions
+             * @default 0
+             */
+            unverified_suggestions: number;
+            /**
+             * Coverage Truncated
+             * @default false
+             */
+            coverage_truncated: boolean;
+        };
+        /** TrialOpenQuestion */
+        TrialOpenQuestion: {
+            /** Question */
+            question: string;
+            /** Source */
+            source: string;
+            /** Answer */
+            answer?: string | null;
+            /**
+             * Deferred
+             * @default false
+             */
+            deferred: boolean;
         };
         /** TrialWorkflowStep */
         TrialWorkflowStep: {

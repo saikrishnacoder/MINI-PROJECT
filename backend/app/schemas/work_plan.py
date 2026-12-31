@@ -6,9 +6,10 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 
+from app.schemas.requirements import RequirementText as ReviewText
+
 TaskStatus = Literal["todo", "in_progress", "submitted", "changes_requested", "approved"]
 TaskTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
-ReviewText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
 ReviewDecision = Literal["approved", "changes_requested"]
 
 

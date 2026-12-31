@@ -11,6 +11,7 @@
       "root": "frontend",
       "framework": "vite",
       "installCommand": "npm ci",
+      "buildCommand": "node scripts/wait-for-production-checks.mjs && npm run build",
       "outputDirectory": "dist",
       "routes": [
         { "handle": "filesystem" },

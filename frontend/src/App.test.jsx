@@ -298,34 +298,56 @@ describe('App', () => {
     expect(name).toHaveFocus()
   })
 
-  it('rehearses the shorter waitlist hold and opens the affected test without replacing the trace', async () => {
+  it('rehearses the shorter hold and traces affected tests in the optional map', async () => {
     const user = userEvent.setup()
     renderApp(['/demo'])
-    const panel = within(await screen.findByRole('tabpanel', { name: 'Waitlist' }))
-    const approved = panel.getByRole('radio', { name: /30 minutes/ })
-    const proposed = panel.getByRole('radio', { name: /15 minutes/ })
+    const rehearsal = within(
+      await screen.findByRole('region', { name: 'Change the waitlist hold' }),
+    )
+    const approved = rehearsal.getByRole('radio', { name: /30 minutes/ })
+    const proposed = rehearsal.getByRole('radio', { name: /15 minutes/ })
+    const impact = within(screen.getByRole('region', { name: 'Change impact' }))
     expect(approved).toBeChecked()
-    expect(panel.queryByRole('button', { name: 'Release expired offer' })).not.toBeInTheDocument()
+    expect(rehearsal.getByRole('status')).toHaveTextContent('Choose 15 minutes to see the impact.')
+    expect(impact.queryByText('Release expired offer')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tabpanel', { name: 'Waitlist' })).not.toBeInTheDocument()
 
     await user.click(proposed)
     expect(proposed).toBeChecked()
-    expect(panel.getByText('3 components, 2 tests')).toBeVisible()
-    expect(panel.getByText(/customers have 15 minutes to confirm/i)).toBeVisible()
+    await waitFor(() =>
+      expect(rehearsal.getByRole('status')).toHaveTextContent('Review 3 components and 2 tests.'),
+    )
+    const clock = impact.getByRole('slider', { name: 'Time since the offer' })
+    expect(clock).toHaveAttribute('aria-valuetext', expect.stringMatching(/^14:59.*still hold/))
+    await user.click(impact.getByRole('button', { name: '15:00 · At expiry' }))
+    expect(clock).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringMatching(/^15:00.*releases the slot/),
+    )
+    await user.click(impact.getByText('Review release expired offer checks'))
+    expect(impact.getByText('At 14:59')).toBeVisible()
+    expect(impact.getByText('At 15:00')).toBeVisible()
+
+    await user.click(screen.getByText('Explore the dependency map'))
+    const panel = within(await screen.findByRole('tabpanel', { name: 'Waitlist' }))
     const expiry = panel.getByRole('button', { name: 'Release expired offer' })
     await user.click(expiry)
     expect(expiry).toHaveAttribute('aria-expanded', 'true')
-    expect(panel.getByText('At 14:59')).toBeVisible()
     expect(panel.getByText('At 15:00')).toBeVisible()
     expect(panel.getByRole('button', { name: 'Confirm an offered slot' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-
     await user.click(panel.getByRole('button', { name: 'Replay ripple' }))
     expect(expiry).toHaveAttribute('aria-expanded', 'false')
+
     await user.click(approved)
+    expect(impact.queryByRole('slider')).not.toBeInTheDocument()
     expect(panel.getByText(/customers have 30 minutes to confirm/i)).toBeVisible()
     expect(panel.queryByRole('button', { name: 'Release expired offer' })).not.toBeInTheDocument()
+
+    await user.click(impact.getByRole('button', { name: 'Preview the 15-minute change' }))
+    expect(impact.getByRole('button', { name: 'Approve sample change' })).toHaveFocus()
   })
 
   it('keeps the rehearsal visible and collapses the example records on phones', async () => {
@@ -336,10 +358,8 @@ describe('App', () => {
       removeEventListener: vi.fn(),
     }))
     const app = renderApp(['/demo'])
-    expect(await screen.findByRole('button', { name: 'List view' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    await user.click(await screen.findByText('Explore the dependency map'))
+    expect(await screen.findByRole('button', { name: 'List view', pressed: true })).toBeVisible()
     await user.click(screen.getByRole('radio', { name: /15 minutes/ }))
     expect(screen.getByText('Tests to review')).toBeVisible()
 
@@ -363,8 +383,12 @@ describe('App', () => {
     await user.click(screen.getByRole('radio', { name: /15 minutes/ }))
     await user.click(screen.getByRole('link', { name: 'Review and approve the sample change' }))
     expect(await screen.findByRole('radio', { name: /15 minutes/ })).toBeChecked()
-    expect(screen.getByRole('region', { name: 'Cancellation and waitlist manager' })).toBeVisible()
-    expect(screen.getByRole('region', { name: 'Requirements' })).toHaveTextContent('REQ-03 · v1')
+    expect(screen.getByRole('region', { name: 'Change the waitlist hold' })).toBeVisible()
+    await user.click(screen.getByText('Sample requirements and baseline'))
+    const requirements = screen.getByRole('region', { name: 'Requirements' })
+    expect(requirements).toHaveTextContent('REQ-001 · v1')
+    expect(requirements).toHaveTextContent('REQ-002 · v1')
+    expect(requirements).toHaveTextContent('REQ-003 · v1')
     expect(screen.getByRole('region', { name: 'Baseline' })).toHaveTextContent('Sealed')
     const impact = within(screen.getByRole('region', { name: 'Change impact' }))
     expect(impact.getByText(/30 minutes/)).toBeVisible()
@@ -375,24 +399,25 @@ describe('App', () => {
     expect(impact.getByText('Offer store')).toBeVisible()
     expect(impact.getByText('Confirm only once')).toBeVisible()
     await user.click(impact.getByRole('button', { name: 'Send back for review' }))
-    expect(impact.getByRole('status')).toHaveTextContent('BL-01 remains approved')
+    expect(impact.getByRole('heading', { name: 'Sample change returned for review' })).toHaveFocus()
+    expect(impact.getByText(/BL-01 remains approved/)).toBeVisible()
     await user.click(impact.getByRole('button', { name: 'Reset sample decision' }))
     expect(impact.getByRole('button', { name: 'Approve sample change' })).toHaveFocus()
     await user.click(impact.getByRole('button', { name: 'Approve sample change' }))
     expect(impact.getByText(/Sample change approved/)).toHaveFocus()
-    expect(impact.getByRole('status')).toHaveTextContent('BL-02 seals REQ-03 v2')
+    expect(impact.getByText(/BL-02 seals REQ-003 v2/)).toBeVisible()
     expect(impact.getByRole('link', { name: 'Start your project brief' })).toHaveAttribute(
       'href',
       '/start',
     )
 
     await user.click(screen.getByRole('link', { name: 'Try the waitlist workflow' }))
-    await user.click(screen.getByRole('button', { name: 'Clickable workflow' }))
+    await user.click(await screen.findByRole('button', { name: 'Clickable workflow' }))
     await user.type(screen.getByLabelText('Request details'), 'Tuesday afternoon')
     await user.click(screen.getByRole('button', { name: 'Submit request' }))
     expect(screen.getByRole('status')).toHaveTextContent('Request saved')
     await user.click(screen.getByRole('link', { name: 'Write your own brief' }))
-    expect(screen.getByLabelText('Project name')).toHaveValue('Existing project')
+    expect(await screen.findByLabelText('Project name')).toHaveValue('Existing project')
     expect(fetchApi).not.toHaveBeenCalled()
   })
 
@@ -503,6 +528,9 @@ describe('App', () => {
     const brief = 'Members need to reserve recording rooms quickly. Staff must approve requests.'
     const scopeNote = 'A member can confirm an available slot in one minute.'
     const reviewed = `${brief}\n\nSuccess check\n${scopeNote}`
+    const source = 'Staff must approve requests.'
+    const check = 'A request without staff approval remains pending.'
+    const answer = 'Only staff in the recording-room team review these requests.'
     let savedProject
     let attempts = 0
     const fetchApi = vi.fn(async (url, options) => {
@@ -515,6 +543,11 @@ describe('App', () => {
           goal: 'Let members request recording rooms for staff approval.',
           users: ['Members', 'Staff'],
           success_check: 'Staff can decide on a reservation request.',
+          review: {
+            assumptions: [{ statement: 'Use a shared staff queue.', source }],
+            open_questions: [{ question: 'Which staff can approve?', source }],
+            constraints: [{ source, acceptance_check: null }],
+          },
           workflow: [
             {
               actor: 'Members',
@@ -550,6 +583,11 @@ describe('App', () => {
           description: reviewed,
           trial_design: {
             success_check: scopeNote,
+            review: {
+              assumptions: [{ decision: 'deferred' }],
+              open_questions: [{ answer, deferred: false }],
+              constraints: [{ source, acceptance_check: check }],
+            },
             workflow: [
               {
                 actor: 'Members',
@@ -613,6 +651,15 @@ describe('App', () => {
     ).toHaveTextContent('Sign in to save')
     expect(screen.getByText('This design started with Gemini.')).toBeVisible()
     expect(screen.getByText(/clarify what “quickly”/i)).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Scope review' })).toHaveTextContent(
+      'Acceptance check needed',
+    )
+    await user.selectOptions(screen.getByLabelText('Decision for assumption 1'), 'deferred')
+    await user.click(screen.getByLabelText('Defer question 1'))
+    fireEvent.change(screen.getByLabelText(/Answer question 1/), { target: { value: answer } })
+    fireEvent.change(screen.getByLabelText(/Acceptance check for constraint 1/), {
+      target: { value: check },
+    })
     await user.click(screen.getByLabelText(/How will you know it works/))
     await user.paste(scopeNote)
     expect(screen.getByRole('region', { name: 'System overview' })).toHaveTextContent(
@@ -657,6 +704,7 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Confirm password'), 'test-password')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByLabelText(/How will you know it works/)).toHaveValue(scopeNote)
+    expect(screen.getByLabelText(/Acceptance check for constraint 1/)).toHaveValue(check)
     expect(attempts).toBe(0)
     await user.click(screen.getByRole('button', { name: 'Create project and open design' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Please retry.')
@@ -695,14 +743,16 @@ describe('App', () => {
     expect(screen.getByText('Download or delete your data')).toBeVisible()
   })
 
-  it('takes an owner from Overview to a reviewed change summary', async () => {
+  it.each(['owner', 'approver'])('takes %s to the pending change', async (role) => {
     const user = userEvent.setup()
-    saveSession('owner@example.com')
+    saveSession(`${role}@example.com`)
     const root = '/projects/example'
     const project = {
       id: 'example',
       title: 'Workshop booking',
-      role: 'owner',
+      role,
+      status: 'active',
+      workflow_stage: 'Change review',
       next_action: { kind: 'review_change', change_id: 'change-1' },
     }
     const proposal = {
@@ -769,7 +819,11 @@ describe('App', () => {
             baselines.push({ id: change.result_baseline_id, version: 2 })
           return Response.json(baselines)
         }
-        if (path === `${root}/changes/page`) return Response.json({ items: [change] })
+        if (path === `${root}/changes/page`) {
+          return Response.json({
+            items: [{ id: 'newer-draft', number: 2, description: 'Draft scope' }, change],
+          })
+        }
         if (path === `${root}/changes/change-1`) return Response.json(change)
         if (path.endsWith('/impact-runs')) return Response.json([run])
         if (path.endsWith('/apply')) {
@@ -795,10 +849,20 @@ describe('App', () => {
         throw new Error(`Unexpected request to ${url}`)
       }),
     )
-    renderApp([`${root}/overview`])
-    const next = within(await screen.findByRole('region', { name: 'Next action' }))
-    expect(next.getAllByRole('link')).toHaveLength(1)
-    await user.click(next.getByRole('link', { name: 'Review the analyzed change' }))
+    renderApp([role === 'approver' ? root : `${root}/overview`])
+    if (role === 'owner') {
+      const next = within(await screen.findByRole('region', { name: 'Next action' }))
+      expect(next.getAllByRole('link')).toHaveLength(1)
+      await user.click(next.getByRole('link', { name: 'Review the analyzed change' }))
+    } else {
+      expect(
+        await screen.findByRole('heading', { name: 'Change ready for approval' }),
+      ).toBeVisible()
+      expect(screen.getByLabelText('Change request')).toHaveValue(change.id)
+    }
+    const header = within(screen.getByRole('banner', { name: 'Project header' }))
+    expect(header.getByText('Change review')).toBeVisible()
+    expect(header.getByText('Build')).toHaveAttribute('aria-current', 'step')
     await user.click(await screen.findByRole('button', { name: 'Approve analyzed change' }))
     await user.click(screen.getByRole('button', { name: 'Approve proposal' }))
     const summary = within(await screen.findByRole('region', { name: 'Share the change decision' }))
@@ -821,6 +885,44 @@ describe('App', () => {
     } finally {
       clipboard.mockRestore()
     }
+  })
+
+  it('opens the ready baseline when a client enters a project', async () => {
+    saveSession('client@example.com')
+    const root = '/projects/workshop'
+    const project = {
+      id: 'workshop',
+      title: 'Workshop booking',
+      role: 'approver',
+      status: 'active',
+      workflow_stage: 'In review',
+      next_action: { kind: 'seal_scope' },
+    }
+    vi.stubGlobal('fetch', async (url) => {
+      const path = new URL(url, 'http://localhost').pathname.replace('/api/v1', '')
+      if (path === root) return Response.json(project)
+      if (path === `${root}/baselines`) return Response.json([])
+      if (path === `${root}/baselines/candidate`) {
+        return Response.json({
+          next_version: 1,
+          hash: 'candidate-hash',
+          blocking_reasons: [],
+          manifest: { title: project.title, requirements: [], clarifications: [] },
+        })
+      }
+      throw new Error(`Unexpected request to ${url}`)
+    })
+
+    renderApp([root])
+    expect(
+      await screen.findByRole('heading', { name: 'Baseline ready for approval' }),
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Approve and seal B1' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Return with comments' })).toBeEnabled()
+    expect(screen.getByRole('list', { name: 'Project progress' })).toHaveTextContent(
+      'IdeaBriefReviewApproveBuild',
+    )
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Approve')
   })
 
   it.each([
@@ -982,10 +1084,9 @@ describe('App', () => {
     expect(
       screen.queryByRole('heading', { name: 'Software & AI', level: 2 }),
     ).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /official details for BIRAC/i })).toHaveAttribute(
-      'href',
-      'https://birac.nic.in/big.php',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Official details for BIRAC Biotechnology Ignition Grant' }),
+    ).toHaveAttribute('href', 'https://birac.nic.in/big.php')
 
     await user.click(screen.getByRole('link', { name: 'Browse ideas' }))
     expect(await screen.findByLabelText('Project category')).toHaveValue('health')
@@ -1018,8 +1119,10 @@ describe('App', () => {
   })
 
   it('keeps the sample public and requires sign-in for personal maps', async () => {
+    const user = userEvent.setup()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
     renderApp(['/product#homepage-map'])
+    await user.click(await screen.findByText('Explore a sample dependency map'))
     expect(await screen.findByRole('tab', { name: 'Waitlist' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
       'aria-pressed',
@@ -1046,8 +1149,8 @@ describe('App', () => {
       removeEventListener: vi.fn(),
     }))
     renderApp(['/product'])
-    const toggle = await screen.findByRole('button', { name: 'List view' })
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await user.click(await screen.findByText('Explore a sample dependency map'))
+    const toggle = await screen.findByRole('button', { name: 'List view', pressed: true })
     expect(screen.getByRole('list', { name: 'Components and tests' })).toBeVisible()
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
@@ -1086,7 +1189,7 @@ describe('App', () => {
     const map = within(await screen.findByRole('region', { name: 'Architecture map' }))
     await user.click(map.getByRole('button', { name: 'Connect' }))
     await user.click(map.getByRole('button', { name: 'Start from selected' }))
-    await user.selectOptions(map.getByLabelText('Selected component'), 'REQ-02')
+    await user.selectOptions(map.getByLabelText('Selected component'), 'REQ-002')
     const name = map.getByRole('textbox', { name: 'Component name' })
     await user.clear(name)
     await user.type(name, 'Portable search')
@@ -1097,7 +1200,7 @@ describe('App', () => {
     await user.tab()
     await user.click(map.getByRole('button', { name: 'Save to account' }))
     expect(await screen.findByText('Map saved to your account.')).toBeInTheDocument()
-    expect(account.map.layout['REQ-01'].x).toBe(4.25)
+    expect(account.map.layout['REQ-001'].x).toBe(4.25)
     expect(window.sessionStorage.length).toBe(0)
     expect(window.localStorage.getItem('tenor.trial.architecture.v1')).toBeNull()
 

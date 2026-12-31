@@ -16,14 +16,22 @@ from pydantic import (
     model_validator,
 )
 
+from app.schemas.common import InputModel
 from app.schemas.requirements import RequirementCreateRequest
 
 DesignText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
 DesignLabel = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
+DesignSource = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)
+]
+TRIAL_REVIEW_LIMIT = 60
+ProjectTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
 BudgetLimit = Annotated[Decimal, Field(ge=0)]
 
 
-class TrialWorkflowStep(BaseModel):
+class TrialWorkflowStep(InputModel):
     model_config = ConfigDict(extra="forbid")
 
     actor: DesignLabel
@@ -36,7 +44,49 @@ class TrialWorkflowStep(BaseModel):
     acceptance_check: DesignText | None = None
 
 
-class ProjectTrialDesign(BaseModel):
+class TrialAssumption(InputModel):
+    model_config = ConfigDict(extra="forbid")
+
+    statement: DesignText
+    source: DesignSource
+    decision: Literal["confirmed", "deferred"] | None = None
+
+
+class TrialOpenQuestion(InputModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: DesignSource
+    source: DesignSource
+    answer: DesignText | None = None
+    deferred: bool = False
+
+    @model_validator(mode="after")
+    def answer_or_defer(self):
+        if self.answer and self.deferred:
+            raise ValueError("An answered question cannot also be deferred.")
+        return self
+
+
+class TrialConstraint(InputModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source: DesignSource
+    acceptance_check: DesignText | None = None
+
+
+class TrialDesignReview(InputModel):
+    model_config = ConfigDict(extra="forbid")
+
+    assumptions: list[TrialAssumption] = Field(default_factory=list, max_length=TRIAL_REVIEW_LIMIT)
+    open_questions: list[TrialOpenQuestion] = Field(
+        default_factory=list, max_length=TRIAL_REVIEW_LIMIT
+    )
+    constraints: list[TrialConstraint] = Field(default_factory=list, max_length=TRIAL_REVIEW_LIMIT)
+    unverified_suggestions: int = Field(default=0, ge=0)
+    coverage_truncated: bool = False
+
+
+class ProjectTrialDesign(InputModel):
     """Planning snapshot captured from the browser trial at project creation."""
 
     model_config = ConfigDict(extra="forbid")
@@ -46,6 +96,7 @@ class ProjectTrialDesign(BaseModel):
     users: list[DesignLabel] = Field(max_length=7)
     success_check: DesignText | None
     workflow: list[TrialWorkflowStep] = Field(max_length=6)
+    review: TrialDesignReview | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 BRIEF_RULES = json.loads(Path(__file__).with_name("brief.json").read_text(encoding="utf-8"))
@@ -61,7 +112,7 @@ def trial_input_error(error: dict) -> str:
     return "Send a project name and brief as JSON."
 
 
-class TrialDesignRequest(BaseModel):
+class TrialDesignRequest(InputModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     title: str = Field(
@@ -72,10 +123,10 @@ class TrialDesignRequest(BaseModel):
     )
 
 
-class ProjectCreateRequest(BaseModel):
+class ProjectCreateRequest(InputModel):
     """Body of POST /projects."""
 
-    title: str = Field(min_length=1, max_length=200)
+    title: ProjectTitle
     description: str | None = None
     budget_limit: BudgetLimit | None = None
     deadline: date | None = None
@@ -86,10 +137,10 @@ class ProjectCreateRequest(BaseModel):
     )
 
 
-class ProjectPatchRequest(BaseModel):
+class ProjectPatchRequest(InputModel):
     """Body of PATCH /projects/{project_id}: only the fields present change."""
 
-    title: str | None = Field(default=None, min_length=1, max_length=200)
+    title: ProjectTitle | None = None
     description: str | None = None
     budget_limit: BudgetLimit | None = None
     deadline: date | None = None

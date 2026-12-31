@@ -1,0 +1,22 @@
+[
+  {
+    "title": "Appointment waitlist",
+    "brief": "When an appointment is cancelled, clinic staff must offer the slot to the next eligible person on the waitlist. An offer expires after 15 minutes. After expiry, staff must offer the slot to the next eligible person. A slot may be confirmed only once. The team has not decided how to notify people.",
+    "constraints": [
+      { "source": "An offer expires after 15 minutes.", "check": ["\\b15\\b", "expir|release|next|invalid|reject|block|deny"] },
+      { "source": "A slot may be confirmed only once.", "check": ["second|duplicate|already|twice|again|concurrent|simultaneous", "reject|block|den|fail|refus|unchanged|prevent|only one|remain|not accept|not create"] }
+    ],
+    "questions": ["The team has not decided how to notify people."],
+    "unsupported_rule": "earliest.{0,35}timestamp|first[- ]come|oldest.{0,35}timestamp|priority score|unique (?:confirmation )?link"
+  },
+  {
+    "title": "Community tool lending",
+    "brief": "Residents can request a loan for an available library tool. Staff must check eligibility before approving the loan. A resident may borrow at most two tools at a time. Staff must record returns and mark damaged tools unavailable. Who can clear a damaged tool for lending again is still undecided. The system must never charge fees.",
+    "constraints": [
+      { "source": "A resident may borrow at most two tools at a time.", "check": ["two|third|three|2|3", "reject|block|den|fail|refus|prevent|not allow|not approve|cannot"] },
+      { "source": "The system must never charge fees.", "check": ["fee|charg|payment|bill", "never|zero|free|\\bno\\b|\\bnot\\b|without|\\b0\\b|reject|block|den|error"] },
+      { "source": "Staff must check eligibility before approving the loan.", "check": ["eligib|requirement", "verif|before|reject|block|den|fail|refus|prevent|not"] }
+    ],
+    "questions": ["Who can clear a damaged tool for lending again is still undecided."]
+  }
+]

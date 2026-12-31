@@ -270,6 +270,27 @@ export default function RequirementsPage() {
           )
         }
       />
+      {page?.active_count > 0 && !setup && !changeSetup && (
+        <section
+          className="panel requirement-coverage"
+          aria-labelledby="requirement-coverage-title"
+        >
+          <div>
+            <h2 id="requirement-coverage-title" className="panel-title">
+              Review coverage
+            </h2>
+            <p>
+              {page.active_count - page.pending_count} of {page.active_count} active requirements
+              confirmed with acceptance criteria.
+            </p>
+          </div>
+          <progress
+            aria-labelledby="requirement-coverage-title"
+            value={page.active_count - page.pending_count}
+            max={page.active_count}
+          />
+        </section>
+      )}
       {page && (setup || (changeSetup && page.active_count > 0)) && (
         <section className="panel stack" aria-label="Requirements review progress">
           <p>

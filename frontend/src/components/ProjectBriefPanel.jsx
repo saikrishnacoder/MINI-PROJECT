@@ -7,7 +7,6 @@ import { projectBriefLimit } from '../lib/projectStart.js'
 import useFieldErrors from '../hooks/useFieldErrors.js'
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import FormField from './FormField.jsx'
-import StatusLabel from './StatusLabel.jsx'
 
 export default function ProjectBriefPanel({ project }) {
   const [editing, setEditing] = useState(false)
@@ -30,30 +29,9 @@ export default function ProjectBriefPanel({ project }) {
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
     },
   })
-  const stage = project.workflow_stage ?? 'Draft'
-  const steps = ['Idea', 'Brief', 'Review', 'Approve', 'Build']
-  const current = {
-    Draft: 1,
-    'In analysis': 2,
-    'In review': 2,
-    Baselined: 3,
-    'In build': 4,
-    'Change review': 4,
-  }[stage]
-
   return (
     <section className="panel stack" aria-labelledby="founder-brief">
-      <div className="form-actions">
-        <h2 id="founder-brief">Project brief</h2>
-        <StatusLabel>{stage}</StatusLabel>
-      </div>
-      <ol className="workspace-progress" aria-label="Project progress">
-        {steps.map((step, index) => (
-          <li aria-current={current === index ? 'step' : undefined} key={step}>
-            {step}
-          </li>
-        ))}
-      </ol>
+      <h2 id="founder-brief">Project brief</h2>
       {editing ? (
         <form
           ref={formRef}

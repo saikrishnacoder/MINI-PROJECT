@@ -2,7 +2,7 @@ PYTHON ?= $(shell command -v python3.12 || command -v python3)
 VENV := backend/.venv
 PIP := $(VENV)/bin/pip
 PYTEST := $(VENV)/bin/pytest
-RUFF := $(VENV)/bin/ruff
+PYTHON_SOURCES := . ../scripts ../eval
 
 .PHONY: install setup lock api web test eval lint format migrate revision clean
 
@@ -38,16 +38,16 @@ eval:
 	$(VENV)/bin/python eval/run_eval.py
 
 lint:
-	$(RUFF) check backend eval
-	$(RUFF) format --check backend eval
+	cd backend && .venv/bin/ruff check $(PYTHON_SOURCES)
+	cd backend && .venv/bin/ruff format --check $(PYTHON_SOURCES)
 	cd frontend && npm run api:types -- --check
 	cd frontend && npm run typecheck
 	cd frontend && npm run lint
 	cd frontend && npm run format:check
 
 format:
-	$(RUFF) check --fix backend
-	$(RUFF) format backend
+	cd backend && .venv/bin/ruff check --fix $(PYTHON_SOURCES)
+	cd backend && .venv/bin/ruff format $(PYTHON_SOURCES)
 	cd frontend && npm run format
 
 migrate:

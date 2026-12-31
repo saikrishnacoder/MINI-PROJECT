@@ -87,7 +87,7 @@ export default function TrialDesignEditor({ design, onApply, onCancel }) {
       return
     }
     onApply({
-      version: design.version,
+      ...design,
       goal: goal.trim(),
       users: participants,
       success_check: success.trim() || null,

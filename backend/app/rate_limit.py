@@ -10,29 +10,16 @@ from uuid import UUID, uuid4
 
 import httpx
 from fastapi import Request
-from sqlalchemy import Column, Float, String, Table, text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from app.config import Settings
-from app.db import Base, SessionLocal
+from app.db import SessionLocal
 
 logger = logging.getLogger(__name__)
 
 WINDOW = 60
-Table(
-    "trial_quotas",
-    Base.metadata,
-    Column("peer_key", String(64), primary_key=True),
-    Column(
-        "admissions",
-        ARRAY(Float(precision=53)),
-        nullable=False,
-        server_default=text("'{}'::double precision[]"),
-    ),
-    Column("last_admission", Float(precision=53), nullable=False, server_default="0", index=True),
-)
 
 # One atomic command across all API workers. Use Redis time so worker clock
 # skew cannot change the window. Only accepted requests extend the key TTL.

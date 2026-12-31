@@ -6,13 +6,15 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.schemas.common import InputModel
+
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 Detail = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
 NodeKind = Literal["actor", "ui", "service", "module", "datastore", "external_system"]
 DiagramView = Literal["business", "technical"]
 
 
-class TraceArtifact(BaseModel):
+class TraceArtifact(InputModel):
     model_config = ConfigDict(extra="forbid")
 
     id: uuid.UUID
@@ -31,7 +33,7 @@ class ArchitectureNode(TraceArtifact):
     responsibility: Detail
 
 
-class ArchitectureConnection(BaseModel):
+class ArchitectureConnection(InputModel):
     model_config = ConfigDict(extra="forbid")
 
     source_id: uuid.UUID
@@ -44,7 +46,7 @@ class PlannedTest(TraceArtifact):
     expected_result: Detail
 
 
-class ArchitectureModel(BaseModel):
+class ArchitectureModel(InputModel):
     model_config = ConfigDict(extra="forbid")
 
     schema_version: Literal[1] = 1
@@ -73,7 +75,7 @@ class ArchitectureModel(BaseModel):
         return self
 
 
-class SaveArchitectureRevision(BaseModel):
+class SaveArchitectureRevision(InputModel):
     model_config = ConfigDict(extra="forbid")
 
     baseline_id: uuid.UUID

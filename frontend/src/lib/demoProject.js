@@ -5,7 +5,7 @@ export const demoProjectPath = '/demo'
 export const proposedDemoPath = `${demoProjectPath}?hold=${waitlistRehearsal.proposedMinutes}`
 
 const workflow = sampleWorkflows.find(({ slug }) => slug === waitlistRehearsal.workflowSlug)
-const requirementKeys = { join: 'REQ-01', offer: 'REQ-02', hold: 'REQ-03' }
+const requirementKeys = { join: 'REQ-001', offer: 'REQ-002', hold: 'REQ-003' }
 const requirements = workflow.nodes
   .filter(({ kind }) => kind === 'requirement')
   .map((node) => ({ ...node, key: requirementKeys[node.id], version: 1 }))

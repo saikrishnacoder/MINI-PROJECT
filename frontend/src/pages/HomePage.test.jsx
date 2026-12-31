@@ -38,13 +38,17 @@ describe('HomePage', () => {
     )
 
     const preview = within(screen.getByRole('region', { name: 'Change the waitlist hold' }))
+    const map = within(screen.getByRole('region', { name: 'Sample architecture map' }))
     const approved = preview.getByRole('radio', { name: '30 minutes Approved' })
     const proposed = preview.getByRole('radio', { name: '15 minutes Proposed' })
     expect(approved).toBeChecked()
+    expect(map.getByText('Choose 15 minutes to see the impact.')).toBeVisible()
+    expect(map.queryByText('0 components, 0 tests')).not.toBeInTheDocument()
     expect(preview.getByText(/customers have 30 minutes/i)).toBeVisible()
 
     await user.click(proposed)
     expect(proposed).toBeChecked()
+    expect(map.getByText('3 components, 2 tests')).toBeVisible()
     expect(preview.getByText(/customers have 15 minutes/i)).toBeVisible()
     expect(preview.getByText('Booking portal · Waitlist service · Offer store')).toBeVisible()
     expect(preview.getByText('Release expired offer · Confirm only once')).toBeVisible()
@@ -55,6 +59,7 @@ describe('HomePage', () => {
 
     await user.click(approved)
     expect(preview.getByText(/customers have 30 minutes/i)).toBeVisible()
+    expect(map.getByText('Choose 15 minutes to see the impact.')).toBeVisible()
     expect(preview.getByRole('status')).toHaveTextContent('Choose 15 minutes')
   })
 
@@ -80,7 +85,9 @@ describe('HomePage', () => {
       'aria-selected',
       'true',
     )
-    expect(screen.getByRole('heading', { name: 'Neighborhood service requests' })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { level: 4, name: 'Neighborhood service requests' }),
+    ).toBeVisible()
     expect(
       screen.getByRole('img', { name: /neighborhood service requests impact map/i }),
     ).toBeVisible()
@@ -122,5 +129,5 @@ it('reveals the real trace with the keyboard and keeps it in sync without WebGL'
   await user.click(hero.getByRole('button', { name: 'Tests' }))
   expect(hero.getByRole('status')).toHaveTextContent('Release expired offer · Confirm only once')
   expect(hero.queryByRole('button', { name: 'Pause animation' })).toBeNull()
-  expect(hero.getByRole('link', { name: 'Explore demo' })).toHaveAttribute('href', '/demo')
+  expect(hero.getByRole('link', { name: 'Try the live demo' })).toHaveAttribute('href', '/demo')
 })

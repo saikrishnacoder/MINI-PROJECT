@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import { useSessionEmail } from '../hooks/useSession.js'
 import { projectStartPath } from '../lib/projectStart.js'
+import { ThemeContext } from '../lib/themeContext.js'
 import MagneticLink from './MagneticLink.jsx'
 import { TenorBrand } from './TenorBrand.jsx'
 import ThemeSwitcher from './ThemeSwitcher.jsx'
@@ -15,14 +16,32 @@ const links = [
   { href: '/funding', label: 'Funding' },
   { href: '#resources', label: 'Resources' },
 ]
+const siteLinks = [
+  { href: '/product', label: 'Product' },
+  { href: '/demo', label: 'Demo' },
+  { href: '/ideas', label: 'Ideas' },
+  { href: '/funding', label: 'Funding' },
+]
 
-export default function HomeHeader() {
+export default function HomeHeader({
+  interior = false,
+  accountSignedIn = false,
+  headerControl = undefined,
+}) {
   const [open, setOpen] = useState(false)
   const email = useSessionEmail()
+  const { pathname } = useLocation()
+  const theme = useContext(ThemeContext)
   const toggle = useRef(null)
+  const navigation = interior ? siteLinks : links
+  const NavigationLink = interior ? NavLink : Link
+  const account = email || accountSignedIn
+  const accountPath = account ? '/projects' : '/login'
+  const accountLabel = account ? (interior ? 'My projects' : 'Projects') : 'Login'
+  const startLabel = interior ? 'Start a project' : 'Start Free'
   return (
     <header
-      className="home-header"
+      className={headerControl ? 'home-header view-role-header' : 'home-header'}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           setOpen(false)
@@ -36,25 +55,28 @@ export default function HomeHeader() {
       <div className="home-header-inner">
         <TenorBrand className="home-brand" />
         <nav className="home-nav" aria-label="Primary">
-          {links.map((link) => (
-            <Link key={link.href} to={link.href}>
+          {navigation.map((link) => (
+            <NavigationLink key={link.href} to={link.href}>
               {link.label}
-            </Link>
+            </NavigationLink>
           ))}
         </nav>
         <div className="home-header-actions">
-          <ThemeSwitcher className="home-theme" />
-          <Link className="home-login" to={email ? '/projects' : '/login'}>
-            {email ? 'Projects' : 'Login'}
+          {headerControl}
+          {theme && <ThemeSwitcher className="home-theme" />}
+          <Link className="home-login" to={accountPath}>
+            {accountLabel}
           </Link>
-          <MagneticLink to={projectStartPath} className="experience-action home-header-cta">
-            Start Free
-          </MagneticLink>
+          {pathname !== projectStartPath && (
+            <MagneticLink to={projectStartPath} className="experience-action home-header-cta">
+              {startLabel}
+            </MagneticLink>
+          )}
           <button
             className="home-menu-toggle"
             ref={toggle}
             type="button"
-            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-label={open ? 'Close menu' : interior ? 'Menu' : 'Open menu'}
             aria-expanded={open}
             aria-controls={open ? 'home-mobile-menu' : undefined}
             onClick={() => setOpen((value) => !value)}
@@ -65,17 +87,19 @@ export default function HomeHeader() {
       </div>
       {open ? (
         <nav className="home-mobile-menu" id="home-mobile-menu" aria-label="Mobile">
-          {links.map((link) => (
-            <Link key={link.href} to={link.href} onClick={() => setOpen(false)}>
+          {navigation.map((link) => (
+            <NavigationLink key={link.href} to={link.href} onClick={() => setOpen(false)}>
               {link.label}
-            </Link>
+            </NavigationLink>
           ))}
-          <Link to={email ? '/projects' : '/login'} onClick={() => setOpen(false)}>
-            {email ? 'Projects' : 'Login'}
+          <Link to={accountPath} onClick={() => setOpen(false)}>
+            {accountLabel}
           </Link>
-          <Link to={projectStartPath} onClick={() => setOpen(false)}>
-            Start Free
-          </Link>
+          {pathname !== projectStartPath && (
+            <Link to={projectStartPath} onClick={() => setOpen(false)}>
+              {startLabel}
+            </Link>
+          )}
         </nav>
       ) : null}
     </header>

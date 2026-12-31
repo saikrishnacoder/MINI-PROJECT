@@ -210,8 +210,8 @@ def public_links(browser):
     check_api(browser)
     check_homepage(browser.request("/", step="/"))
     sections = {
-        "/demo": "Try a change",
-        "/product": "Tenor",
+        "/demo": "Change a rule. Follow the impact.",
+        "/product": "Keep scope clear as work changes.",
         "/start": "Project name",
         "/start?idea=appointment-waitlist": "Project name",
         "/ideas": "Startup ideas",

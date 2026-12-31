@@ -4,6 +4,7 @@ import re
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
+from heapq import nsmallest
 from unicodedata import normalize
 
 from app.schemas.audit import AuditQuality, Criterion, RuleBreakdown, Severity
@@ -33,6 +34,7 @@ TIME_LIMIT = re.compile(
 OBLIGATION = re.compile(r"\b(shall|must|is required to)\b", re.I)
 PLACEHOLDER = re.compile(r"\b(TBD|TODO|to be decided|to be determined)\b", re.I)
 NEEDS_SOURCE = {"explicit", "derived", "assumption", "recommendation", "imported", "ai"}
+DUPLICATE_PEER_LIMIT = 5
 
 
 @dataclass(frozen=True)
@@ -80,8 +82,12 @@ def _ambiguous_term(wording: str, criterion: str | None) -> re.Match | None:
 
 
 def evaluate_rules(
-    items: list[CurrentRequirement], *, include_findings: bool = True
+    items: list[CurrentRequirement],
+    *,
+    include_findings: bool = True,
+    version_ids: set[uuid.UUID] | None = None,
 ) -> RuleEvaluation:
+    """Evaluate selected versions using the entire active scope for duplicate checks."""
     groups: dict[str, set[str]] = defaultdict(set)
     normalized = {}
     for item in items:
@@ -89,22 +95,39 @@ def evaluate_rules(
         normalized[item.version.id] = wording_key
         groups[wording_key].add(item.requirement.key)
 
+    peer_samples = (
+        {
+            wording: nsmallest(DUPLICATE_PEER_LIMIT + 1, keys)
+            for wording, keys in groups.items()
+            if len(keys) > 1
+        }
+        if include_findings
+        else {}
+    )
     findings: list[RuleFinding] = []
     version_scores = {}
     checked: dict[Criterion, int] = defaultdict(int)
     passed: dict[Criterion, int] = defaultdict(int)
     for item in items:
         version = item.version
+        if version_ids is not None and version.id not in version_ids:
+            continue
         wording = version.text
         ambiguous = _ambiguous_term(wording, version.acceptance_criterion)
         obligation = list(OBLIGATION.finditer(wording))
         placeholder = PLACEHOLDER.search(wording)
-        group = groups[normalized[version.id]]
+        wording_key = normalized[version.id]
+        group = groups[wording_key]
         duplicate_evidence = None
         if len(group) > 1:
             duplicate_evidence = "Identical normalized wording."
             if include_findings:
-                peers = sorted(group - {item.requirement.key})
+                peers = [key for key in peer_samples[wording_key] if key != item.requirement.key][
+                    :DUPLICATE_PEER_LIMIT
+                ]
+                remaining = len(group) - 1 - len(peers)
+                if remaining:
+                    peers.append(f"{remaining} more")
                 duplicate_evidence = f"Identical normalized wording in {', '.join(peers)}."
         checks: list[tuple[Criterion, Severity, str | None, str]] = [
             (
@@ -175,7 +198,7 @@ def evaluate_rules(
     ]
     score = _weighted_score(passed_weight, total_weight) if total_weight else None
     return RuleEvaluation(
-        AuditQuality(requirement_count=len(items), score=score, breakdown=breakdown),
+        AuditQuality(requirement_count=len(version_scores), score=score, breakdown=breakdown),
         findings,
         version_scores,
     )

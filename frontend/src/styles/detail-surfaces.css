@@ -1,0 +1,244 @@
+.detail-dark-panel {
+  border: 1px solid #c2a06662;
+  border-radius: 1rem;
+  background:
+    radial-gradient(ellipse at 100% 0%, #ad793346, transparent 74%),
+    linear-gradient(#f3cd8110 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, #f3cd8110 1px, transparent 1px) 0 0 / 28px 28px,
+    #15110d;
+  color: #fff7e9;
+}
+
+.detail-dark-panel :focus-visible,
+.detail-dark-panel:focus-visible {
+  outline-color: #f4cd7c;
+}
+
+.app-shell .page-header.section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10.5rem, 0.48fr);
+  align-items: stretch;
+  gap: clamp(0.7rem, 2.2vw, 1.45rem);
+}
+
+.section-heading-context {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-block-end: 0.55rem;
+  color: var(--muted);
+  font: 660 0.76rem / 1.2 var(--font-mono);
+}
+
+.section-heading-context svg {
+  color: var(--accent);
+}
+
+.page-header-copy {
+  min-width: 0;
+}
+
+.page-header-copy .page-header-actions {
+  margin-block-start: 0.85rem;
+}
+
+.section-heading-link {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: clamp(0.75rem, 1.8vw, 1.2rem);
+  font:
+    590 clamp(0.98rem, 1.4vw, 1.2rem) / 1.2 'Fraunces Variable',
+    Georgia,
+    serif;
+  text-decoration: none;
+}
+
+.section-heading-link svg {
+  flex: none;
+  color: #f4cd7c;
+}
+
+.section-heading-link:hover {
+  border-color: #e3bd77;
+}
+
+.section-heading-link:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.19em;
+}
+
+.app-shell .section-navigation .nav-link {
+  justify-content: flex-start;
+  gap: 0.48rem;
+}
+
+.section-navigation .nav-link > svg:first-child {
+  flex: none;
+  opacity: 0.78;
+}
+
+.section-navigation .nav-link > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.project-facts-card {
+  overflow: hidden;
+}
+
+.project-facts-card header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.project-facts-card header svg {
+  color: var(--accent);
+}
+
+.project-facts-card .fact:last-child dd {
+  overflow-wrap: anywhere;
+}
+
+.page-state-icon {
+  display: inline-grid;
+  width: 2.45rem;
+  height: 2.45rem;
+  place-items: center;
+  margin-block-end: 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface-muted);
+  color: var(--accent);
+}
+
+.page-state-icon[data-error='true'] {
+  color: var(--danger);
+}
+
+.page-state h2 {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-weight: 570;
+  letter-spacing: -0.022em;
+}
+
+.account-jump-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.55rem;
+}
+
+.account-jump-links a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.78rem;
+  border: 1px solid var(--border);
+  border-radius: 0.68rem;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 680;
+}
+
+.account-jump-links a:hover {
+  border-color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.account-jump-links svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.account-page h2[id] {
+  scroll-margin-top: 5rem;
+}
+
+@media (max-width: 600px) {
+  .app-shell .page-header.section-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section-heading-link {
+    align-items: center;
+  }
+}
+
+.app-shell .table-wrap {
+  border-radius: 0.85rem;
+  background: var(--surface);
+}
+
+.app-shell .data-table thead th {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-muted));
+}
+
+.app-shell .data-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--surface-muted) 48%, var(--surface));
+}
+
+.app-shell .data-table tbody tr:focus-within,
+.app-shell .data-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.app-shell .metric-card {
+  border-radius: 0.9rem;
+}
+
+.app-shell .metric-value {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+
+.requirement-coverage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.5fr);
+  align-items: center;
+  gap: 0.85rem 1.35rem;
+}
+
+.requirement-coverage p {
+  margin-top: 0.35rem;
+  color: var(--muted);
+}
+
+.requirement-coverage progress {
+  width: 100%;
+  height: 0.68rem;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .requirement-coverage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .section-heading-link svg,
+  .account-jump-links svg,
+  .ideas-funding-link svg {
+    transition: transform 160ms ease;
+  }
+
+  .section-heading-link:is(:hover, :focus-visible) svg {
+    transform: translate(0.14rem, -0.14rem);
+  }
+
+  :is(.account-jump-links a, .ideas-funding-link):is(:hover, :focus-visible) svg {
+    transform: translateX(0.2rem);
+  }
+}

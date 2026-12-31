@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise a Tenor logical backup in a fresh PostgreSQL instance. See docs/recovery.md."""
+"""Exercise a Tenor logical backup in a fresh PostgreSQL instance. See docs/database.md."""
 
 import argparse
 import os
@@ -15,7 +15,7 @@ import backup_verify
 import psycopg
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from backup_bundle import DUMP, MANIFEST, seal, unseal
+from backup_bundle import DUMP, MANIFEST, seal, unseal, validate_recipient
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict
 from sqlalchemy import create_engine, select, text
@@ -136,7 +136,7 @@ def head():
     return ScriptDirectory.from_config(config).get_current_head()
 
 
-def inventory(connection):
+def snapshot_tables(connection):
     version = connection.execute("SELECT version_num FROM tenor.alembic_version").fetchall()
     require(version == [(head(),)], "Migration revision differs from this checkout")
     tables = connection.execute(
@@ -144,17 +144,37 @@ def inventory(connection):
     ).fetchall()
     from app.models import Base
 
-    expected = set(Base.metadata.tables) | {"trial_quotas", "alembic_version"}
+    expected = set(Base.metadata.tables) | {"alembic_version"}
     require(
         {row[0] for row in tables} == expected,
         "Unexpected or missing application tables",
     )
+    return [row[0] for row in tables]
+
+
+def inventory(connection):
     return {
         table: connection.execute(
             sql.SQL("SELECT count(*) FROM tenor.{}").format(sql.Identifier(table))
         ).fetchone()[0]
-        for (table,) in tables
+        for table in snapshot_tables(connection)
     }
+
+
+def preflight(source):
+    """Verify the backup connection without exporting application rows."""
+    with psycopg.connect(**source, connect_timeout=10) as connection:
+        connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        connection.execute("SET LOCAL row_security=off")
+        connection.execute("SET LOCAL statement_timeout='10s'")
+        tables = snapshot_tables(connection)
+        for table in tables:
+            # PostgreSQL still checks privileges and row-level security with LIMIT 0.
+            connection.execute(
+                sql.SQL("SELECT 1 FROM tenor.{} LIMIT 0").format(sql.Identifier(table))
+            )
+        connection.execute("SELECT pg_export_snapshot()")
+    print(f"Backup preflight passed for {len(tables)} tables at {head()}.")
 
 
 def capture(source, directory):
@@ -182,7 +202,10 @@ def capture(source, directory):
                 "--lock-wait-timeout=10s",
                 "--snapshot=" + snapshot,
                 *("--exclude-table-data=tenor." + t for t in TRANSIENT),
-                env={**pg_env(source), "PGOPTIONS": "-c default_transaction_read_only=on"},
+                env={
+                    **pg_env(source),
+                    "PGOPTIONS": "-c default_transaction_read_only=on",
+                },
                 stdout=stream,
                 timeout=600,
             )
@@ -424,6 +447,7 @@ def drill(root):
     print("Starting a synthetic migration and backup drill.")
     with sandbox() as source:
         seed(source)
+        preflight(source)
         capture(source, root / "snapshot")
     key = root / "drill.agekey"
     run("age-keygen", "-o", key, env=clean_env())
@@ -440,6 +464,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("drill", help="Rehearse with synthetic data and a disposable key")
+    commands.add_parser("preflight", help="Check backup settings without exporting rows")
     export = commands.add_parser("capture", help="Capture and rehearse TENOR_BACKUP_DATABASE_URL")
     export.add_argument("archive", type=Path)
     verify = commands.add_parser("restore", help="Test a trusted archive in a new private cluster")
@@ -462,20 +487,29 @@ def main(argv=None):
     sys.path.insert(0, str(BACKEND))
     os.umask(0o077)
     try:
+        if args.command in {"preflight", "capture"}:
+            recipient = os.environ.get("TENOR_BACKUP_RECIPIENT", "")
+            try:
+                validate_recipient(recipient)
+                run("age", "-r", recipient, env=clean_env())
+            except (Failure, ValueError) as exc:
+                raise Failure("Configure a valid public age recipient") from exc
+            source = production_source()
+        if args.command == "preflight":
+            preflight(source)
+            return 0
         with tempfile.TemporaryDirectory(prefix="tenor-copy-") as tmp:
             root = Path(tmp)
             directory = root / "snapshot"
             if args.command == "drill":
                 drill(root)
             elif args.command == "capture":
-                recipient = os.environ.get("TENOR_BACKUP_RECIPIENT", "")
-                require(recipient.startswith("age1"), "Missing public age recipient")
                 require(
                     not args.archive.exists() and args.archive.suffix == ".age",
                     "Select a new .age destination",
                 )
                 print("Capturing a read-only snapshot of the private application schema.")
-                capture(production_source(), directory)
+                capture(source, directory)
                 restore(directory, 24)
                 seal(directory, args.archive, recipient, env=clean_env())
                 print("Backup encrypted for the configured recovery key.")
@@ -489,7 +523,7 @@ def main(argv=None):
     except Exception as exc:
         # PostgreSQL exceptions can contain passwords, project text and other user data.
         print(
-            f"Recovery check failed ({type(exc).__name__}). See docs/recovery.md.",
+            f"Recovery check failed ({type(exc).__name__}). See docs/database.md.",
             file=sys.stderr,
         )
         return 1

@@ -52,7 +52,9 @@ describe('ArchitectureCanvas', () => {
     )
 
     const impact = screen.getByLabelText('Impact preview')
-    expect(impact).toHaveTextContent('2 downstream components and 1 planned test')
+    expect(within(impact).getByRole('status')).toHaveTextContent(
+      '2 downstream components and 1 planned test',
+    )
     expect(within(impact).getByText('Booking portal')).toBeInTheDocument()
     expect(within(impact).getByText('Expiry job')).toBeInTheDocument()
     expect(within(impact).getByText('Waitlist expiry')).toBeInTheDocument()
@@ -79,7 +81,16 @@ describe('ArchitectureCanvas', () => {
     expect(screen.getByText('100%')).toBeInTheDocument()
 
     const node = screen.getByRole('button', { name: 'Waitlist service' })
-    const viewport = screen.getByLabelText('Interactive dependency canvas').parentElement
+    const viewport = screen.getByRole('region', { name: 'Architecture canvas viewport' })
+    const layer = viewport.querySelector('svg > g')
+    const position = layer.getAttribute('transform')
+    fireEvent.keyDown(viewport, { key: 'ArrowRight' })
+    expect(layer).not.toHaveAttribute('transform', position)
+    fireEvent.keyDown(node, { key: 'ArrowRight' })
+    expect(onMove).toHaveBeenLastCalledWith(
+      'n1',
+      expect.objectContaining({ x: expect.any(Number) }),
+    )
     fireEvent.pointerDown(node, { button: 0, pointerId: 1, clientX: 10, clientY: 10 })
     fireEvent.pointerMove(viewport, { pointerId: 1, clientX: 32, clientY: 10 })
     fireEvent.pointerUp(viewport)

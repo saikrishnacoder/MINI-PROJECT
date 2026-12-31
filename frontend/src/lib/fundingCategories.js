@@ -39,6 +39,9 @@ export function fundingCategoryFor(category) {
   return fundingCategories.find(({ id }) => id === categoryIds.get(category))
 }
 
-export function fundingPath(categoryId) {
-  return categoryId ? `/funding?category=${categoryId}` : '/funding'
+export function fundingPath(categoryId = '', typeId = '') {
+  const params = new URLSearchParams()
+  if (categoryId) params.set('category', categoryId)
+  if (typeId) params.set('type', typeId)
+  return params.size ? '/funding?' + params.toString() : '/funding'
 }

@@ -28,6 +28,28 @@ export const designSchema = z.object({
   goal: text,
   users: z.array(text).min(1),
   success_check: text,
+  review: z
+    .object({
+      assumptions: z.array(
+        z.object({
+          statement: text,
+          source: text,
+          decision: z.enum(['confirmed', 'deferred']).nullish(),
+        }),
+      ),
+      open_questions: z.array(
+        z.object({
+          question: text,
+          source: text,
+          answer: text.nullish(),
+          deferred: z.boolean().optional(),
+        }),
+      ),
+      constraints: z.array(z.object({ source: text, acceptance_check: text.nullish() })),
+      unverified_suggestions: z.number().int().nonnegative().optional(),
+      coverage_truncated: z.boolean().optional(),
+    })
+    .nullish(),
   workflow: z
     .array(
       z.object({

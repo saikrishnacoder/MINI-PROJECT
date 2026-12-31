@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, Check, Circle, GitCompareArrows, ListChecks } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, Circle, GitCompareArrows, ListChecks } from 'lucide-react'
 
 import { demoProject } from '../lib/demoProject.js'
 import { waitlistRehearsal } from '../lib/sampleWorkflows.js'
@@ -7,53 +7,11 @@ import SampleMapExplorer from './SampleMapExplorer.jsx'
 import WaitlistImpactPreview from './WaitlistImpactPreview.jsx'
 import AnimatedHeadline from './AnimatedHeadline.jsx'
 import Reveal from './Reveal.jsx'
+import HoldTimeline from './HoldTimeline.jsx'
 
 const { workflow, changedRequirement: requirement, components, tests } = demoProject
 
 const { approvedMinutes, proposedMinutes } = waitlistRehearsal
-const cutoff = proposedMinutes * 60
-
-function asTime(seconds) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
-
-function HoldTimeline() {
-  const [elapsed, setElapsed] = useState(cutoff - 1)
-  const expired = elapsed >= cutoff
-  const outcome = expired
-    ? `The proposed rule releases the slot. The approved rule holds it until ${approvedMinutes}:00.`
-    : 'Both rules still hold the slot. The customer can confirm.'
-  return (
-    <div className="hold-timeline">
-      <label htmlFor="hold-time">
-        Time since the offer
-        <strong aria-hidden="true">{asTime(elapsed)}</strong>
-      </label>
-      <input
-        id="hold-time"
-        type="range"
-        min={cutoff - 10}
-        max={cutoff + 10}
-        value={elapsed}
-        aria-valuetext={`${asTime(elapsed)} — ${outcome}`}
-        onChange={(event) => setElapsed(event.currentTarget.valueAsNumber)}
-      />
-      <div className="hold-jumps">
-        {[cutoff - 1, cutoff].map((time) => (
-          <button
-            type="button"
-            key={time}
-            aria-pressed={time === elapsed}
-            onClick={() => setElapsed(time)}
-          >
-            {asTime(time)} · {time === cutoff ? 'At expiry' : 'Just before'}
-          </button>
-        ))}
-      </div>
-      <p aria-live="polite">{outcome}</p>
-    </div>
-  )
-}
 
 function BaselineDiffCard({ shortened, setShortened }) {
   const view = shortened ? 'proposed' : 'approved'
@@ -234,18 +192,20 @@ export default function HomeBento({ shortened, setShortened }) {
       <div className="home-section-head">
         <div className="home-kicker">
           <span />
-          Interactive product walkthrough
+          Interactive walkthrough
         </div>
         <AnimatedHeadline
           as="h2"
           id="walkthrough-title"
-          text="Try the product before you sign up."
+          text="Try a scope change."
           className="home-section-title"
         />
         <p className="home-section-lede">
-          Every card below is a working slice of the waitlist sample project — the same workflow
-          graph, impact trace, and test coverage you will use inside Tenor.
+          Shorten the appointment hold to see which components and tests need review.
         </p>
+        <a href="#waitlist-preview" className="experience-action trace-action-secondary">
+          Try a change <ArrowDown size={17} aria-hidden="true" />
+        </a>
       </div>
 
       <div className="bento-grid">
@@ -274,6 +234,7 @@ export default function HomeBento({ shortened, setShortened }) {
           <SampleMapExplorer
             rehearsal={{ shortened, onChange: setShortened }}
             showRehearsalControls={false}
+            headingLevel={4}
           />
         </Reveal>
 
