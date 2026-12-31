@@ -8,7 +8,7 @@ import {
   ListChecks,
   ShieldCheck,
 } from 'lucide-react'
-import { viewRoles } from '../hooks/useViewRole.js'
+import { viewRoles } from '../lib/viewRoles.js'
 
 const roleIcons = {
   overview: LayoutGrid,

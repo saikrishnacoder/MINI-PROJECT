@@ -187,10 +187,10 @@ class HomeHero(HTMLParser):
     def handle_starttag(self, tag, attrs):
         fields = dict(attrs)
         if tag == "section" and (
-            self.section_depth or "trace-hero" in (fields.get("class") or "").split()
+            self.section_depth or "role-landing" in (fields.get("class") or "").split()
         ):
             self.section_depth += 1
-        if self.section_depth and tag == "h1" and fields.get("id") == "experience-title":
+        if self.section_depth and tag == "h1" and fields.get("id") == "role-title":
             self.has_heading = True
 
     def handle_endtag(self, tag):
@@ -210,6 +210,7 @@ def public_links(browser):
     check_api(browser)
     check_homepage(browser.request("/", step="/"))
     sections = {
+        "/welcome": "Know what changes",
         "/demo": "Change a rule. Follow the impact.",
         "/product": "Keep scope clear as work changes.",
         "/start": "Project name",

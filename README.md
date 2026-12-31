@@ -162,8 +162,9 @@ npm.cmd run dev
 
 ### First project
 
-Open [Tenor locally](http://localhost:5173/) to watch a change-impact trace and try
-a sample project. The guest demo at `/demo` opens with approved requirements, a
+Open [Tenor locally](http://localhost:5173/) and choose a role to try the sample
+project from that perspective. Use **View as** to switch roles during the demo.
+The full walkthrough at `/demo` opens with approved requirements, a
 sealed baseline, and an impact report for shortening a waitlist offer.
 Open [the brief form](http://localhost:5173/start) and choose **Write requirements manually**
 for the [key-free walkthrough](#project-walkthrough). Private projects use the `/api`

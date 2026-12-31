@@ -12,13 +12,21 @@ import {
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import HoldTimeline from '../components/HoldTimeline.jsx'
+import {
+  AnalystView,
+  ApproverView,
+  DeveloperView,
+  FounderView,
+} from '../components/DemoRoleViews.jsx'
 import SampleMapExplorer from '../components/SampleMapExplorer.jsx'
 import SiteFrame from '../components/SiteFrame.jsx'
 import StatusLabel from '../components/StatusLabel.jsx'
 import ViewRoleSwitcher from '../components/ViewRoleSwitcher.jsx'
 import WaitlistHoldOptions from '../components/WaitlistHoldOptions.jsx'
 import useViewRole from '../hooks/useViewRole.js'
-import { demoProject } from '../lib/demoProject.js'
+import { roleDemoPath, viewRoles } from '../lib/viewRoles.js'
+import { emptyDemoContext, readDemoContext, saveDemoContext } from '../lib/demoContext.js'
+import { demoProject, demoProjectPath } from '../lib/demoProject.js'
 import { beginPilot, trackPilotStep } from '../lib/pilotAnalytics.js'
 import { projectStartPath, sampleProjectPath } from '../lib/projectStart.js'
 import { waitlistRehearsal } from '../lib/sampleWorkflows.js'
@@ -286,12 +294,12 @@ function SampleReference({ hash }) {
   )
 }
 
-export default function DemoProjectPage() {
-  const { hash } = useLocation()
+export default function DemoProjectPage({ demoRole = undefined }) {
+  const { hash, search } = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [ready, setReady] = useState(false)
-  const [sampleDecision, setDecision] = useState(null)
+  const [context, setContext] = useState(emptyDemoContext)
   const [explorerOpened, setExplorerOpened] = useState(false)
   const [holdStatus, setHoldStatus] = useState(approvedHoldStatus)
   const { role, selectRole } = useViewRole()
@@ -299,12 +307,23 @@ export default function DemoProjectPage() {
   const prioritizeDecision = role === 'founder' || role === 'approver'
   const showFindings = role === 'analyst'
   const expandTrace = role === 'developer'
-  const shortened = ready && params.get('hold') === proposedHold
-  const decision = shortened ? sampleDecision : null
+  const shortened =
+    ready && (params.has('hold') ? params.get('hold') === proposedHold : Boolean(context.decision))
+  const sampleDecision = shortened ? context.decision : null
+  const decision = sampleDecision?.status
   const pilotRun = params.get('pilot')
   const currentStep = decision ? 'decision' : shortened ? 'impact' : 'waitlist-rehearsal'
 
-  useEffect(() => setReady(true), [])
+  useEffect(() => {
+    setContext(readDemoContext())
+    setReady(true)
+  }, [])
+  useEffect(() => {
+    if (ready) saveDemoContext(context)
+  }, [context, ready])
+  useEffect(() => {
+    if (demoRole) selectRole(demoRole)
+  }, [demoRole, selectRole])
   useEffect(() => beginPilot(pilotRun), [pilotRun])
   useEffect(() => {
     // Announce after the review panels update so assistive technology can distinguish the status.
@@ -318,18 +337,87 @@ export default function DemoProjectPage() {
   function changeHold(next) {
     if (next === shortened) return
     if (next) trackPilotStep('pilot_demo_toggled')
-    setDecision(null)
+    setContext((current) => ({ ...current, decision: null }))
     const updated = new URLSearchParams(params)
     if (next) updated.set('hold', proposedHold)
     else updated.delete('hold')
     navigate({ search: updated.toString(), hash }, { replace: true, preventScrollReset: true })
   }
 
+  function recordDecision(status, comment = '') {
+    if (status && !shortened) changeHold(true)
+    setContext((current) => ({
+      ...current,
+      decision: status ? { status, comment } : null,
+      comment: status ? '' : current.comment,
+    }))
+  }
+
+  function switchView(next) {
+    selectRole(next)
+    navigate({ pathname: roleDemoPath(next), search })
+  }
+
+  const switcher = <ViewRoleSwitcher role={demoRole ?? role} onChange={switchView} />
+
+  if (demoRole) {
+    return (
+      <SiteFrame headerControl={switcher}>
+        <main
+          id="main-content"
+          className="role-workspace role-wrap"
+          data-role={demoRole}
+          tabIndex={-1}
+        >
+          <p className="role-project-label">
+            {viewRoles[demoRole].title} <span>/</span> Waitlist project
+          </p>
+          <h1>{viewRoles[demoRole].heading}</h1>
+          {demoRole === 'founder' && (
+            <FounderView decision={sampleDecision} onReview={() => switchView('approver')} />
+          )}
+          {demoRole === 'analyst' && (
+            <AnalystView
+              decision={sampleDecision}
+              filters={context.analyst}
+              onFilterChange={(key, value) =>
+                setContext((current) => ({
+                  ...current,
+                  analyst: { ...current.analyst, [key]: value },
+                }))
+              }
+            />
+          )}
+          {demoRole === 'developer' && (
+            <DeveloperView
+              decision={sampleDecision}
+              mine={context.developer.mine}
+              onMineChange={(mine) =>
+                setContext((current) => ({ ...current, developer: { mine } }))
+              }
+            />
+          )}
+          {demoRole === 'approver' && (
+            <ApproverView
+              decision={sampleDecision}
+              comment={context.comment}
+              onCommentChange={(comment) => setContext((current) => ({ ...current, comment }))}
+              onDecision={recordDecision}
+            />
+          )}
+          <Link
+            className="role-skip"
+            to={{ pathname: demoProjectPath, search: ready ? search : '' }}
+          >
+            Explore the full walkthrough <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </main>
+      </SiteFrame>
+    )
+  }
+
   return (
-    <SiteFrame
-      className="product-experience demo-experience"
-      headerControl={<ViewRoleSwitcher role={role} onChange={selectRole} />}
-    >
+    <SiteFrame className="product-experience demo-experience" headerControl={switcher}>
       <main className="demo-project studio-wrap demo-project-main" id="main-content" tabIndex={-1}>
         <div className="demo-hero">
           <header className="demo-project-intro">
@@ -486,7 +574,7 @@ export default function DemoProjectPage() {
             shortened={shortened}
             onPreview={() => changeHold(true)}
             decision={decision}
-            onDecision={setDecision}
+            onDecision={recordDecision}
             emphasized={prioritizeDecision}
           />
         </section>

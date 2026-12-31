@@ -4,10 +4,10 @@ import { projectRoutePattern } from '../lib/projectSections.js'
 
 export default function PageTransition({ children }) {
   const location = useLocation()
-  // Keep project navigation, the session guard and the project query mounted between sections.
+  // Keep project state between sections and the in-memory sample between demo roles.
   const transitionKey = projectRoutePattern.test(location.pathname)
     ? location.pathname.split('/').slice(0, 3).join('/')
-    : location.pathname
+    : location.pathname.replace(/^\/demo\/[^/]*\/?$/, '/demo')
   const firstRender = useRef(true)
 
   useEffect(() => {

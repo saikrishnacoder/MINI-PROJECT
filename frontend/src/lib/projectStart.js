@@ -43,6 +43,19 @@ export function homeRedirect({ hash, search, state }) {
   const params = new URLSearchParams(search)
   if (hash === '#homepage-map' || params.get('map') === 'save') return '/product'
   if (params.has('idea') || state?.idea) return projectStartPath
+  if (
+    [
+      '#walkthrough',
+      '#story',
+      '#use-cases',
+      '#resources',
+      '#compare',
+      '#faq',
+      '#waitlist-preview',
+      '#hold-time',
+    ].includes(hash)
+  )
+    return '/welcome'
   return null
 }
 

@@ -169,13 +169,50 @@ describe('App', () => {
     expect(accept).toHaveBeenCalledWith({ code })
   })
 
-  it('returns from a shared prototype to the redesigned homepage', async () => {
+  it('returns from a shared prototype to the role picker', async () => {
     const user = userEvent.setup()
     renderApp(['/shared-prototype'])
     const home = await screen.findByRole('link', { name: 'Tenor home' })
     expect(home).toHaveAttribute('href', '/')
     await user.click(home)
-    expect(await screen.findByRole('heading', { name: 'Know what changes.' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Choose your role.' })).toBeVisible()
+  })
+
+  it.each([
+    ['Founder', 'founder', 'Project summary', 'What needs a decision'],
+    ['Requirements Analyst', 'analyst', 'Requirements review', 'Find requirements'],
+    ['IT / Developer', 'developer', 'Engineering workspace', 'Work items'],
+    ['Client / Approver', 'approver', 'Change approval', 'Compare the change'],
+  ])('opens the %s workspace from startup and on refresh', async (label, id, heading, section) => {
+    localStorage.setItem('tenor.view-role.v1', 'developer')
+    const user = userEvent.setup()
+    const app = renderApp(['/'])
+    expect(screen.getByRole('heading', { name: 'Choose your role.' })).toBeVisible()
+    const card = screen.getByRole('link', { name: new RegExp(`^${label} `) })
+    expect(card).toHaveAttribute('href', `/demo/${id}`)
+    await user.click(card)
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeVisible()
+    expect(screen.getByRole('heading', { name: section })).toBeVisible()
+    expect(localStorage.getItem('tenor.view-role.v1')).toBe(id)
+    app.unmount()
+    renderApp([`/demo/${id}`])
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeVisible()
+  })
+
+  it('carries the sample decision between role views and the full walkthrough', async () => {
+    const user = userEvent.setup()
+    renderApp(['/demo/founder'])
+    await user.click(await screen.findByRole('button', { name: 'Review the change' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Comments for the team' }),
+      'Ready for pilot',
+    )
+    await user.click(screen.getByRole('button', { name: 'Approve', exact: true }))
+    await user.click(screen.getByRole('button', { name: 'View as Approver' }))
+    await user.click(screen.getByRole('option', { name: /^Founder/ }))
+    expect(await screen.findByText('Ready for pilot')).toBeVisible()
+    await user.click(screen.getByRole('link', { name: 'Explore the full walkthrough' }))
+    expect(await screen.findByRole('heading', { name: 'Sample change approved' })).toBeVisible()
   })
 
   it('shows the sign-in page at /login', async () => {
@@ -378,7 +415,7 @@ describe('App', () => {
     const fetchApi = vi.fn()
     stubDesignFetch(fetchApi)
     saveProjectDraft({ title: 'Existing project', brief: 'A brief already in progress.' })
-    renderApp(['/'])
+    renderApp(['/welcome'])
 
     await user.click(screen.getByRole('radio', { name: /15 minutes/ }))
     await user.click(screen.getByRole('link', { name: 'Review and approve the sample change' }))

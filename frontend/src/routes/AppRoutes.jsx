@@ -6,13 +6,14 @@ import { getSessionNotice } from '../api/client.js'
 import useProject from '../hooks/useProject.js'
 
 import { sessionQuery, useSessionEmail } from '../hooks/useSession.js'
+import { demoRoles, roleDemoPath } from '../lib/viewRoles.js'
 import ErrorScreen from '../components/ErrorScreen.jsx'
 import PageTransition from '../components/PageTransition.jsx'
-import { demoProjectPath } from '../lib/demoProject.js'
 import { clientApproval } from '../lib/nextAction.js'
 import { PROJECT_SECTIONS, projectRoutePattern } from '../lib/projectSections.js'
 import { homeRedirect, projectStartPath } from '../lib/projectStart.js'
 import HomePage from '../pages/HomePage.jsx'
+import DemoEntryPage from '../pages/DemoEntryPage.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 
 const LoginPage = lazy(() => import('../pages/LoginPage.jsx'))
@@ -130,7 +131,7 @@ function HomeEntry() {
       />
     )
   }
-  return <HomePage />
+  return <DemoEntryPage />
 }
 
 function ProjectRedirect({ legacy = false }) {
@@ -165,15 +166,19 @@ export default function AppRoutes() {
     <PageTransition>
       <Routes>
         <Route caseSensitive path="/" element={<HomeEntry />} />
-        <Route
-          caseSensitive
-          path={demoProjectPath}
-          element={
-            <Suspense fallback={<PendingPage label="Loading the sample…" />}>
-              <DemoProjectPage />
-            </Suspense>
-          }
-        />
+        <Route caseSensitive path="/welcome" element={<HomePage />} />
+        {['overview', ...demoRoles].map((id) => (
+          <Route
+            key={id}
+            caseSensitive
+            path={roleDemoPath(id)}
+            element={
+              <Suspense fallback={<PendingPage label="Loading the sample…" />}>
+                <DemoProjectPage demoRole={id === 'overview' ? undefined : id} />
+              </Suspense>
+            }
+          />
+        ))}
         <Route
           caseSensitive
           path="/product"

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { viewRoles } from '../lib/viewRoles.js'
 
 const storageKey = 'tenor.view-role.v1'
 const defaultRole = 'overview'
@@ -7,14 +8,6 @@ let unsavedRole
 
 // The prerender has no saved preference. Enable the control once React can read it.
 const getServerRole = () => null
-
-export const viewRoles = {
-  overview: { name: 'Overview', description: 'See the full workflow.' },
-  founder: { name: 'Founder', description: "I'm shaping the idea and need clarity on decisions." },
-  analyst: { name: 'Analyst', description: 'I need to refine requirements and spot ambiguity.' },
-  developer: { name: 'Developer', description: 'I want to see what code and tests are affected.' },
-  approver: { name: 'Approver', description: 'I just need to review and sign off on changes.' },
-}
 
 function getRole() {
   if (unsavedRole) return unsavedRole

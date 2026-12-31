@@ -17,9 +17,10 @@
         { "handle": "filesystem" },
         { "src": "^/$", "dest": "/index.html" },
         {
-          "src": "^/(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/?$",
+          "src": "^/(demo|welcome|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/?$",
           "dest": "/$1/index.html"
         },
+        { "src": "^/demo/(founder|analyst|developer|approver)/?$", "dest": "/demo/$1/index.html" },
         { "src": "^/ideas/([^/]+)/?$", "dest": "/ideas/$1/index.html", "check": true },
         {
           "src": "^/projects/[A-Za-z0-9-]+(/(overview|insights|team|intake|requirements|clarifications|audit|ideas|baselines|architecture|prototype|work-plan|trace-links|tests|releases|changes|impact|estimates|settings|ai-suggestions))?/?$",
@@ -40,22 +41,22 @@
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true },
     {
-      "source": "/ideas/:slug/index.html",
-      "destination": "/ideas/:slug",
+      "source": "/:area(ideas|demo)/:slug/index.html",
+      "destination": "/:area/:slug",
       "permanent": true
     },
     {
-      "source": "/:page(demo|product|ideas|funding|privacy|start)/index.html",
+      "source": "/:page(demo|welcome|product|ideas|funding|privacy|start)/index.html",
       "destination": "/:page",
       "permanent": true
     },
     {
-      "source": "/:page(demo|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/",
+      "source": "/:page(demo|welcome|product|ideas|funding|privacy|start|login|register|join|trial|shared-prototype|projects|account)/",
       "destination": "/:page",
       "permanent": true
     },
     {
-      "source": "/:area(ideas|projects)/:slug/",
+      "source": "/:area(ideas|projects|demo)/:slug/",
       "destination": "/:area/:slug",
       "permanent": true
     },

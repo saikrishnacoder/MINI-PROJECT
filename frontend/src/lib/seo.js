@@ -1,3 +1,5 @@
+import { demoRoles, roleDemoPath, viewRoles } from './viewRoles.js'
+
 const mapImage = {
   path: '/tenor-map.png',
   type: 'image/png',
@@ -10,6 +12,12 @@ export const publicPages = {
   '/': {
     image: mapImage,
     title: 'Software Requirements & Change Impact | Tenor',
+    description:
+      'Choose your role to explore a sample software project, review requirements, trace changes, or make an approval decision.',
+  },
+  '/welcome': {
+    image: mapImage,
+    title: 'Product Overview | Tenor',
     description:
       'Turn a project brief into software requirements. Review scope, approve baselines, and trace changes to architecture and tests in Tenor.',
   },
@@ -25,6 +33,15 @@ export const publicPages = {
     description:
       'Shorten a sample waitlist hold from 30 to 15 minutes, check the expiry rule, review affected components and tests, and approve a sample baseline.',
   },
+  ...Object.fromEntries(
+    demoRoles.map((role) => [
+      roleDemoPath(role),
+      {
+        title: `${viewRoles[role].heading} Demo | Tenor`,
+        description: `Explore the waitlist project as ${viewRoles[role].title}. ${viewRoles[role].description}`,
+      },
+    ]),
+  ),
   '/ideas': {
     title: 'Startup Ideas with Workflows and Pilot Plans | Tenor',
     description:

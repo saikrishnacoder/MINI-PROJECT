@@ -110,6 +110,24 @@ try {
   const home = await page.goto('/')
   assert.equal(home.status(), 200)
   for (const { key, value } of headers) assert.equal(await home.headerValue(key), value, key)
+  await checkHeadings(page, 'Choose your role.')
+  await checkPage('Mobile role picker', true)
+  for (const [name, heading] of [
+    [/^Founder /, 'Project summary'],
+    [/^Requirements Analyst /, 'Requirements review'],
+    [/^IT \/ Developer /, 'Engineering workspace'],
+    [/^Client \/ Approver /, 'Change approval'],
+  ]) {
+    await page.getByRole('link', { name }).click()
+    await checkHeadings(page, heading)
+    await checkPage(heading, true)
+    await page.getByRole('link', { name: 'Tenor home', exact: true }).click()
+    await checkHeadings(page, 'Choose your role.')
+  }
+  await page.getByRole('link', { name: 'Skip and explore the full demo' }).click()
+  await checkHeadings(page, 'Change a rule. Follow the impact.')
+  await page.getByRole('link', { name: 'Tenor home', exact: true }).click()
+  await page.getByRole('link', { name: 'Product overview' }).click()
   const sculpture = page.locator('.trace-art')
   await sculpture.click()
   await button('Activate live network').waitFor()
@@ -167,7 +185,7 @@ try {
   )
   try {
     const touchPage = await touchContext.newPage()
-    await touchPage.goto('/')
+    await touchPage.goto('/welcome')
     const map = touchPage.getByRole('region', { name: 'Sample architecture map' })
     const viewport = map.getByRole('region', { name: 'Dependency map viewport' })
     const zoomIn = map.getByRole('button', { name: 'Zoom in' })
@@ -260,7 +278,7 @@ try {
     .click()
   await page.locator('#trust-title:focus').waitFor()
   await page.goBack()
-  await page.waitForURL(origin + '/')
+  await page.waitForURL(origin + '/welcome')
 
   await page.getByRole('radio', { name: '15 minutes Proposed' }).check()
   await page.locator('a[href="/demo?hold=15"]').first().waitFor()

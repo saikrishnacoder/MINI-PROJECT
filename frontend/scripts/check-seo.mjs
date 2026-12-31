@@ -35,6 +35,9 @@ for (const [route, page] of Object.entries({ ...publicPages, ...ideaPageMetadata
     assert.equal(document.querySelectorAll('main h1').length, 1, route)
     const preload = document.querySelector('link[rel="preload"][href="/trace-poster.webp"]')
     if (route === '/') {
+      assert.equal(document.querySelectorAll('main .role-card[href^="/demo/"]').length, 4)
+    }
+    if (route === '/welcome') {
       assert.equal(preload?.getAttribute('as'), 'image')
       assert.equal(preload.getAttribute('fetchpriority'), 'high')
       assert.equal(
