@@ -100,6 +100,7 @@ export default function HomeHeader({
               {startLabel}
             </Link>
           )}
+          {headerControl && theme && <ThemeSwitcher className="view-role-menu-theme" />}
         </nav>
       ) : null}
     </header>

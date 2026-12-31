@@ -20,6 +20,7 @@ import './styles/forms.css'
 import './styles/ui.css'
 import './styles/workspace.css'
 import './styles/detail-surfaces.css'
+import './styles/view-role-switcher.css'
 
 watchSessionChanges(() => queryClient.clear())
 installErrorTracking()

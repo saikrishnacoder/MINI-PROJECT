@@ -5,6 +5,9 @@ const defaultRole = 'overview'
 const listeners = new Set()
 let unsavedRole
 
+// The prerender has no saved preference. Enable the control once React can read it.
+const getServerRole = () => null
+
 export const viewRoles = {
   overview: { name: 'Overview', description: 'See the full workflow.' },
   founder: { name: 'Founder', description: "I'm shaping the idea and need clarity on decisions." },
@@ -47,6 +50,6 @@ function selectRole(role) {
 }
 
 export default function useViewRole() {
-  const role = useSyncExternalStore(subscribe, getRole, () => defaultRole)
+  const role = useSyncExternalStore(subscribe, getRole, getServerRole)
   return { role, selectRole }
 }
