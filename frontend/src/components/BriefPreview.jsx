@@ -31,9 +31,14 @@ export function GeminiDraftStatus() {
 }
 
 const outcomes = [
-  { title: 'Requirements', description: 'Define what to build', icon: Layers },
-  { title: 'Baseline', description: 'Record approved scope', icon: LockKeyhole },
-  { title: 'Change impact', description: 'Trace what needs review', icon: GitPullRequest },
+  { id: 'requirements', title: 'Requirements', description: 'Define what to build', icon: Layers },
+  { id: 'baseline', title: 'Baseline', description: 'Record approved scope', icon: LockKeyhole },
+  {
+    id: 'impact',
+    title: 'Change impact',
+    description: 'Trace what needs review',
+    icon: GitPullRequest,
+  },
 ]
 const previewLabels = {
   complete: 'Design ready to review',
@@ -49,7 +54,7 @@ const BriefAssembly = lazy(() =>
   })),
 )
 
-export function BriefPreview({ title, status }) {
+export function BriefPreview({ title, status, emphasizedOutcome }) {
   const motion = useMedia('(prefers-reduced-motion: no-preference)')
   const desktop = useMedia('(min-width: 921px) and (pointer: fine)')
   const [replay, setReplay] = useState(0)
@@ -78,8 +83,8 @@ export function BriefPreview({ title, status }) {
             <i />
           </div>
           <ul className="brief-preview-outcomes">
-            {outcomes.map(({ title, description, icon: Icon }) => (
-              <li key={title}>
+            {outcomes.map(({ id, title, description, icon: Icon }) => (
+              <li key={id} data-emphasized={id === emphasizedOutcome || undefined}>
                 <Icon size={18} aria-hidden="true" />
                 <strong>{title}</strong>
                 <span>{description}</span>

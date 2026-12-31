@@ -8,7 +8,9 @@ import FormField from '../components/FormField.jsx'
 import ProjectStartStepper from '../components/ProjectStartStepper.jsx'
 import { TenorBrand } from '../components/TenorBrand.jsx'
 import { Button } from '../components/ui/Button.jsx'
+import ViewRoleSwitcher from '../components/ViewRoleSwitcher.jsx'
 import useFieldErrors from '../hooks/useFieldErrors.js'
+import useViewRole from '../hooks/useViewRole.js'
 import { briefCharacterCount, briefRules, briefSchema, designSchema } from '../lib/brief.js'
 import {
   projectStartPath,
@@ -22,6 +24,29 @@ import '../styles/project-start.css'
 import '../styles/welcome.css'
 import '../styles/brief-studio.css'
 import { GeminiDraftStatus, BriefPreview } from '../components/BriefPreview.jsx'
+
+const briefFocusByRole = {
+  founder: {
+    guidance:
+      'Describe who will use the project, what they need first, and what the team still needs to decide.',
+    outcome: 'requirements',
+  },
+  analyst: {
+    guidance:
+      'Describe what users need to do. Include examples and how you’ll tell when each requirement is met.',
+    outcome: 'requirements',
+  },
+  developer: {
+    guidance:
+      'Describe the workflow, the systems it depends on, and the behavior that needs testing.',
+    outcome: 'impact',
+  },
+  approver: {
+    guidance:
+      'Describe what must be in the first release and what you would need to see before signing off.',
+    outcome: 'baseline',
+  },
+}
 
 export default function ProjectStartPage() {
   const { search, state } = useLocation()
@@ -41,6 +66,8 @@ export default function ProjectStartPage() {
 
 function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
   const navigate = useNavigate()
+  const { role, selectRole } = useViewRole()
+  const briefFocus = briefFocusByRole[role]
   const [saved] = useState(readProjectDraft)
   const resume = idea?.ideaSlug && saved?.ideaSlug === idea.ideaSlug
   const [draft, setDraft] = useState(() => {
@@ -176,7 +203,7 @@ function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
 
   return (
     <div className="studio brief-studio">
-      <header className="studio-nav studio-wrap">
+      <header className="studio-nav studio-wrap view-role-header">
         <TenorBrand />
         <nav aria-label="Main navigation">
           <Link to="/product">How Tenor works</Link>
@@ -188,12 +215,15 @@ function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
               </Link>
             </Button>
           )}
+          <ViewRoleSwitcher role={role} onChange={selectRole} />
         </nav>
       </header>
       <main className="brief-studio-layout studio-wrap" id="main-content" tabIndex={-1}>
         <section className="brief-studio-intro" aria-labelledby="project-start-heading">
           <h1 id="project-start-heading">Start with a clear brief.</h1>
-          <p>Describe who will use the project and what they need to do.</p>
+          <p>
+            {briefFocus?.guidance ?? 'Describe who will use the project and what they need to do.'}
+          </p>
         </section>
         <form
           ref={formRef}
@@ -352,7 +382,11 @@ function StartForm({ idea, unknownIdea, focusIdea, fromIdeaPage }) {
             </Button>
           </div>
         </form>
-        <BriefPreview title={draft.title} status={previewState} />
+        <BriefPreview
+          title={draft.title}
+          status={previewState}
+          emphasizedOutcome={briefFocus?.outcome}
+        />
       </main>
     </div>
   )

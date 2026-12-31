@@ -82,6 +82,7 @@
 }
 
 .demo-project-card:target,
+.demo-role-target:target,
 .demo-project-records li:target {
   outline: 2px solid var(--experience-focus);
   outline-offset: 2px;
@@ -116,6 +117,31 @@
   display: grid;
   gap: 0.35rem;
   padding: 0.85rem 1rem;
+}
+
+.demo-role-target {
+  scroll-margin-top: 5.5rem;
+}
+
+.demo-impact-section[data-emphasized] {
+  padding: 0.85rem;
+  border: 1px solid var(--experience-link);
+  border-radius: 0.65rem;
+}
+
+.demo-requirement-findings {
+  display: grid;
+  gap: 0.45rem;
+  padding-inline-start: 1.2rem;
+}
+
+.demo-trace-links {
+  margin-bottom: 0.5rem;
+}
+
+.demo-trace-links ul {
+  margin-top: 0.35rem;
+  padding-inline-start: 1.2rem;
 }
 
 .demo-project-records li {
@@ -204,6 +230,10 @@
 
 .demo-decision label {
   width: 100%;
+}
+
+.demo-decision[data-emphasized] {
+  border-color: var(--experience-link);
 }
 
 .demo-decision .button--primary {

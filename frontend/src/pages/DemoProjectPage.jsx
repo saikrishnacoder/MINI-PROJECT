@@ -4,6 +4,8 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import StatusLabel from '../components/StatusLabel.jsx'
 import ProductExperience from '../components/ProductExperience.jsx'
+import ViewRoleSwitcher from '../components/ViewRoleSwitcher.jsx'
+import useViewRole from '../hooks/useViewRole.js'
 import { demoProject } from '../lib/demoProject.js'
 import { beginPilot, trackPilotStep } from '../lib/pilotAnalytics.js'
 import { projectStartPath, sampleProjectPath } from '../lib/projectStart.js'
@@ -27,6 +29,31 @@ const referenceSections = new Set([
   ...requirements.map(({ key }) => `#${key}`),
 ])
 const proposedHold = String(waitlistRehearsal.proposedMinutes)
+const impactSummary = `The proposed change affects ${components.length} components and ${tests.length} tests.`
+const demoFocusByRole = {
+  founder: {
+    description: `${impactSummary} See what the shorter hold means for the release before making a decision.`,
+    action: 'See impact and decision',
+    target: '#demo-decision',
+  },
+  analyst: {
+    description:
+      'Compare the approved and proposed wording. Check when the timer starts and what happens when it expires.',
+    action: 'Compare requirement wording',
+    target: '#requirement-comparison',
+  },
+  developer: {
+    description:
+      'Follow the change from the requirement through the affected components and the tests to rerun.',
+    action: 'See what needs review',
+    target: '#technical-review',
+  },
+  approver: {
+    description: `${impactSummary} Review the impact before approving or sending the change back.`,
+    action: 'Review the sample decision',
+    target: '#demo-decision',
+  },
+}
 
 const affectedItems = [
   ...components.map((item) => ({ ...item, label: 'Component', Icon: Box, review: undefined })),
@@ -37,8 +64,18 @@ const affectedItems = [
     review: waitlistRehearsal.tests[item.id],
   })),
 ]
+const traceItems = new Map(
+  affectedItems.map(({ id, title }) => [id, { href: `#review-item-${id}`, title }]),
+)
+traceItems.set(changedRequirement.id, {
+  href: `#${changedRequirement.key}`,
+  title: changedRequirement.title,
+})
+const traceLinks = workflow.links.filter(
+  ({ from, to }) => traceItems.has(from) && traceItems.has(to),
+)
 
-function SampleDecision({ shortened, onPreview, decision, onDecision }) {
+function SampleDecision({ shortened, onPreview, decision, onDecision, emphasized }) {
   const [copyState, setCopyState] = useState('')
   const approved = decision === 'approved'
   const result = useRef(null)
@@ -70,8 +107,15 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
   }
 
   return (
-    <section className="demo-decision" aria-labelledby="demo-decision-title">
+    <section
+      className="demo-decision demo-role-target"
+      id="demo-decision"
+      tabIndex={-1}
+      aria-labelledby="demo-decision-title"
+      data-emphasized={emphasized || undefined}
+    >
       <h3 id="demo-decision-title">Make a sample decision</h3>
+      {emphasized && <p>{impactSummary}</p>}
       {decision ? (
         <>
           <p role="status" ref={result} tabIndex={-1}>
@@ -142,11 +186,107 @@ function SampleDecision({ shortened, onPreview, decision, onDecision }) {
   )
 }
 
+function RequirementComparison({ emphasized }) {
+  return (
+    <section
+      className="demo-role-target demo-impact-section"
+      id="requirement-comparison"
+      tabIndex={-1}
+      aria-labelledby="demo-comparison-title"
+      data-emphasized={emphasized || undefined}
+    >
+      <h3 id="demo-comparison-title">{change.title}</h3>
+      <dl className="demo-project-comparison">
+        <div>
+          <dt>
+            Approved{' '}
+            <a href={`#${changedRequirement.key}`}>
+              {changedRequirement.key} v{changedRequirement.version}
+            </a>
+          </dt>
+          <dd>{changedRequirement.detail}</dd>
+        </div>
+        <div>
+          <dt>Proposed wording</dt>
+          <dd>{changedRequirement.proposed}</dd>
+        </div>
+      </dl>
+      {emphasized && (
+        <ul className="demo-requirement-findings" aria-label="Requirement findings">
+          <li>
+            <strong>Ambiguity:</strong> The wording leaves the timer’s start unclear. Does it start
+            when the offer is created or when the customer is notified?
+          </li>
+          <li>
+            <strong>Missing acceptance criteria:</strong> Specify what happens when a confirmation
+            arrives at the cutoff or after the slot is offered again.
+          </li>
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function TechnicalReview({ emphasized }) {
+  return (
+    <section
+      className="demo-role-target demo-impact-section"
+      id="technical-review"
+      tabIndex={-1}
+      aria-labelledby="demo-technical-title"
+      data-emphasized={emphasized || undefined}
+    >
+      <h3 id="demo-technical-title">What needs review</h3>
+      <ul className="demo-project-affected">
+        {affectedItems.map(({ id, label, Icon, title, detail, review }) => (
+          <li key={id} id={`review-item-${id}`} tabIndex={-1} className="demo-role-target">
+            <Icon size={18} aria-hidden="true" />
+            <div>
+              <p className="demo-project-id">{label}</p>
+              <h4>{title}</h4>
+              <p>{detail}</p>
+              {review && (
+                <details className="demo-test-checks" open={emphasized}>
+                  <summary>Review {title.toLowerCase()} checks</summary>
+                  <p>{review.reason}</p>
+                  <dl>
+                    {review.checks.map(({ when, expected }) => (
+                      <div key={when}>
+                        <dt>{when}</dt>
+                        <dd>{expected}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <details className="demo-test-checks demo-trace-links" open={emphasized}>
+        <summary>Component and test trace links</summary>
+        <ul>
+          {traceLinks.map(({ from, to }) => (
+            <li key={`${from}:${to}`}>
+              <a href={traceItems.get(from).href}>{traceItems.get(from).title}</a>
+              <span aria-hidden="true"> → </span>
+              <span className="visually-hidden"> to </span>
+              <a href={traceItems.get(to).href}>{traceItems.get(to).title}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  )
+}
+
 export default function DemoProjectPage() {
   const { hash } = useLocation()
   const [params, setParams] = useSearchParams()
   const [ready, setReady] = useState(false)
   const [decision, setDecision] = useState(null)
+  const { role, selectRole } = useViewRole()
+  const prioritizeDecision = role === 'founder' || role === 'approver'
   const phone = useMedia(phoneWidthQuery)
   const shortened = ready && params.get('hold') === proposedHold
   const pilotRun = params.get('pilot')
@@ -168,8 +308,27 @@ export default function DemoProjectPage() {
     )
   }
 
+  const decisionPanel = (
+    <SampleDecision
+      key={`decision:${shortened}`}
+      shortened={shortened}
+      onPreview={() => changeHold(true)}
+      decision={decision}
+      onDecision={setDecision}
+      emphasized={prioritizeDecision}
+    />
+  )
+  const comparison = <RequirementComparison key="comparison" emphasized={role === 'analyst'} />
+  const review = <TechnicalReview key="review" emphasized={role === 'developer'} />
+
   return (
-    <ProductExperience demo rehearsal={{ shortened, onChange: changeHold }} preferListOnPhone>
+    <ProductExperience
+      demo
+      rehearsal={{ shortened, onChange: changeHold }}
+      preferListOnPhone
+      demoFocus={demoFocusByRole[role]}
+      roleSwitcher={<ViewRoleSwitcher role={role} onChange={selectRole} />}
+    >
       <section
         className="demo-project studio-wrap demo-project-main"
         aria-labelledby="example-report-title"
@@ -267,56 +426,9 @@ export default function DemoProjectPage() {
               <p className="demo-project-id">
                 {change.id} · Proposed against <a href="#baseline">{baseline.id}</a>
               </p>
-              <h3>{change.title}</h3>
-              <dl className="demo-project-comparison">
-                <div>
-                  <dt>
-                    Approved{' '}
-                    <a href={`#${changedRequirement.key}`}>
-                      {changedRequirement.key} v{changedRequirement.version}
-                    </a>
-                  </dt>
-                  <dd>{changedRequirement.detail}</dd>
-                </div>
-                <div>
-                  <dt>Proposed wording</dt>
-                  <dd>{changedRequirement.proposed}</dd>
-                </div>
-              </dl>
-              <h3>What needs review</h3>
-              <ul className="demo-project-affected">
-                {affectedItems.map(({ id, label, Icon, title, detail, review }) => (
-                  <li key={id}>
-                    <Icon size={18} aria-hidden="true" />
-                    <div>
-                      <p className="demo-project-id">{label}</p>
-                      <h4>{title}</h4>
-                      <p>{detail}</p>
-                      {review && (
-                        <details className="demo-test-checks">
-                          <summary>Review {title.toLowerCase()} checks</summary>
-                          <p>{review.reason}</p>
-                          <dl>
-                            {review.checks.map(({ when, expected }) => (
-                              <div key={when}>
-                                <dt>{when}</dt>
-                                <dd>{expected}</dd>
-                              </div>
-                            ))}
-                          </dl>
-                        </details>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <SampleDecision
-                key={String(shortened)}
-                shortened={shortened}
-                onPreview={() => changeHold(true)}
-                decision={decision}
-                onDecision={setDecision}
-              />
+              {prioritizeDecision
+                ? [decisionPanel, comparison, review]
+                : [comparison, review, decisionPanel]}
             </div>
           </section>
         </div>

@@ -34,6 +34,8 @@ export default function ProductExperience({
   description = 'Select a requirement and watch the impact reach the components and tests that depend on it.',
   guide = { heading: 'How it works', steps: defaultSteps },
   homeHero = undefined,
+  roleSwitcher = undefined,
+  demoFocus = undefined,
   children = undefined,
 }) {
   const [signedIn, setSignedIn] = useState(false)
@@ -46,7 +48,13 @@ export default function ProductExperience({
 
   return (
     <div className="product-experience" data-home={Boolean(homeHero)}>
-      <header className="product-experience-nav" id="top" tabIndex={-1}>
+      <header
+        className={
+          roleSwitcher ? 'product-experience-nav view-role-header' : 'product-experience-nav'
+        }
+        id="top"
+        tabIndex={-1}
+      >
         <TenorBrand />
         <nav
           aria-label="Main navigation"
@@ -92,6 +100,7 @@ export default function ProductExperience({
           <Link className="experience-action" to={projectStartPath}>
             Start a project {homeHero && <ArrowUpRight size={16} aria-hidden="true" />}
           </Link>
+          {roleSwitcher}
         </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
@@ -101,13 +110,22 @@ export default function ProductExperience({
               <h1 id="experience-title">{demo ? 'Try a change.' : heading}</h1>
               <p>
                 {demo
-                  ? `Shorten the waitlist hold from ${waitlistRehearsal.approvedMinutes} to ${waitlistRehearsal.proposedMinutes} minutes. Follow the ripple, then review and decide on the sample change.`
+                  ? (demoFocus?.description ??
+                    `Shorten the waitlist hold from ${waitlistRehearsal.approvedMinutes} to ${waitlistRehearsal.proposedMinutes} minutes. Follow the ripple, then review and decide on the sample change.`)
                   : description}
               </p>
               {tryChangeTarget ? (
-                <a className="experience-action" href={tryChangeTarget}>
-                  Try a change <ArrowRight size={17} aria-hidden="true" />
-                </a>
+                <div className="experience-demo-actions">
+                  <a className="experience-action" href={demoFocus?.target ?? tryChangeTarget}>
+                    {demoFocus?.action ?? 'Try a change'}{' '}
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </a>
+                  {demoFocus && (
+                    <a className="experience-map-link" href={tryChangeTarget}>
+                      Try a change on the map
+                    </a>
+                  )}
+                </div>
               ) : (
                 <Link className="experience-action" to={demoProjectPath}>
                   Try a sample project <ArrowRight size={17} aria-hidden="true" />
